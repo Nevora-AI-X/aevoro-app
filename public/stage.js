@@ -1,14 +1,14 @@
-// AEVORO 3D: hero (studio-lit concept, drag to turn), interactive exploded view
-// (separate, select, reassemble, optional guided tour) and concept product renders.
-// Art direction: studio photography, neutral light, no glow. Motion only on user action.
+// AEVORO 3D: hero (particle assembly + cinematic rotation), interactive exploded view
+// (scan beam, separate, select, reassemble) and concept product renders.
 // Every device and part here is a CONCEPT placeholder until real models and specs exist.
 import * as THREE from './lib/three.module.min.js';
 import { RoomEnvironment } from './lib/RoomEnvironment.js';
 import { RoundedBoxGeometry } from './lib/RoundedBoxGeometry.js';
+import { MeshSurfaceSampler } from './lib/MeshSurfaceSampler.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small = matchMedia('(max-width: 760px)').matches;
-const C = { blue: '#0B5FD6', ice: '#D8DEE5', cyan: '#D8DEE5', ti: '#BFC5CC', chrome: '#8A9199', navy: '#0A1A2F' };
+const C = { blue: '#168BFF', ice: '#8BD9FF', cyan: '#35D9F5', ti: '#BFC9D4', chrome: '#8493A3', navy: '#071426' };
 const $ = id => document.getElementById(id);
 const clamp01 = x => Math.min(1, Math.max(0, x));
 const easeIO = x => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -33,8 +33,7 @@ const MAT = {
   glass: () => new THREE.MeshPhysicalMaterial({ color: '#0A1A30', metalness: .3, roughness: .05, clearcoat: 1, clearcoatRoughness: .02 }),
   pcb: () => new THREE.MeshPhysicalMaterial({ color: '#0E2A4A', metalness: .4, roughness: .55 }),
   cell: () => new THREE.MeshPhysicalMaterial({ color: '#3A4A5E', metalness: .85, roughness: .3, clearcoat: .6 }),
-  // former light-emitting details are now quiet satin seams and indicator marks
-  glow: () => new THREE.MeshPhysicalMaterial({ color: '#59626C', metalness: .6, roughness: .4 }),
+  glow: (c = C.ice) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }),
 };
 
 function lathe(pts, phiStart = 0, phiLen = Math.PI * 2, seg = 128) {
@@ -151,10 +150,9 @@ function makeRenderer(canvas, opts = {}) {
 function studio(scene, renderer, dark) {
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
-  // one soft key from upper left, a weak cool fill, a white rim from behind: studio product photography
-  const key = new THREE.DirectionalLight('#FFFFFF', 2.2); key.position.set(-4, 6, 5); scene.add(key);
-  const fill = new THREE.DirectionalLight('#E8EEF5', .5); fill.position.set(5, 2, 3); scene.add(fill);
-  const rim = new THREE.DirectionalLight('#FFFFFF', 1.2); rim.position.set(2, 4, -6); scene.add(rim);
+  const key = new THREE.DirectionalLight('#ffffff', dark ? 2.4 : 2.0); key.position.set(-4, 6, 5); scene.add(key);
+  const rim = new THREE.PointLight(C.blue, dark ? 40 : 26, 12); rim.position.set(2.5, 2.6, -3); scene.add(rim);
+  const rim2 = new THREE.PointLight(C.cyan, dark ? 18 : 8, 10); rim2.position.set(-3, 1.2, -2); scene.add(rim2);
   return { key, rim };
 }
 function softTexture(inner, outer) {
@@ -164,7 +162,7 @@ function softTexture(inner, outer) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const DOT = softTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0)');
-const SHADOW = softTexture('rgba(10,26,47,.42)', 'rgba(10,26,47,0)');
+const SHADOW = softTexture('rgba(16,28,44,.35)', 'rgba(16,28,44,0)');
 function contactShadow(w) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ map: SHADOW, transparent: true, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.position.y = .002; return m;
@@ -174,7 +172,6 @@ function setOpacity(root, a) {
 }
 
 // ---------- HERO ----------
-// A still, studio-lit three-quarter view. It turns only when the visitor drags it.
 function hero() {
   const canvas = $('hero3d'); if (!canvas) return;
   const box = canvas.parentElement;
@@ -184,25 +181,70 @@ function hero() {
   const { root } = buildDevice();
   const holder = new THREE.Group(); holder.add(root); scene.add(holder);
   root.position.y = -1.25;
-  const shadow = contactShadow(3.4); shadow.position.y = -1.25; scene.add(shadow);
+  const shadow = contactShadow(3.2); shadow.position.y = -1.25; scene.add(shadow);
 
-  const cam = new THREE.PerspectiveCamera(26, 1, .1, 50);
-  const fit = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.set(0, .9, 10.4 / Math.min(1, cam.aspect * 1.05)); cam.lookAt(0, -.1, 0); cam.updateProjectionMatrix(); draw(); };
+  // B moment: particle assembly. Sample the device surface.
+  root.updateMatrixWorld(true);
+  const N = small ? 2200 : 5200, target = new Float32Array(N * 3), start = new Float32Array(N * 3), pos = new Float32Array(N * 3);
+  const meshes = []; root.traverse(o => { if (o.isMesh && o.geometry.attributes.position.count > 60) meshes.push(o); });
+  const area = meshes.map(m => { m.geometry.computeBoundingBox(); const s = new THREE.Vector3(); m.geometry.boundingBox.getSize(s); const sc = new THREE.Vector3(); m.getWorldScale(sc); return Math.max(.02, s.x * sc.x * s.y * sc.y + s.y * sc.y * s.z * sc.z + s.x * sc.x * s.z * sc.z); });
+  const tot = area.reduce((a, b) => a + b, 0);
+  let k = 0; const p = new THREE.Vector3();
+  meshes.forEach((m, i) => {
+    const n = i === meshes.length - 1 ? N - k : Math.round(N * area[i] / tot);
+    const sampler = new MeshSurfaceSampler(m).build();
+    for (let j = 0; j < n && k < N; j++, k++) {
+      sampler.sample(p); p.applyMatrix4(m.matrixWorld);
+      target.set([p.x, p.y, p.z], k * 3);
+      const r = 3 + Math.random() * 3, th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+      start.set([r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) * .6, r * Math.sin(ph) * Math.sin(th)], k * 3);
+    }
+  });
+  pos.set(start);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pm = new THREE.PointsMaterial({ map: DOT, color: C.blue, size: small ? .03 : .024, transparent: true, opacity: .95, depthWrite: false });
+  const points = new THREE.Points(pg, pm); holder.add(points);
+  // orbiting holographic ring
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(1.75, .004, 8, 256), new THREE.MeshBasicMaterial({ color: C.blue, transparent: true, opacity: .45 }));
+  halo.rotation.x = Math.PI / 2 - .2; halo.position.y = -.2; scene.add(halo);
 
-  let rot = .62, vel = 0, down = null, raf = 0;
-  holder.rotation.y = rot;
-  function draw() { holder.rotation.y = rot; renderer.render(scene, cam); }
-  function coast() {
-    raf = 0; if (down || Math.abs(vel) < .0004) return;
-    rot += vel; vel *= .92; draw(); raf = requestAnimationFrame(coast);
+  const cam = new THREE.PerspectiveCamera(28, 1, .1, 50);
+  const fit = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.set(0, .45, 9.6 / Math.min(1, cam.aspect)); cam.lookAt(0, -.05, 0); cam.updateProjectionMatrix(); };
+  fit(); const ro = new ResizeObserver(fit); ro.observe(box);
+
+  let mx = 0, my = 0, tx = 0, ty = 0;
+  addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
+  let visible = true; new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(box);
+  const deg = $('deg');
+
+  const t0 = performance.now();
+  const ASSEMBLE = 2.2, MORPH = .9;
+  setOpacity(root, reduce ? 1 : 0);
+  if (reduce) points.visible = false;
+  let solid = reduce;
+  function render(now) {
+    const t = (now - t0) / 1000;
+    if (!solid) {
+      const a = easeIO(clamp01(t / ASSEMBLE)), arr = pg.attributes.position.array;
+      for (let i = 0; i < N * 3; i++) arr[i] = start[i] + (target[i] - start[i]) * a;
+      pg.attributes.position.needsUpdate = true;
+      const m = clamp01((t - ASSEMBLE + .25) / MORPH);
+      setOpacity(root, m); pm.opacity = .95 * (1 - m);
+      if (m >= 1) { solid = true; points.visible = false; setOpacity(root, 1); }
+    }
+    mx += (tx - mx) * .06; my += (ty - my) * .06;
+    const spin = reduce ? .6 : .6 + t * .32;
+    holder.rotation.y = spin + mx * .9;
+    holder.rotation.x = my * .25;
+    holder.position.y = reduce ? 0 : Math.sin(t * 1.1) * .05;
+    halo.rotation.z = t * .15;
+    if (deg) deg.textContent = String(Math.round(((spin * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, '0') + '°';
+    renderer.render(scene, cam);
   }
-  canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, r: rot, t: performance.now(), lx: e.clientX }; vel = 0; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => { if (!down) return; const nr = down.r + (e.clientX - down.x) * .01; vel = nr - rot; rot = nr; draw(); });
-  const up = () => { if (!down) return; down = null; if (!reduce && !raf) raf = requestAnimationFrame(coast); };
-  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  fit(); new ResizeObserver(fit).observe(box);
-  renderer.compile(scene, cam); draw();
+  renderer.compile(scene, cam);
+  render(performance.now());
   canvas.classList.add('on');
+  if (!reduce) renderer.setAnimationLoop(now => { if (visible && !document.hidden) render(now); });
 }
 
 // ---------- EXPLODED VIEW ----------
@@ -210,24 +252,35 @@ function exploded() {
   const canvas = $('explode3d'); if (!canvas) return;
   const box = $('xcanvas');
   const renderer = makeRenderer(canvas);
+  renderer.toneMappingExposure = 1.1;
   const scene = new THREE.Scene();
-  studio(scene, renderer, false);
+  studio(scene, renderer, true);
   const { root, parts } = buildDevice();
   const spin = new THREE.Group(); spin.add(root); scene.add(spin);
   root.position.y = -1.2;
 
-  const shadow = contactShadow(3.6); shadow.position.y = -1.2; scene.add(shadow);
+  // floor rings
+  const floor = new THREE.Group(); floor.position.y = -1.2; scene.add(floor);
+  [1.3, 1.7, 2.3].forEach((r, i) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - .006, r + .006, 160), new THREE.MeshBasicMaterial({ color: i ? C.ice : C.cyan, transparent: true, opacity: i ? .25 : .7, side: THREE.DoubleSide, toneMapped: false })); m.rotation.x = -Math.PI / 2; floor.add(m); });
+
+  // B moment: scanning beam
+  const beam = new THREE.Group(); beam.visible = false; scene.add(beam);
+  const bc = document.createElement('canvas'); bc.width = 4; bc.height = 64; const bg = bc.getContext('2d');
+  const gr = bg.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(53,217,245,0)'); gr.addColorStop(.85, 'rgba(53,217,245,.55)'); gr.addColorStop(1, 'rgba(220,250,255,1)'); bg.fillStyle = gr; bg.fillRect(0, 0, 4, 64);
+  const btex = new THREE.CanvasTexture(bc);
+  const sheet = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, .5, 96, 1, true), new THREE.MeshBasicMaterial({ map: btex, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  sheet.position.y = .25; beam.add(sheet);
+  const bring = new THREE.Mesh(new THREE.TorusGeometry(1.15, .008, 8, 160), MAT.glow('#DFFAFF')); bring.rotation.x = Math.PI / 2; beam.add(bring);
+  const blight = new THREE.PointLight(C.cyan, 0, 3); beam.add(blight);
 
   const cam = new THREE.PerspectiveCamera(32, 1, .1, 60);
   const look = new THREE.Vector3(0, .3, 0);
-  const S = { ex: 0, rot: .35, sel: null, busy: false, auto: false };
-  // the camera pulls back as the parts separate, so nothing leaves the frame
-  const place = e => { const d = (8.2 + e * 3.6) / Math.min(1, cam.aspect * 1.1); cam.position.set(d * .4, 2.0 + e * .4, d * .9); cam.lookAt(look); };
-  const fit = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; place(S.ex); cam.updateProjectionMatrix(); };
+  const fit = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; const d = 11.5 / Math.min(1, cam.aspect * .95); cam.position.set(d * .4, 2.4, d * .9); cam.lookAt(look); cam.updateProjectionMatrix(); };
   fit(); new ResizeObserver(fit).observe(box);
 
   // state
-    const stageTxt = $('stageTxt');
+  const S = { ex: 0, rot: .35, sel: null, busy: false, auto: false };
+  const stageTxt = $('stageTxt');
   const setStage = (n, t) => { stageTxt.textContent = `Stage ${n} · ${t}`; };
 
   // labels + part buttons
@@ -243,10 +296,10 @@ function exploded() {
     const P = PARTS.find(p => p.key === key);
     for (const [k, g] of Object.entries(parts)) g.traverse(o => {
       if (!o.isMesh || !o.material.emissive) return;
-      if (k === key) { o.material.emissive.set(C.blue); o.material.emissiveIntensity = .55; }
+      if (k === key) { o.material.emissive.set(C.blue); o.material.emissiveIntensity = .35; }
       else { o.material.emissive.copy(o.userData.orig.emissive); o.material.emissiveIntensity = o.userData.orig.ei; }
     });
-    for (const [k, g] of Object.entries(parts)) setOpacity(g, !key || k === key ? 1 : .22);
+    for (const [k, g] of Object.entries(parts)) setOpacity(g, !key || k === key ? 1 : .28);
     Object.entries(lbl).forEach(([k, el]) => el.classList.toggle('sel', k === key));
     Object.entries(pbtn).forEach(([k, el]) => el.classList.toggle('on', k === key));
     if (!P) { $('pIdx').textContent = 'Component'; $('pName').textContent = 'Select a component'; return; }
@@ -259,17 +312,25 @@ function exploded() {
   }
   const clearSel = () => select(null);
 
+  async function scan() {
+    beam.visible = true;
+    await tween(1.5, k => { beam.position.y = 1.6 - k * 2.9; blight.intensity = 30 * Math.sin(k * Math.PI); sheet.material.opacity = Math.sin(k * Math.PI); bring.material.opacity = 1; }, x => x);
+    beam.visible = false;
+  }
   async function separate() {
     if (S.busy && !S.auto) return; S.busy = true; clearSel();
-    setStage(2, 'Separating');
-    const from = S.ex; await tween(1.1, k => { S.ex = from + (1 - from) * k; });
-    setStage(3, 'Separated · select a part'); S.busy = false;
+    setStage(2, 'Deconstruction · scanning');
+    await scan();
+    setStage(2, 'Deconstruction');
+    const from = S.ex; await tween(1.6, k => { S.ex = from + (1 - from) * k; });
+    setStage(3, 'Component exploration'); S.busy = false;
   }
   async function reassemble() {
     if (S.busy && !S.auto) return; S.busy = true; clearSel();
-    setStage(5, 'Reassembling');
-    const from = S.ex; await tween(1.0, k => { S.ex = from * (1 - k); });
-    setStage(1, 'Complete device');
+    setStage(5, 'Reassembly');
+    const from = S.ex; await tween(1.4, k => { S.ex = from * (1 - k); });
+    setStage(6, 'Final product reveal');
+    const r0 = S.rot; await tween(1.6, k => { S.rot = r0 + k * Math.PI * 2; flare = Math.sin(k * Math.PI); }, easeOut);
     S.busy = false;
   }
   async function explore() {
@@ -278,13 +339,13 @@ function exploded() {
     clearSel();
     if (S.ex > .01) { const f = S.ex; await tween(1, k => { S.ex = f * (1 - k); }); }
     setStage(1, 'Complete device');
-    const r0 = S.rot; await tween(1.6, k => { S.rot = r0 + k * Math.PI * .5; });
+    const r0 = S.rot; await tween(2.4, k => { S.rot = r0 + k * Math.PI * 2; });
     await separate(); S.busy = true;
     await wait(.8);
     for (const key of ['board', 'sensor', 'cell']) { if (!S.auto) return; select(key); await wait(2); }
     if (!S.auto) return;
     await reassemble();
-    S.auto = false; S.busy = false; setButtons('bReassemble');
+    S.auto = false; S.busy = false; setButtons(null);
   }
   const setButtons = id => ['bExplore', 'bSeparate', 'bReassemble'].forEach(b => $(b).classList.toggle('on', b === id));
   const stopAuto = () => { S.auto = false; S.busy = false; };
@@ -292,13 +353,13 @@ function exploded() {
   $('bSeparate').addEventListener('click', () => { touched = true; stopAuto(); setButtons('bSeparate'); separate(); });
   $('bReassemble').addEventListener('click', () => { touched = true; stopAuto(); setButtons('bReassemble'); reassemble(); });
 
-  // nothing plays on its own: the tour runs only when the visitor asks for it
-  let touched = false;
-  setButtons('bReassemble');
+  // scroll-triggered storytelling: first time the stage enters view, run the sequence
+  let touched = false, played = false;
+  new IntersectionObserver(es => { if (es[0].isIntersecting && !played && !touched) { played = true; setTimeout(() => { if (!touched) explore(); }, 400); } }, { threshold: .55 }).observe(box);
 
   // drag to rotate, click to pick
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  let down = null;
+  let down = null, dragRot = 0, flare = 0;
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, r: S.rot, moved: false }; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => {
     if (down) { const dx = e.clientX - down.x; if (Math.abs(dx) > 4) { down.moved = true; touched = true; } S.rot = down.r + dx * .008; return; }
@@ -319,20 +380,20 @@ function exploded() {
     const e = S.ex;
     for (const P of PARTS) {
       const g = parts[P.key], b = g.userData.base;
-      const bob = 0;
+      const bob = reduce ? 0 : Math.sin(t * 1.3 + P.dir[0] * 3) * .04 * e;
       g.position.set(b.x + P.dir[0] * e, b.y + P.dir[1] * e + bob, b.z + P.dir[2] * e);
       g.rotation.y = (P.dir[0] ? Math.sign(P.dir[0]) * .35 : 0) * e;
     }
+    if (!S.auto && !down && !reduce && e < .5 && !S.busy) S.rot += .0025;
     spin.rotation.y = S.rot;
-    place(e);
+    floor.rotation.y = -t * .05;
+    renderer.toneMappingExposure = 1.1 + flare * .35;
     renderer.render(scene, cam);
     // labels
     const w = box.clientWidth, h = box.clientHeight, show = e > .6;
     for (const P of PARTS) {
       const el = lbl[P.key];
-      // label only the selected part, or the outer parts when nothing is selected, so labels never pile up
-      const want = S.sel ? S.sel === P.key : !['frame', 'front', 'back'].includes(P.key);
-      el.classList.toggle('show', show && !small && want);
+      el.classList.toggle('show', show && !small);
       if (!show) continue;
       const g = parts[P.key]; const bb = new THREE.Box3().setFromObject(g); bb.getCenter(tmp); tmp.y = bb.max.y + .12;
       tmp.project(cam);
@@ -348,7 +409,7 @@ function exploded() {
 function productShots() {
   const imgs = document.querySelectorAll('img[data-shot]');
   if (!imgs.length) return;
-  const W = 1280, H = 800;
+  const W = 880, H = 605;
   const r = makeRenderer(undefined, { preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(W, H, false);
   const make = {
     d1: () => { const { root } = buildDevice(); root.position.y = -1.2; root.rotation.y = .6; return [root, [0, .6, 8.4], [0, -.05, 0], 3.2]; },
@@ -360,8 +421,8 @@ function productShots() {
     const s = new THREE.Scene(); studio(s, r, false);
     const [obj, cp, lk, sh] = f(); s.add(obj);
     const shadow = contactShadow(sh); shadow.position.y = img.dataset.shot === 'd1' ? -1.2 : 0;
-    s.add(shadow);
-    const cam = new THREE.PerspectiveCamera(26, W / H, .1, 50); cam.position.set(...cp); cam.lookAt(...lk);
+    if (img.dataset.shot === 'd0') { const halo = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.115, 160), MAT.glow(C.blue)); halo.rotation.x = -Math.PI / 2; s.add(halo); } s.add(shadow);
+    const cam = new THREE.PerspectiveCamera(30, W / H, .1, 50); cam.position.set(...cp); cam.lookAt(...lk);
     r.render(s, cam);
     img.src = r.domElement.toDataURL('image/png'); img.hidden = false;
   }
