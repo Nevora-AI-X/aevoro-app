@@ -82,7 +82,7 @@ node tests/e2e/scan-flow.cjs  # guided capture, refused photos, DEMO DATA result
 node tests/e2e/treatment-flow.cjs  # clinic link, staff two-step sign-in, visits, before/after photos, comparisons
 ```
 
-`scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg and a camera.y4m video). They are not committed. To rehearse an engine outage, start the app with `AEVORO_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
+`scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, hands.jpg, and camera.y4m and hands.y4m videos). hands.jpg is MediaPipe's public hand sample photo (`woman_hands.jpg`), and hands.y4m is a camera video made from it. They are not committed. To rehearse an engine outage, start the app with `AEVORO_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
 
 ## Third-party components
 

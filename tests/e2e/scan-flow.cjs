@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- plain Node script; Playwright is the copy preinstalled on the test machine */
 // Phase 2 browser test: guided capture, photo checks, DEMO DATA results.
 // Needs the app running (npm run build && npm start), local Supabase, and test photos in
-// FACES_DIR: portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, camera.y4m (not committed).
+// FACES_DIR: portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, camera.y4m, and hands.jpg / hands.y4m
+// (MediaPipe's public hand sample photo, and a camera video made from it). Not committed.
 // Run with ENGINE_DOWN=1 against a server started with AEVORO_DEMO_ENGINE=down to test an outage.
 const fs = require("fs");
 const path = require("path");
@@ -96,6 +97,8 @@ async function upload(page, file) {
     ok("Dark photo refused", await seen(page, "It's too dark"));
     await upload(page, "blurry.jpg");
     ok("Blurry photo refused", await seen(page, "The photo is blurry"));
+    await upload(page, "hands.jpg");
+    ok("Photo with hands over the face refused", await seen(page, "Your face is partly covered"));
     ok("Refused photos saved nothing", (await count(c.id)) === 0);
 
     // Good photo, with the age confirmed as 35 at this scan.
@@ -201,6 +204,24 @@ async function upload(page, file) {
     await p.addStyleTag({ content: "video{filter:blur(14px)}" });
     await p.screenshot({ path: `${SHARE}/camera-phone.png` });
     await m.close();
+
+    // Live camera with hands in front of the face: guidance says so, and no photo can be taken.
+    const handsBrowser = await chromium.launch({
+      args: [
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+        `--use-file-for-fake-video-capture=${path.join(FACES, "hands.y4m")}`,
+      ],
+    });
+    const hctx = await handsBrowser.newContext({ permissions: ["camera"], storageState: await ctx.storageState() });
+    const hp = await hctx.newPage();
+    hp.on("pageerror", (e) => errors.push(`hands ${hp.url()}: ${e.message}`));
+    await hp.goto(BASE + "/portal/scan");
+    await hp.getByRole("button", { name: "Open camera" }).and(hp.locator(":enabled")).click({ timeout: 30000 });
+    ok("Live camera spots hands over the face", await seen(hp, "Your face is partly covered", 30000));
+    await hp.waitForTimeout(1500);
+    ok("No photo can be taken while hands cover the face", await hp.getByRole("button", { name: "Take photo" }).isDisabled());
+    await handsBrowser.close();
   }
 
   ok("No browser errors", errors.length === 0, errors.slice(0, 4).join(" | "));

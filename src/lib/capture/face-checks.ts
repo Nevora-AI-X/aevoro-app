@@ -1,7 +1,7 @@
 // Photo checks that run in the customer's browser with MediaPipe Face Landmarker.
-// They only judge whether a photo is usable (one face, centred, straight, sharp, well lit).
-// They do not analyse skin.
-import type { FaceLandmarker, FaceLandmarkerResult, NormalizedLandmark } from "@mediapipe/tasks-vision";
+// They only judge whether a photo is usable (one face, centred, straight, sharp, well lit,
+// nothing in front of it). They do not analyse skin.
+import type { FaceLandmarker, FaceLandmarkerResult, HandLandmarker, NormalizedLandmark } from "@mediapipe/tasks-vision";
 import type { CaptureProblem, CaptureReport } from "@/lib/assessments/capture";
 import type { Zone } from "@/lib/metrics";
 
@@ -26,6 +26,64 @@ export function loadFaceLandmarker() {
   })();
   loading.catch(() => (loading = null));
   return loading;
+}
+
+let loadingHands: Promise<HandLandmarker> | null = null;
+
+/** Loads MediaPipe's hand model, used only to spot hands in front of the face. Cached after the first call. */
+export function loadHandLandmarker() {
+  loadingHands ??= (async () => {
+    const { HandLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
+    const fileset = await FilesetResolver.forVisionTasks("/mediapipe");
+    const options = (delegate: "GPU" | "CPU") => ({
+      baseOptions: { modelAssetPath: "/models/hand_landmarker.task", delegate },
+      runningMode: "VIDEO" as const,
+      numHands: 2,
+    });
+    try {
+      return await HandLandmarker.createFromOptions(fileset, options("GPU"));
+    } catch {
+      return await HandLandmarker.createFromOptions(fileset, options("CPU"));
+    }
+  })();
+  loadingHands.catch(() => (loadingHands = null));
+  return loadingHands;
+}
+
+/** A box on the photo, as fractions of its width and height. */
+export type Box = { minX: number; maxX: number; minY: number; maxY: number };
+
+/** True when a hand overlaps the face (with a small margin around it), so it is in front of or touching the face. */
+export function handCoversFace(face: Box, hand: Box, margin = 0.05): boolean {
+  const w = face.maxX - face.minX;
+  const h = face.maxY - face.minY;
+  return (
+    hand.minX < face.maxX + w * margin &&
+    hand.maxX > face.minX - w * margin &&
+    hand.minY < face.maxY + h * margin &&
+    hand.maxY > face.minY - h * margin
+  );
+}
+
+/** True when a hand is in the middle of the picture, where the face should be. */
+export function handInMiddle(hand: Box): boolean {
+  return hand.minX < 0.8 && hand.maxX > 0.2 && hand.minY < 0.9 && hand.maxY > 0.1;
+}
+
+// MediaPipe needs a later time stamp on every call to the same model.
+const clocks = new WeakMap<object, number>();
+function stamp(model: object) {
+  const t = Math.max(performance.now(), (clocks.get(model) ?? 0) + 1);
+  clocks.set(model, t);
+  return t;
+}
+
+function findHands(hands: HandLandmarker, source: Source): Box[] {
+  return hands.detectForVideo(source, stamp(hands)).landmarks.map((pts) => {
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  });
 }
 
 type Source = HTMLVideoElement | HTMLCanvasElement;
@@ -121,14 +179,24 @@ function blink(result: FaceLandmarkerResult) {
   return Math.max(score("eyeBlinkLeft"), score("eyeBlinkRight"));
 }
 
-/** Runs the photo checks on one frame. Live mode skips the sharpness check, which needs a still photo. */
-export function checkFrame(landmarker: FaceLandmarker, source: Source, mode: Mode): CheckOutcome {
+/**
+ * Runs the photo checks on one frame. Live mode skips the sharpness check, which needs a still photo.
+ * With the hand model, a photo with a hand in front of the face is refused.
+ */
+export function checkFrame(
+  landmarker: FaceLandmarker,
+  source: Source,
+  mode: Mode,
+  hands?: HandLandmarker | null,
+): CheckOutcome {
   const w = source instanceof HTMLVideoElement ? source.videoWidth : source.width;
   const h = source instanceof HTMLVideoElement ? source.videoHeight : source.height;
   if (!w || !h) return { problems: ["noFace"] };
-  const result = landmarker.detectForVideo(source, performance.now());
+  const result = landmarker.detectForVideo(source, stamp(landmarker));
+  const handBoxes = hands ? findHands(hands, source) : [];
   const faces = result.faceLandmarks.length;
-  if (faces === 0) return { problems: ["noFace"] };
+  // A hand over most of the face can hide it from the face model, so say what is in the way.
+  if (faces === 0) return { problems: [handBoxes.some(handInMiddle) ? "covered" : "noFace"] };
   if (faces > 1) return { problems: ["manyFaces"] };
   const lm = result.faceLandmarks[0];
 
@@ -139,6 +207,7 @@ export function checkFrame(landmarker: FaceLandmarker, source: Source, mode: Mod
   const centre: [number, number] = [(minX + maxX) / 2, (minY + maxY) / 2];
 
   const problems: CaptureProblem[] = [];
+  if (handBoxes.some((b) => handCoversFace({ minX, maxX, minY, maxY }, b))) problems.push("covered");
   const upload = mode === "upload";
   if (minX < 0.01 || maxX > 0.99 || minY < 0.01 || maxY > 0.99) problems.push("tooClose");
   else if (faceWidth > (upload ? 0.9 : 0.78)) problems.push("tooClose");
@@ -179,7 +248,7 @@ export function checkFrame(landmarker: FaceLandmarker, source: Source, mode: Mod
     centre,
     report: {
       faces: 1,
-      checks: { centred: true, lighting: true, sharp: true, straight: true, eyesOpen: true },
+      checks: { centred: true, lighting: true, sharp: true, straight: true, eyesOpen: true, unobstructed: true },
       measures: {
         brightness: round(m.brightness),
         sharpness: round(m.sharpness),

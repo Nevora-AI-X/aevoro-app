@@ -1,11 +1,11 @@
 "use client";
 
-import type { FaceLandmarker } from "@mediapipe/tasks-vision";
+import type { FaceLandmarker, HandLandmarker } from "@mediapipe/tasks-vision";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, Field } from "@/components/ui";
 import { CAPTURE_PROBLEMS, type CaptureProblem, type CaptureReport } from "@/lib/assessments/capture";
-import { checkFrame, loadFaceLandmarker } from "@/lib/capture/face-checks";
+import { checkFrame, loadFaceLandmarker, loadHandLandmarker } from "@/lib/capture/face-checks";
 import type { ScanResult } from "@/lib/assessments/scan-result";
 
 type Step = "intro" | "camera" | "review" | "sending";
@@ -14,13 +14,13 @@ type Shot = { canvas: HTMLCanvasElement; url: string; report: CaptureReport };
 const TIPS = {
   customer: [
     "Take off glasses, and remove make-up if you can.",
-    "Tie your hair back so your forehead shows.",
+    "Tie your hair back so your forehead shows, and keep your hands away from your face.",
     "Face a window or a soft light, not a bright light behind you.",
     "Don't use filters or beauty modes.",
   ],
   clinic: [
     "Ask the client to take off glasses and remove make-up if they can.",
-    "Tie the client's hair back so the forehead shows.",
+    "Tie the client's hair back so the forehead shows, and ask them to keep their hands away from their face.",
     "Use the same spot and the same light at every visit, so photos can be compared fairly.",
     "Don't use filters or beauty modes.",
   ],
@@ -88,15 +88,17 @@ export function ScanFlow({
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const landmarkerRef = useRef<FaceLandmarker | null>(null);
+  const handsRef = useRef<HandLandmarker | null>(null);
   const readySince = useRef<number | null>(null);
   const lastCentre = useRef<[number, number] | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Start loading the face checks as soon as the page opens.
+  // Start loading the photo checks (face and hand models) as soon as the page opens.
   useEffect(() => {
-    loadFaceLandmarker()
-      .then((l) => {
-        landmarkerRef.current = l;
+    Promise.all([loadFaceLandmarker(), loadHandLandmarker()])
+      .then(([face, hands]) => {
+        landmarkerRef.current = face;
+        handsRef.current = hands;
         setModelReady(true);
       })
       .catch(() => setModelError(true));
@@ -149,7 +151,7 @@ export function ScanFlow({
     const timer = window.setInterval(() => {
       const landmarker = landmarkerRef.current;
       if (stopped || !landmarker || video.readyState < 2) return;
-      const outcome = checkFrame(landmarker, video, "live");
+      const outcome = checkFrame(landmarker, video, "live", handsRef.current);
       const moved =
         outcome.centre && lastCentre.current
           ? Math.hypot(outcome.centre[0] - lastCentre.current[0], outcome.centre[1] - lastCentre.current[1]) > 0.02
@@ -181,7 +183,7 @@ export function ScanFlow({
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext("2d")!.drawImage(video, 0, 0);
-    const outcome = checkFrame(landmarker, canvas, "still");
+    const outcome = checkFrame(landmarker, canvas, "still", handsRef.current);
     if (outcome.problems.length || !outcome.report) {
       setLive(outcome.problems[0] ?? "noFace");
       setMessage({ tone: "error", text: `That photo can't be used. ${CAPTURE_PROBLEMS[outcome.problems[0] ?? "noFace"]}` });
@@ -200,11 +202,13 @@ export function ScanFlow({
     if (!file || confirmedAge() === null) return;
     setMessage(undefined);
     const landmarker = landmarkerRef.current ?? (await loadFaceLandmarker().catch(() => null));
-    if (!landmarker) {
+    const hands = handsRef.current ?? (await loadHandLandmarker().catch(() => null));
+    if (!landmarker || !hands) {
       setModelError(true);
       return;
     }
     landmarkerRef.current = landmarker;
+    handsRef.current = hands;
     let bitmap: ImageBitmap;
     try {
       bitmap = await createImageBitmap(file);
@@ -222,7 +226,7 @@ export function ScanFlow({
       setMessage({ tone: "error", text: "That photo is too small. Use the camera or a larger photo." });
       return;
     }
-    const outcome = checkFrame(landmarker, canvas, "upload");
+    const outcome = checkFrame(landmarker, canvas, "upload", hands);
     if (outcome.problems.length || !outcome.report) {
       setMessage({ tone: "error", text: `That photo can't be used. ${CAPTURE_PROBLEMS[outcome.problems[0] ?? "noFace"]}` });
       return;

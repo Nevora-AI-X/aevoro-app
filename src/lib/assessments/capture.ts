@@ -14,6 +14,7 @@ export const captureSchema = z.object({
     sharp: z.literal(true),
     straight: z.literal(true),
     eyesOpen: z.literal(true),
+    unobstructed: z.literal(true),
   }),
   measures: z.object({
     brightness: z.number().min(0).max(255),
@@ -41,5 +42,6 @@ export const CAPTURE_PROBLEMS = {
   blurry: "The photo is blurry. Hold still, and wipe the camera lens.",
   turned: "Look straight at the camera, with your head level.",
   eyesClosed: "Keep your eyes open and look at the camera.",
+  covered: "Your face is partly covered. Move your hands away from your face.",
 } as const;
 export type CaptureProblem = keyof typeof CAPTURE_PROBLEMS;

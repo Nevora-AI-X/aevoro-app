@@ -22,7 +22,7 @@ const tri = (x: number, y: number): [number, number][] => [[x, y], [x + 0.1, y],
 const capture: CaptureReport = {
   source: 'camera',
   faces: 1,
-  checks: { centred: true, lighting: true, sharp: true, straight: true, eyesOpen: true },
+  checks: { centred: true, lighting: true, sharp: true, straight: true, eyesOpen: true, unobstructed: true },
   measures: { brightness: 128, sharpness: 300, yaw: 2, pitch: -3, roll: 1, faceWidth: 0.45 },
   zones: { forehead: [tri(0.4, 0.2)], nose: [tri(0.45, 0.45)], under_eyes: [tri(0.35, 0.4), tri(0.55, 0.4)] },
 }
