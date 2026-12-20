@@ -3,379 +3,421 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AEVORO website</title>
-<meta name="claude:search" content="A futuristic medical technology website for AEVORO, in ice white and deep navy with electric blue highlights. A full-screen hero shows a floating, rotating 3D concept device with interface graphics; an interactive exploded view separates it into labelled components you can click for details; then technology, an online skin scan where visitors upload a photo and get a scored report, a device shop with cart and test checkout, a development path, a partner enquiry form and contact. It feels like a premium hardware launch site in the style of a European medtech brand.">
+<title>AEVORO | Medical technology engineered for precision</title>
+<meta name="claude:search" content="The AEVORO medical technology website, art-directed like a premium device maker's product literature: white, titanium and navy, editorial Archivo and IBM Plex type, square corners and engineering drawing title blocks. Visitors turn a 3D concept device, separate it into labelled parts, try an in-browser skin scan, add concept devices to a test-mode cart and send a partner enquiry.">
+<meta name="description" content="AEVORO designs connected medical devices for clinics, distributors and home care. Explore our concept devices, the engineering behind them, an online skin scan preview and our partner programme.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="canonical" href="https://nevora-ai-x.github.io/aevora-website/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AEVORO">
+<meta property="og:title" content="AEVORO | Medical technology engineered for precision">
+<meta property="og:description" content="Connected medical devices for clinics, distributors and home care, now in concept and design.">
+<meta property="og:url" content="https://nevora-ai-x.github.io/aevora-website/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='13' fill='none' stroke='%230A1A2F' stroke-width='1.8'/%3E%3Cpath d='M8 21L15 7l7 14M11 16h8' fill='none' stroke='%230B5FD6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"AEVORO","url":"https://nevora-ai-x.github.io/aevora-website/","description":"AEVORO designs connected medical devices for clinics, distributors and home care."}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,300..600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* ===== AEVORO design system ===== */
+/* ===== AEVORO "Instrument grade" design system =====
+   White leads; titanium for product grounds and rules; navy for text and one full band;
+   signal blue only on actions and the one measurement that matters. Square geometry. */
 :root{
  color-scheme:light;
- --ice:#F5F8FC;--white:#FFFFFF;--navy:#071426;--midnight:#0B1B32;
- --blue:#168BFF;--iceblue:#8BD9FF;--cyan:#35D9F5;--ti:#BFC9D4;--chrome:#8493A3;
- --ink:#101C2C;--ink2:#56657A;--action:#0B66D0;--sp1:8px;--sp2:16px;--sp3:24px;--sp4:40px;--sp5:64px;--onDark:#FFFFFF;
- --display:"Space Grotesk","Helvetica Neue",Arial,sans-serif;--text:Inter,"Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
- --r-s:10px;--r-m:18px;--r-l:28px;
- --ease:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.34,1.56,.64,1);
- --gutter:max(5vw,16px)}
+ --white:#FFFFFF;--surg:#EEF0F2;--ti:#B9BEC4;--rule:#D5D9DD;--rule2:#E6E8EB;
+ --navy:#0A1A2F;--ink:#0A1A2F;--ink2:#2A333D;--mute:#545B63;
+ --sig:#0B5FD6;--sigd:#084AA8;--onNavy:#C4CCD6;--navyRule:#33445A;--onNavyAcc:#9CC3FF;
+ --plate:linear-gradient(180deg,#F1F2F4 0%,#DEE1E5 100%);
+ --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+ --text:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+ --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+ --g:max(5vw,20px);--max:1320px;
+ --ease:cubic-bezier(.2,.7,.2,1)}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{scroll-behavior:smooth;scroll-padding-top:80px}
-body{margin:0;background:var(--ice);color:var(--ink);font:400 16.5px/1.65 var(--text);overflow-x:clip;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;color:inherit}
-h1{font-weight:300;font-size:clamp(34px,4.2vw,64px);line-height:1.06;letter-spacing:.06em;text-transform:uppercase}
-h2{font-weight:300;font-size:clamp(32px,3.8vw,52px);line-height:1.08;letter-spacing:-.01em;margin-bottom:var(--sp3)}
-h3{font-weight:500;font-size:21px;line-height:1.25;letter-spacing:-.01em}
-p{margin:0 0 1em;max-width:62ch}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--white);color:var(--ink);font:400 17px/1.6 var(--text);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);margin:0;color:inherit;text-wrap:balance}
+h1{font-stretch:125%;font-weight:300;font-size:clamp(30px,3.7vw,54px);line-height:1.06;letter-spacing:.015em;text-transform:uppercase}
+h2{font-weight:500;font-size:clamp(32px,3.4vw,48px);line-height:1.06;letter-spacing:-.012em}
+h3{font-weight:500;font-size:clamp(21px,1.8vw,26px);line-height:1.15;letter-spacing:-.005em}
+p{margin:0 0 1em;max-width:64ch}
 a{color:inherit}
-.mono{font:500 12px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--action)}
-.lead{font-size:clamp(17px,1.4vw,20px);color:var(--ink2)}
-.band{position:relative;padding:clamp(88px,10vw,160px) var(--gutter)}
-.wrap{max-width:1280px;margin:0 auto;position:relative}
-.dark{background:var(--navy);color:var(--onDark)}
-.dark .lead,.dark p{color:#A9B8CC}
-.dark .mono{color:var(--iceblue)}
-.techgrid{background-image:linear-gradient(rgba(16,28,44,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(16,28,44,.055) 1px,transparent 1px);background-size:56px 56px}
-.dark.techgrid{background-image:linear-gradient(rgba(139,217,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(139,217,255,.07) 1px,transparent 1px)}
-.note{font-size:13px;color:var(--ink2)}
-.feature{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,5vw,80px);align-items:center}
-.fmedia-unused{position:relative;aspect-ratio:16/11;border-radius:var(--r-l);overflow:hidden;background:radial-gradient(60% 60% at 50% 70%,rgba(139,217,255,.5),transparent 70%),linear-gradient(180deg,#EEF3F9,#DCE5EF);box-shadow:0 0 0 1px rgba(16,28,44,.08),0 30px 80px rgba(16,28,44,.08)}
-.fmedia img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.fmedia .concept{position:absolute;left:14px;top:14px;background:rgba(255,255,255,.8)}
-.ticks{list-style:none;padding:0;margin:0 0 var(--sp2)}.ticks li{position:relative;padding:8px 0 8px 26px;border-top:1px solid rgba(16,28,44,.08)}.ticks li::before{content:"";position:absolute;left:0;top:19px;width:12px;height:1.5px;background:var(--action)}
-@media(max-width:900px){.feature{grid-template-columns:minmax(0,1fr)}}
-.scan{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);margin-top:clamp(32px,5vw,64px);align-items:start}
-@media(max-width:900px){.scan{grid-template-columns:minmax(0,1fr)}}
-.frame{position:relative;aspect-ratio:4/5;border-radius:var(--r-l);overflow:hidden;background:linear-gradient(rgba(16,28,44,.05) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(16,28,44,.05) 1px,transparent 1px) 0 0/28px 28px,radial-gradient(60% 50% at 50% 45%,rgba(139,217,255,.35),transparent 70%),#EEF3F9;box-shadow:0 0 0 1px rgba(16,28,44,.1),0 30px 80px rgba(16,28,44,.08)}
-.frame.over{box-shadow:0 0 0 2px var(--action),0 30px 80px rgba(16,28,44,.12)}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--g)}
+.g12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,28px)}
+.lead{font-size:clamp(17px,1.4vw,19px);line-height:1.55;color:var(--ink2)}
+.note{font-size:14px;color:var(--mute)}
+.sheet{font:400 12.5px/1.4 var(--mono);letter-spacing:.02em;color:var(--mute);text-transform:uppercase;margin:0 0 20px}
+.band{padding:clamp(72px,9vw,128px) 0}
+.navy{background:var(--navy);color:#fff}
+.navy .lead,.navy p{color:var(--onNavy)}
+.navy .sheet{color:var(--onNavyAcc)}
+.surg{background:var(--surg)}
+:focus-visible{outline:2px solid var(--sig);outline-offset:3px}
+.navy :focus-visible{outline-color:#fff}
+
+/* buttons: rectangular, 2px radius, no glow */
+.btn,button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:2px;font:500 15.5px/1 var(--text);letter-spacing:.005em;text-decoration:none;cursor:pointer;color:var(--ink);background:transparent;border:1px solid var(--ink);transition:background-color .18s var(--ease),color .18s var(--ease),border-color .18s var(--ease)}
+.btn:hover,button:hover{background:var(--ink);color:#fff}
+.pri,button.pri{background:var(--sig);border-color:var(--sig);color:#fff}
+.pri:hover,button.pri:hover{background:var(--sigd);border-color:var(--sigd);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.navy .btn:not(.pri),.navy button:not(.pri){color:#fff;border-color:#fff}
+.navy .btn:not(.pri):hover,.navy button:not(.pri):hover{background:#fff;color:var(--navy)}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.arrow{font-family:var(--text);transition:transform .18s var(--ease)}
+.btn:hover .arrow,button:hover .arrow{transform:translateX(3px)}
+.tlink{color:var(--sig);text-underline-offset:3px}
+
+/* ===== navigation ===== */
+nav{position:sticky;top:0;z-index:30;background:var(--white);border-bottom:1px solid var(--rule)}
+nav .in{display:flex;align-items:center;gap:clamp(20px,3vw,44px);height:72px;max-width:var(--max);margin:0 auto;padding:0 var(--g)}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;flex:none}
+.logo b{font:400 15px var(--display);font-stretch:125%;letter-spacing:.28em}
+.links{display:flex;gap:clamp(16px,2.2vw,32px);flex:1}
+.links a{font-size:15px;text-decoration:none;color:var(--ink2);padding:24px 0 22px;border-bottom:2px solid transparent;transition:color .18s,border-color .18s}
+.links a:hover{color:var(--ink)}
+.links a.on{color:var(--ink);border-bottom-color:var(--ink)}
+.navr{display:flex;gap:8px;margin-left:auto}
+.navr button{min-height:42px;padding:0 16px;font-size:15px;gap:0;white-space:nowrap}
+#count{font-variant-numeric:tabular-nums}
+#count.bump{color:var(--sig)}
+#menuBtn{display:none}
+@media(max-width:1060px){
+ .links{display:none}#menuBtn{display:inline-flex}
+ nav.open .links{display:grid;position:absolute;top:72px;left:0;right:0;gap:0;padding:8px var(--g) 16px;background:var(--white);border-bottom:1px solid var(--ink)}
+ nav.open .links a{padding:15px 0;font-size:17px;border-bottom:1px solid var(--rule2)}
+ nav.open .links a.on{border-bottom-color:var(--rule2);font-weight:600}}
+
+/* ===== hero ===== */
+.hero{border-bottom:1px solid var(--rule)}
+.hero .g12{max-width:var(--max);margin:0 auto;padding-left:var(--g);min-height:min(820px,calc(100vh - 72px))}
+.hcopy{grid-column:1/span 5;display:flex;flex-direction:column;justify-content:space-between;gap:48px;padding:clamp(56px,8vw,112px) 0 40px}
+.hcopy .lead{margin:28px 0 0;max-width:38ch}
+.hcopy .ctas{margin-top:36px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border-top:1px solid var(--ink);font-size:14px}
+.facts div{padding:14px 16px 0 0}.facts dt{color:var(--mute)}.facts dd{margin:2px 0 0}
+.plate{position:relative;margin:0;background:var(--plate);overflow:hidden}
+.hplate{grid-column:7/-1;min-height:520px;margin-right:calc(-1 * max(0px,(100vw - var(--max))/2))}
+#hero3d{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+#hero3d:active{cursor:grabbing}
+.cap{position:absolute;left:clamp(16px,2.4vw,32px);bottom:clamp(16px,2.4vw,28px);margin:0;background:var(--white);padding:8px 12px;font:400 12.5px/1.35 var(--mono);color:var(--ink2);letter-spacing:.02em;text-transform:uppercase;max-width:calc(100% - 32px)}
+.hint{position:absolute;right:clamp(16px,2.4vw,32px);top:clamp(16px,2.4vw,28px);margin:0;font-size:13.5px;color:var(--mute)}
+@media(max-width:900px){
+ .hero .g12{padding:0;min-height:0}
+ .hplate{grid-column:1/-1;order:-1;min-height:0;aspect-ratio:1/1;max-height:62vh;width:100%;margin:0}
+ .hcopy{grid-column:1/-1;padding:36px var(--g) 40px}}
+
+/* ===== technology (exploded view) ===== */
+.xgrid{align-items:start}
+.xcopy{grid-column:1/span 4}
+.xcopy .lead{margin-top:24px}
+.seg{display:inline-flex;margin-top:28px;border:1px solid var(--ink);flex-wrap:wrap}
+.seg button{border:0;min-height:46px;padding:0 18px}
+.seg button+button{border-left:1px solid var(--ink)}
+@media(max-width:520px){.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.seg button{padding:0 8px;font-size:14.5px}}
+.seg button.on{background:var(--ink);color:#fff}
+.xfig{grid-column:6/-1;border:1px solid var(--ink);display:grid;grid-template-columns:minmax(0,1fr) 300px;margin:0}
+.xcanvas{position:relative;min-height:clamp(440px,46vw,620px);background:var(--plate);border-right:1px solid var(--ink)}
+#explode3d{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+#explode3d.pick{cursor:pointer}
+.stagebar{position:absolute;left:0;top:0;padding:8px 12px;background:var(--white);border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);font:400 12px var(--mono);letter-spacing:.02em;text-transform:uppercase}
+.stagebar i{display:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);pointer-events:auto;min-height:0;padding:4px 8px;border:1px solid var(--ink);border-radius:0;background:var(--white);color:var(--ink);font:400 12px var(--mono);letter-spacing:.01em;white-space:nowrap;opacity:0;transition:opacity .2s}
+.lbl::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:10px;background:var(--ink)}
+.lbl.show{opacity:1}
+.lbl.sel,.lbl:hover{background:var(--sig);border-color:var(--sig);color:#fff}
+.panel{padding:24px;display:flex;flex-direction:column;gap:14px;background:var(--white)}
+.panel #pIdx{font:400 12px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.02em}
+.panel h3{font-size:22px}
+.panel dl{margin:0;display:grid;gap:10px}
+.panel dt{font-size:13px;color:var(--mute)}
+.panel dd{margin:2px 0 0;font-size:15px;line-height:1.5}
+.specs{width:100%;border-collapse:collapse;font-size:14px}
+.specs td{padding:7px 0;border-top:1px solid var(--rule)}
+.specs td:last-child{text-align:right;font-family:var(--mono);font-size:13px}
+.parts{display:flex;flex-direction:column;border-top:1px solid var(--ink);margin-top:auto}
+.parts button{justify-content:flex-start;min-height:40px;padding:0;border:0;border-bottom:1px solid var(--rule);font-size:14.5px;text-align:left}
+@media(hover:hover){.parts button:hover{background:transparent;color:var(--sig)}}
+@media(hover:none){.btn:hover,button:hover{background:transparent;color:var(--ink)}.pri:hover,button.pri:hover{background:var(--sig);color:#fff}.navy .btn:not(.pri):hover,.navy button:not(.pri):hover{background:transparent;color:#fff}}
+.parts button.on{color:var(--sig);font-weight:600}
+.titleblock{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink);font:400 12px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.02em}
+.titleblock span{padding:8px 12px;border-right:1px solid var(--ink)}
+.titleblock span:last-child{border-right:0}
+.titleblock em{font-style:normal;color:var(--mute);display:block}
+@media(max-width:1100px){.xcopy{grid-column:1/-1;margin-bottom:40px}.xfig{grid-column:1/-1}}
+@media(max-width:760px){.xfig{grid-template-columns:minmax(0,1fr)}.xcanvas{border-right:0;border-bottom:1px solid var(--ink);min-height:420px}.titleblock{grid-template-columns:repeat(2,minmax(0,1fr))}.titleblock span:nth-child(2){border-right:0}.titleblock span:nth-child(-n+2){border-bottom:1px solid var(--ink)}}
+
+/* ===== platform ===== */
+.plat h2{grid-column:1/span 5}
+.plat .rows{grid-column:7/-1}
+.row3{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;padding:28px 0;border-top:1px solid var(--navyRule)}
+.row3:last-child{border-bottom:1px solid var(--navyRule)}
+.row3 h3{font-size:19px;font-family:var(--text);font-weight:600}
+.row3 p{margin:0}
+@media(max-width:900px){.plat h2,.plat .rows{grid-column:1/-1}.plat h2{margin-bottom:36px}.row3{grid-template-columns:minmax(0,1fr);gap:6px}}
+
+/* ===== devices ===== */
+.dhead{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;padding-bottom:36px;border-bottom:1px solid var(--ink)}
+.dhead p{margin:0;max-width:46ch}
+.dev{padding:clamp(40px,5vw,64px) 0;border-bottom:1px solid var(--rule)}
+.dev:last-child{border-bottom:0}
+.dev .plate{grid-column:1/span 7;aspect-ratio:16/10}
+.dev .plate img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.dev .dbody{grid-column:9/-1;display:flex;flex-direction:column;justify-content:center}
+.dev.flip .plate{grid-column:6/-1;order:2}
+.dev.flip .dbody{grid-column:1/span 4;order:1}
+.dev .code{font:400 12.5px var(--mono);color:var(--mute);letter-spacing:.02em;margin:0}
+.dev h3{margin:8px 0 0;font-size:clamp(26px,2.4vw,34px)}
+.dev .sub2{margin:14px 0 0;color:var(--ink2)}
+.dev ul{margin:18px 0 0;padding:0;list-style:none;font-size:15.5px;color:var(--ink2)}
+.dev li{padding:3px 0 3px 18px;position:relative}.dev li::before{content:"";position:absolute;left:0;top:.85em;width:8px;height:1px;background:var(--ink)}
+.dtab{margin-top:22px;border-collapse:collapse;width:100%;font-size:14.5px}
+.dtab td{padding:9px 0;border-top:1px solid var(--rule)}.dtab tr:last-child td{border-bottom:1px solid var(--rule)}
+.dtab td:first-child{color:var(--mute)}.dtab td:last-child{text-align:right}
+.price{font:500 22px var(--display);font-variant-numeric:tabular-nums}
+.buy{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;flex-wrap:wrap}
+@media(max-width:900px){.dev .plate,.dev.flip .plate{grid-column:1/-1;order:0}.dev .dbody,.dev.flip .dbody{grid-column:1/-1;order:1;margin-top:24px}}
+
+/* ===== skin scan ===== */
+.scopy{grid-column:1/span 5}
+.scopy .lead{margin-top:24px}
+.scan{grid-column:7/-1;align-self:start;display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--ink);background:var(--white)}
+.frame{position:relative;width:100%;height:clamp(440px,48vw,640px);overflow:hidden;background:var(--white)}
+.frame.over{outline:2px solid var(--sig);outline-offset:-2px}
 .frame img,.frame canvas,.frame .oval{position:absolute;inset:0;width:100%;height:100%}
 .frame img{object-fit:cover}
 .frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .frame video.back{transform:none}
-.camctl{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;align-items:center;gap:22px;z-index:3}
-.camctl button:not(.shutter){min-height:44px;padding:0 16px;color:#fff;border-color:rgba(255,255,255,.7);background:rgba(7,20,38,.5);backdrop-filter:blur(8px)}
-.shutter{width:72px;height:72px;min-height:72px;padding:0;border-radius:50%;border:3px solid #fff!important;background:rgba(255,255,255,.25)}
-.shutter i{display:block;width:54px;height:54px;border-radius:50%;background:#fff;transition:transform .2s var(--spring)}
-.shutter:active i{transform:scale(.88)}
-.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:flash .5s var(--ease)}
-@keyframes flash{0%{opacity:.9}100%{opacity:0}}
 .frame .oval{pointer-events:none}
-.drop{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
-.drop p{margin:0;color:var(--ink2)}
-.drop .camnote{max-width:34ch;padding:10px 14px;border-radius:var(--r-s);background:rgba(11,102,208,.08);border:1px solid rgba(11,102,208,.3);color:var(--ink);font-size:14px}
-.sstat{position:absolute;left:14px;right:14px;bottom:14px;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:999px;background:rgba(7,20,38,.78);color:#fff;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;backdrop-filter:blur(10px)}
-.sstat b{color:var(--cyan);font-weight:500}
-.report{padding:clamp(24px,3vw,36px)}
-.howto{margin:var(--sp2) 0 var(--sp3);padding-left:22px;color:var(--ink2)}.howto li{padding:6px 0}.howto b{color:var(--ink)}
-.consent{display:flex;gap:12px;align-items:flex-start;font-weight:400;color:var(--ink)}
-.consent input{width:22px;height:22px;min-height:0;margin-top:2px;accent-color:var(--action);flex:none}
-.overall{display:flex;gap:20px;align-items:center;margin:var(--sp2) 0 var(--sp3)}
-.overall svg{width:110px;height:110px;flex:none}
-#sRing{transition:stroke-dashoffset 1.4s var(--ease)}
-.overall b{display:block;font:300 56px/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.overall span{color:var(--ink2);font-size:15px}
-.mbar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:12px;align-items:center;padding:9px 0;border-top:1px solid rgba(16,28,44,.08);font-size:15px}
-.mbar i{display:block;height:8px;border-radius:4px;background:#E3EAF2;overflow:hidden}.mbar i u{display:block;height:100%;width:0;background:var(--action);border-radius:4px;transition:width 1.2s var(--ease)}
+.drop{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px}
+.drop p{margin:0;color:var(--ink2);font-size:15.5px}
+.drop>p:first-child{background:var(--white);padding:8px 14px}
+.frame:has(#sDrop:not([hidden])) .oval{opacity:.3}
+.drop .camnote{max-width:34ch;padding:10px 14px;background:var(--surg);border-left:2px solid var(--sig);color:var(--ink);font-size:14px;text-align:left}
+.camctl{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;align-items:center;gap:22px;z-index:3}
+.camctl button:not(.shutter){min-height:44px;padding:0 16px;color:#fff;border-color:#fff;background:rgba(10,26,47,.7)}
+.shutter{width:68px;height:68px;min-height:68px;padding:0;border-radius:50%!important;border:3px solid #fff!important;background:rgba(255,255,255,.2)!important}
+.shutter i{display:block;width:50px;height:50px;border-radius:50%;background:#fff}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:flash .4s ease-out}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+.sstat{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--navy);color:#fff;font:400 12.5px var(--mono);letter-spacing:.02em;text-transform:uppercase}
+.sstat b{font-weight:500}
+.sfoot{max-width:none;border-top:1px solid var(--ink);padding:8px 12px;font:400 12px var(--mono);letter-spacing:.02em;text-transform:uppercase;color:var(--ink2);margin:0}
+.report{padding:clamp(20px,3vw,32px) 0 0}
+.howto{margin:0;padding:0;list-style:none;counter-reset:h;border-top:1px solid var(--ink)}
+.howto li{padding:12px 0;border-bottom:1px solid var(--rule);color:var(--ink2);font-size:15.5px}
+.howto b{color:var(--ink);font-weight:600}
+.consent{display:flex;gap:12px;align-items:flex-start;margin:22px 0 0;font-size:15px;cursor:pointer}
+.consent input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--sig)}
+#sMsg:empty{display:none}#sMsg{margin-top:12px;color:#B42318}
+.sbtns{margin-top:22px}
+.overall{display:flex;gap:20px;align-items:center;margin:16px 0 20px;padding:16px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+.overall svg{width:96px;height:96px;flex:none}
+.overall b{display:block;font:300 54px/1 var(--display);font-stretch:110%;font-variant-numeric:tabular-nums}
+.overall span{color:var(--mute);font-size:14.5px}
+.mbar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.mbar i{display:block;height:4px;background:var(--rule2);overflow:hidden}.mbar i u{display:block;height:100%;width:0;background:var(--sig);transition:width .6s var(--ease)}
 .mbar b{text-align:right;font:500 14px var(--mono)}
-.mbar small{grid-column:1/-1;color:var(--ink2);font-size:13.5px;margin-top:-4px}
-.zones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:var(--sp1)}
-.zones div{border:1px solid rgba(16,28,44,.1);border-radius:var(--r-s);padding:10px;text-align:center;font-size:13.5px;color:var(--ink2)}
-.zones b{display:block;font:400 22px var(--display);color:var(--ink)}
-@media(max-width:480px){.zones{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.center{text-align:center}.center h2,.center p{margin-inline:auto}.center h2{max-width:22ch}
-.mt{margin-top:var(--sp3)}
-.concept{display:inline-flex;align-items:center;gap:8px;font:500 11.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);border:1px dashed var(--chrome);border-radius:999px;padding:5px 12px}
-.dark .concept{color:var(--ti);border-color:rgba(191,201,212,.5)}
-:focus-visible{outline:2px solid var(--action);outline-offset:4px}.dark :focus-visible{outline-color:var(--iceblue)}
+.mbar small{grid-column:1/-1;color:var(--mute);font-size:13.5px;margin-top:-4px}
+.zh{font:400 12px var(--mono);text-transform:uppercase;letter-spacing:.02em;color:var(--mute);margin:22px 0 8px}
+.zones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ink)}
+.zones div{padding:10px;font-size:13.5px;color:var(--mute);border-right:1px solid var(--rule)}.zones div:last-child{border-right:0}
+.zones b{display:block;font:400 22px var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:900px){.scopy,.scan{grid-column:1/-1}.scan{margin-top:36px}}
+@media(max-width:480px){.zones{grid-template-columns:repeat(2,minmax(0,1fr))}.zones div:nth-child(2){border-right:0}.zones div:nth-child(-n+2){border-bottom:1px solid var(--rule)}}
 
-/* buttons */
-.btn,button{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:50px;padding:0 26px;border-radius:999px;font:500 13.5px var(--text);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;cursor:pointer;color:var(--ink);background:transparent;border:1px solid #7D8A9B;transition:transform .5s var(--spring),background .3s,border-color .3s,box-shadow .3s,color .3s}
-.pri::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-120%);transition:transform .9s var(--ease);pointer-events:none}
-.pri:hover::after{transform:translateX(120%)}
-.btn:hover,button:hover{border-color:var(--ink)}
-.btn:active,button:active{transform:scale(.97)}
-.pri{background:var(--action);border-color:var(--action);color:#fff;box-shadow:0 10px 30px rgba(11,102,208,.28)}
-.pri:hover{background:#0A5BBB;border-color:#0A5BBB;box-shadow:0 14px 40px rgba(22,139,255,.4)}
-.dark .btn:not(.pri),.dark button:not(.pri){color:#fff;border-color:#6F87A6}
-.dark .btn:not(.pri):hover,.dark button:not(.pri):hover{border-color:#fff;background:rgba(255,255,255,.06)}
-.arrow{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:-14px;border-radius:50%;background:rgba(16,28,44,.07);transition:transform .5s cubic-bezier(.32,.72,0,1)}.pri .arrow,.dark .arrow{background:rgba(255,255,255,.2)}.btn:hover .arrow,button:hover .arrow{transform:translate(2px,-1px) scale(1.06)}
-button:disabled{opacity:.45;cursor:not-allowed}
+/* ===== innovation path ===== */
+.path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:48px}
+.path>div{padding:22px 24px 0 0}
+.path .now{border-top:4px solid var(--sig);margin-top:-3px;padding-top:19px}
+.path .st{margin:0;font-size:14px;color:var(--mute)}.path .now .st{color:var(--sig);font-weight:600}
+.path h3{margin:6px 0 8px;font:600 19px/1.25 var(--text)}
+.path p{font-size:15.5px;color:var(--ink2);margin:0}
+@media(max-width:820px){.path{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}}
+@media(max-width:480px){.path{grid-template-columns:minmax(0,1fr)}}
 
-/* glass + panels */
-.glass{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.7));border:1px solid rgba(255,255,255,.9);box-shadow:0 30px 80px rgba(16,28,44,.08),inset 0 1px 0 #fff;border-radius:var(--r-l)}
-.dark .glass{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border-color:rgba(139,217,255,.18);box-shadow:0 30px 80px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+/* ===== about ===== */
+.about h2{grid-column:1/span 5}
+.about .acopy{grid-column:7/-1}
+.princ{margin-top:28px;border-top:1px solid var(--ink)}
+.princ div{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;padding:18px 0;border-bottom:1px solid var(--rule)}
+.princ h3{font:600 17px/1.4 var(--text)}.princ p{margin:0;color:var(--ink2);font-size:16px}
+@media(max-width:900px){.about h2,.about .acopy{grid-column:1/-1}.about h2{margin-bottom:24px}.princ div{grid-template-columns:minmax(0,1fr);gap:4px}}
 
-/* ===== nav ===== */
-nav{position:fixed;top:14px;left:max(2vw,10px);right:max(2vw,10px);z-index:30}
-nav .in{display:flex;align-items:center;gap:24px;min-height:64px;padding:0 10px 0 22px;max-width:1240px;margin:0 auto;border-radius:999px;background:rgba(255,255,255,.55);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 0 0 1px rgba(16,28,44,.06),0 10px 40px rgba(16,28,44,.06);transition:background .5s cubic-bezier(.32,.72,0,1),box-shadow .5s}
-nav.solid .in{background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(16,28,44,.08),0 16px 50px rgba(16,28,44,.1)}
-.logo{display:flex;align-items:center;gap:12px;text-decoration:none}
-.logo b{font:600 21px var(--display);letter-spacing:.18em}
-.links{display:flex;gap:clamp(16px,2.6vw,40px);margin:0 auto}
-.links a{position:relative;font:500 13px var(--text);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--ink2);padding:10px 0;transition:color .3s}
-.links a::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:1.5px;background:var(--blue);transform:scaleX(0);transform-origin:right;transition:transform .5s var(--ease)}
-.links a:hover,.links a.on{color:var(--ink)}
-.links a:hover::after,.links a.on::after{transform:scaleX(1);transform-origin:left}
-#cartBtn{min-height:44px;padding:0 16px;gap:10px;letter-spacing:.06em}
-#count{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:999px;background:var(--action);color:#fff;font:600 12px var(--text);letter-spacing:0}
-#count.bump{animation:bump .5s var(--spring)}@keyframes bump{40%{transform:scale(1.35)}}
-#menuBtn{display:none;min-height:44px;padding:0 16px}
-@media(max-width:1060px){.links{display:none}nav .in{justify-content:space-between}#menuBtn{display:inline-flex}
- nav.open .links{display:grid;position:absolute;top:74px;left:0;right:0;gap:0;padding:12px 22px;border-radius:24px;background:rgba(255,255,255,.96);box-shadow:0 0 0 1px rgba(16,28,44,.08),0 20px 60px rgba(16,28,44,.12)}
- nav.open .links a{padding:14px 0;font-size:15px;border-bottom:1px solid rgba(16,28,44,.08)}nav.open .links a:last-child{border:0}}
-
-/* ===== hero ===== */
-.hero{position:relative;overflow:hidden;text-align:center;padding:clamp(104px,9vw,124px) var(--gutter) var(--sp5);background:radial-gradient(45% 45% at 50% 62%,rgba(139,217,255,.35),transparent 70%),radial-gradient(60% 50% at 70% 100%,rgba(22,139,255,.10),transparent 70%),var(--ice)}
-.hero .techgrid{position:absolute;inset:0;mask-image:radial-gradient(70% 70% at 60% 50%,#000 30%,transparent 85%);-webkit-mask-image:radial-gradient(70% 70% at 60% 50%,#000 30%,transparent 85%)}
-.hero .wrap{width:100%;display:grid;justify-items:center}
-.hcopy{position:relative;z-index:2}
-.hcopy h1 .l2{color:var(--blue)}
-.hcopy .lead{margin:var(--sp2) auto var(--sp3);max-width:60ch}
-.hcopy h1{max-width:22ch;margin-inline:auto}
-.ctas{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
-.hstage{position:relative;width:min(100%,1000px);height:clamp(360px,40vw,540px);margin-top:var(--sp1)}
-#hero3d{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.4s var(--ease)}
-#hero3d.on{opacity:1}
-.hud{position:absolute;inset:0;pointer-events:none}
-.hud svg{position:absolute;left:50%;top:50%;height:100%;width:auto;aspect-ratio:1/1;transform:translate(-50%,-50%);overflow:visible}
-.spinA{transform-origin:50% 50%;animation:spin 60s linear infinite}.spinB{transform-origin:50% 50%;animation:spin 90s linear infinite reverse}
-@keyframes spin{to{transform:rotate(360deg)}}
-.tag{position:absolute;font:500 11px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);padding-left:14px;border-left:1px solid var(--blue)}
-.tag b{display:block;color:var(--ink);font-weight:500}
-.t1{top:20%;left:6%;text-align:left}.t2{top:20%;right:6%;text-align:left}
-.feats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp3);width:min(100%,1000px);margin-top:var(--sp3);padding-top:var(--sp4);border-top:1px solid rgba(16,28,44,.1)}
-.feats svg{width:32px;height:32px;display:block;margin:0 auto 12px}
-.feats h3{font-size:16px}.feats p{margin:4px auto 0;color:var(--ink2);font-size:15px}
-@media(max-width:760px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.scrollcue{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2);display:grid;justify-items:center;gap:8px;z-index:2}
-.scrollcue i{width:1px;height:36px;background:linear-gradient(var(--blue),transparent);animation:cue 2s var(--ease) infinite}
-@keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
-@media(max-width:700px){.t1,.t2{display:none}}
-
-/* entrance */
-.rise{opacity:0;transform:translateY(24px);animation:rise 1.2s var(--ease) forwards}
-@keyframes rise{to{opacity:1;transform:none}}
-.d1{animation-delay:.1s}.d2{animation-delay:.22s}.d3{animation-delay:.38s}.d4{animation-delay:.52s}.d5{animation-delay:.9s}
-
-/* ===== exploded view ===== */
-.xv{overflow:hidden;background:linear-gradient(rgba(139,217,255,.06) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(139,217,255,.06) 1px,transparent 1px) 0 0/56px 56px,radial-gradient(50% 60% at 50% 55%,rgba(22,139,255,.22),transparent 70%),linear-gradient(180deg,var(--navy),var(--midnight))}
-.xhead{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
-.xbox{position:relative;margin-top:clamp(28px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:24px;align-items:stretch}
-.xcanvas{position:relative;min-height:clamp(420px,52vw,640px);border-radius:var(--r-l);overflow:hidden;background:radial-gradient(60% 60% at 50% 55%,rgba(53,217,245,.10),transparent 70%);border:1px solid rgba(139,217,255,.14)}
-#explode3d{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
-#explode3d.pick{cursor:pointer}
-.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(7,20,38,.7);border:1px solid rgba(139,217,255,.45);border-radius:999px;padding:5px 10px;white-space:nowrap;opacity:0;transition:opacity .4s, border-color .3s, background .3s;pointer-events:auto;cursor:pointer;min-height:0}
-.lbl.show{opacity:1}
-.lbl.sel{background:var(--blue);border-color:var(--blue)}
-.stagebar{position:absolute;left:18px;top:16px;display:flex;gap:10px;align-items:center;font:500 11.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--iceblue)}
-.stagebar i{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
-.ctrl{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;padding:6px;border-radius:999px;background:rgba(7,20,38,.7);border:1px solid rgba(139,217,255,.2);backdrop-filter:blur(12px)}
-.ctrl button{min-height:44px;padding:0 18px;font-size:12px;border-color:transparent!important}
-.ctrl button.on{background:var(--blue);color:#fff}
-.panel{padding:26px;display:flex;flex-direction:column;gap:14px}
-.panel h3{font-size:24px}
-.panel dl{margin:0;display:grid;gap:12px}
-.panel dt{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--iceblue)}
-.panel dd{margin:2px 0 0;color:#C9D5E4;font-size:15px}
-.specs{width:100%;border-collapse:collapse;font-size:14px}
-.specs td{padding:8px 0;border-top:1px solid rgba(139,217,255,.15);color:#C9D5E4}
-.specs td:last-child{text-align:right;font-family:var(--mono);font-size:12.5px;color:var(--ti)}
-.parts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
-.parts button{min-height:44px;padding:0 16px;font:500 14px var(--text);letter-spacing:0;text-transform:none}
-.parts button.on{background:rgba(22,139,255,.25);border-color:var(--blue)!important}
-@media(max-width:980px){.xbox{grid-template-columns:minmax(0,1fr)}}
-
-/* ===== technology pillars ===== */
-.pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:clamp(32px,5vw,64px)}
-.pillar{padding:28px;display:flex;flex-direction:column;gap:12px;transition:transform .6s var(--ease)}
-.pillar:hover{transform:translateY(-6px)}
-.pillar svg{width:100%;height:170px;display:block;margin-bottom:8px;border-radius:var(--r-m);background:linear-gradient(180deg,#fff,var(--ice))}
-.pillar p{color:var(--ink2);margin:0}
-@media(max-width:900px){.pillars{grid-template-columns:minmax(0,1fr)}}
-.wave{stroke-dasharray:600;stroke-dashoffset:600;animation:draw 3.2s var(--ease) infinite}
-@keyframes draw{60%,100%{stroke-dashoffset:0}}
-.node{animation:pulse 2.4s ease-in-out infinite}.node:nth-child(2n){animation-delay:.6s}.node:nth-child(3n){animation-delay:1.2s}
-@keyframes pulse{50%{opacity:.25}}
-.orb{transform-origin:160px 85px;animation:spin 8s linear infinite}
-
-/* ===== devices / shop ===== */
-.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:clamp(32px,4vw,56px)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px}
-.card{background:var(--white);border-radius:var(--r-l);padding:14px 14px 26px;box-shadow:0 0 0 1px rgba(16,28,44,.08),0 24px 70px rgba(16,28,44,.06);transition:transform .7s var(--ease),box-shadow .5s;will-change:transform;position:relative}
-.card:hover{box-shadow:0 1px 0 rgba(16,28,44,.06),0 30px 80px rgba(22,139,255,.14)}
-.media{position:relative;aspect-ratio:16/11;border-radius:20px;overflow:hidden;background:radial-gradient(70% 70% at 50% 80%,rgba(139,217,255,.45),transparent 70%),linear-gradient(180deg,#EEF3F9,#DCE5EF);margin-bottom:22px}
-.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease)}
-.card:hover .media img{transform:scale(1.04)}
-.media .concept{position:absolute;left:12px;top:12px;background:rgba(255,255,255,.8)}
-.card .core{display:contents}
-.card .body{padding:0 10px}
-.card .sub2{color:var(--ink2);margin:6px 0 14px}
-.card ul{list-style:none;margin:0;padding:0;color:var(--ink2);font-size:15px}
-.card li{position:relative;padding:5px 0 5px 20px}
-.card li::before{content:"";position:absolute;left:0;top:15px;width:10px;height:1.5px;background:var(--blue)}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:20px;border-top:1px solid rgba(16,28,44,.08)}
-.price{font:500 32px var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-
-/* ===== innovation ===== */
-.path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:clamp(36px,5vw,64px);position:relative}
-.path::before{content:"";position:absolute;left:0;right:0;top:9px;height:1px;background:rgba(139,217,255,.25)}
-.path::after{content:"";position:absolute;left:0;width:12.5%;top:9px;height:1px;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
-.path>div{position:relative;padding:40px 20px 0 0}
-.path>div::before{content:"";position:absolute;left:0;top:3px;width:13px;height:13px;border-radius:50%;background:var(--navy);border:1.5px solid rgba(139,217,255,.5)}
-.path>div.now::before{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 14px var(--cyan)}
-.path h3{margin:8px 0 8px}
-@media(max-width:820px){.path{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:32px}.path::before,.path::after{display:none}}
-
-/* ===== partners + contact ===== */
-.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,96px);align-items:start}
-@media(max-width:940px){.split{grid-template-columns:minmax(0,1fr)}}
-.who{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
-.who span{font:500 14px var(--text);border:1px solid rgba(16,28,44,.15);border-radius:999px;padding:7px 14px;color:var(--ink2)}
-.steps div{display:grid;grid-template-columns:3.5rem minmax(0,1fr);gap:14px;padding:18px 0;border-top:1px solid rgba(16,28,44,.1)}
-.steps b{font:500 13px var(--mono);color:var(--blue);padding-top:4px}
-.steps p{margin:4px 0 0;color:var(--ink2)}
-form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:clamp(24px,3vw,40px)}
-form.f .full{grid-column:1/-1}
-@media(max-width:560px){form.f{grid-template-columns:minmax(0,1fr)}}
-label{display:grid;gap:var(--sp1);font:500 14px var(--text);color:var(--ink)}
-input,select,textarea{font:400 16px var(--text);color:var(--ink);background:var(--white);border:1px solid #7D8A9B;border-radius:var(--r-s);padding:12px 14px;min-height:50px;width:100%;transition:border-color .3s,box-shadow .3s}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--action);box-shadow:0 0 0 4px rgba(22,139,255,.14)}
+/* ===== partners ===== */
+.pcopy{grid-column:1/span 5}
+.pcopy .lead{margin-top:24px}
+.who{margin:28px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:0;border-top:1px solid var(--navyRule)}
+.who li{padding:10px 18px 10px 0;margin-right:18px;font-size:15px;color:#fff}
+.psteps{margin-top:28px;border-top:1px solid var(--navyRule)}
+.psteps div{padding:14px 0;border-bottom:1px solid var(--navyRule)}
+.psteps h3{font:600 16px/1.4 var(--text);color:#fff}.psteps p{margin:2px 0 0;font-size:15px}
+form.f{grid-column:7/-1;background:var(--white);color:var(--ink);padding:clamp(22px,3vw,36px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;align-self:start}
+form.f .full,form.f .fh{grid-column:1/-1}
+form.f .fh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--ink);font:400 12px var(--mono);text-transform:uppercase;letter-spacing:.02em;color:var(--mute)}
+label{display:grid;gap:6px;font-size:14px;color:var(--ink2)}
+input,select,textarea{font:400 16px var(--text);color:var(--ink);background:var(--white);border:1px solid #8A9199;border-radius:2px;padding:11px 12px;min-height:46px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--sig);outline-offset:-1px;border-color:var(--sig)}
 textarea{resize:vertical}
-.msg{min-height:1.5em;color:#0b7a5c;font-weight:500;text-transform:none;letter-spacing:0}
+.msg{font-size:14.5px;color:var(--ink2)}
+@media(max-width:900px){.pcopy,form.f{grid-column:1/-1}form.f{margin-top:40px}}
+@media(max-width:560px){form.f{grid-template-columns:minmax(0,1fr)}}
 
-footer{background:var(--navy);color:#A9B8CC;padding:64px var(--gutter) 40px}
-footer .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:32px}
-footer p{font-size:14px;margin:0 0 8px}
-footer .logo{color:#fff}
-footer a{text-decoration:none}footer a:hover{color:#fff}footer summary{cursor:pointer;color:#fff;margin-top:8px;min-height:24px}
+/* ===== footer: drawing title block ===== */
+footer{padding:48px 0 40px}
+.tblock{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.6fr;border:1px solid var(--ink);font-size:14.5px}
+.tblock>div{padding:18px;border-right:1px solid var(--ink)}.tblock>div:last-child{border-right:0}
+.tblock .k{display:block;font:400 11.5px var(--mono);text-transform:uppercase;letter-spacing:.02em;color:var(--mute);margin-bottom:8px}
+.tblock p{margin:0 0 6px}.tblock a{text-decoration:none}.tblock a:hover{color:var(--sig);text-decoration:underline}
+.tblock .disc{color:var(--ink2)}
+footer details{margin-top:6px}footer summary{cursor:pointer;min-height:24px}
+footer details p{margin:6px 0 4px;color:var(--ink2);font-size:14px}
+.legal{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:14px;font:400 12px var(--mono);text-transform:uppercase;letter-spacing:.02em;color:var(--mute)}
+@media(max-width:900px){.tblock{grid-template-columns:repeat(2,minmax(0,1fr))}.tblock>div:nth-child(2){border-right:0}.tblock>div:nth-child(-n+2){border-bottom:1px solid var(--ink)}}
+@media(max-width:520px){.tblock{grid-template-columns:minmax(0,1fr)}.tblock>div{border-right:0!important;border-bottom:1px solid var(--ink)}.tblock>div:last-child{border-bottom:0}}
 
-/* ===== cart + checkout ===== */
-.scrim{position:fixed;inset:0;background:rgba(7,20,38,.35);backdrop-filter:blur(4px);z-index:40;opacity:0;pointer-events:none;transition:opacity .4s}
+/* ===== cart drawer and checkout ===== */
+.scrim{position:fixed;inset:0;background:rgba(10,26,47,.4);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.on{opacity:1;pointer-events:auto}
-aside{position:fixed;top:0;right:0;height:100%;width:min(440px,100%);z-index:50;background:var(--white);transform:translateX(105%);transition:transform .6s var(--ease);display:flex;flex-direction:column;box-shadow:-30px 0 80px rgba(7,20,38,.15)}
-aside.on{transform:none}
-aside header,aside .foot{padding:22px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid rgba(16,28,44,.08)}
-aside .foot{border:0;border-top:1px solid rgba(16,28,44,.08);flex-direction:column;align-items:stretch;margin-top:auto}
-#items{padding:6px 24px;overflow:auto}
-.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:16px 0;border-bottom:1px solid rgba(16,28,44,.08);font-weight:500}
-.qty{display:flex;align-items:center;gap:10px}.qty button{width:44px;min-height:44px;padding:0;font-size:16px;letter-spacing:0}
-.x{border:0!important;background:none;min-height:44px;padding:0 4px;color:var(--ink2);text-transform:none;letter-spacing:0}.x::after{display:none}
-.tot{display:flex;justify-content:space-between;font:500 24px var(--display);font-variant-numeric:tabular-nums}
-dialog{border:0;padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);border-radius:var(--r-l);background:var(--white);color:var(--ink);box-shadow:0 40px 120px rgba(7,20,38,.3)}
-dialog::backdrop{background:rgba(7,20,38,.45);backdrop-filter:blur(6px)}
-dialog form{display:grid;gap:14px;padding:28px}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.test{background:rgba(22,139,255,.08);border:1px solid rgba(22,139,255,.3);border-radius:var(--r-s);padding:11px 14px;font-size:14px}
-.done{text-align:center;padding:36px 28px}.done svg{width:76px;height:76px}.done p{margin:12px auto 22px}
-
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rise{opacity:1;transform:none}html{scroll-behavior:auto}}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--white);border-left:1px solid var(--ink);z-index:41;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .24s var(--ease);visibility:hidden}
+#drawer.on{transform:none;visibility:visible}
+#drawer header{display:flex;justify-content:space-between;align-items:center;padding:0 24px;height:72px;border-bottom:1px solid var(--ink)}
+#drawer h3{font-size:22px}
+#items{flex:1;overflow:auto;padding:0 24px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:18px 0;border-bottom:1px solid var(--rule);font-weight:500}
+.it>span{font-variant-numeric:tabular-nums}
+.qty{display:flex;align-items:center;border:1px solid var(--ink);width:max-content}.qty button{width:44px;min-height:40px;padding:0;border:0;font-size:17px}.qty span{min-width:32px;text-align:center;font-variant-numeric:tabular-nums}
+.x{min-height:40px;padding:0 12px;font-size:14px;border-color:var(--rule)}
+.it .x{justify-self:end}
+.foot{padding:20px 24px 24px;border-top:1px solid var(--ink)}
+.tot{display:flex;justify-content:space-between;font:500 20px var(--display);margin-bottom:16px;font-variant-numeric:tabular-nums}
+.foot .pri{width:100%}
+dialog#pay{width:min(520px,calc(100vw - 24px));border:1px solid var(--ink);border-radius:0;padding:0;color:var(--ink)}
+dialog#pay::backdrop{background:rgba(10,26,47,.5)}
+#payForm{display:grid;gap:14px;padding:28px}
+#payForm h3{font-size:24px}
+.test{font-size:14px;padding:10px 12px;background:var(--surg);border-left:2px solid var(--sig)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.done{padding:36px 28px;text-align:center}.done svg{width:56px;height:56px}.done p{margin:10px auto 20px}
 </style>
 </head>
 <body>
 
-<nav id="nav"><div class="in">
-  <a class="logo" href="#top" aria-label="AEVORO home"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#101C2C" stroke-width="1.6"/><path d="M8 21L15 7l7 14M11 16h8" fill="none" stroke="#168BFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>AEVORO</b></a>
+<nav id="nav" aria-label="Main"><div class="in">
+  <a class="logo" href="#top" aria-label="AEVORO home"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#0A1A2F" stroke-width="1.6"/><path d="M8 21L15 7l7 14M11 16h8" fill="none" stroke="#0B5FD6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>AEVORO</b></a>
   <div class="links" id="navLinks"><a class="on" href="#top">Home</a><a href="#technology">Technology</a><a href="#skin">Skin scan</a><a href="#devices">Devices</a><a href="#innovation">Innovation</a><a href="#about">About</a><a href="#contact">Contact</a></div>
-  <div style="display:flex;gap:8px"><button id="menuBtn" aria-expanded="false" aria-controls="navLinks">Menu</button><button id="cartBtn" aria-label="Open cart">Cart <span id="count">0</span></button></div>
+  <div class="navr"><button id="menuBtn" aria-expanded="false" aria-controls="navLinks">Menu</button><button id="cartBtn" aria-label="Open cart">Cart (<span id="count">0</span>)</button></div>
 </div></nav>
 
+<main>
 <header class="hero" id="top">
-  <div class="techgrid"></div>
-  <div class="wrap">
+  <div class="g12">
     <div class="hcopy">
-      <div class="mono rise d1">AEVORO medical technology</div>
-      <h1 class="rise d2" style="margin-top:var(--sp2)">Engineered for the future.<br><span class="l2">Designed for precision.</span></h1>
-      <p class="lead rise d3">Discover a new generation of intelligent medical technology, where innovation, engineering and precision come together.</p>
-      <div class="ctas rise d4"><a class="btn pri" href="#technology">Explore our technology <span class="arrow" aria-hidden="true">→</span></a><a class="btn" href="#devices">Discover our devices</a></div>
-    </div>
-    <div class="hstage rise d2" aria-label="A rotating 3D concept of an AEVORO handheld device">
-      <div class="hud" aria-hidden="true">
-        <svg viewBox="0 0 600 600">
-          <g class="spinA" fill="none" stroke="#168BFF"><circle cx="300" cy="300" r="268" stroke-opacity=".18"/><circle cx="300" cy="300" r="268" stroke-width="2" stroke-dasharray="2 14" stroke-opacity=".6"/><path d="M300 32 A268 268 0 0 1 532 166" stroke-width="2" stroke-opacity=".8"/></g>
-          <g class="spinB" fill="none" stroke="#8493A3"><circle cx="300" cy="300" r="222" stroke-opacity=".25" stroke-dasharray="60 8 4 8"/><path d="M78 300 A222 222 0 0 1 160 128" stroke="#35D9F5" stroke-width="2"/></g>
-          <g stroke="#101C2C" stroke-opacity=".35"><path d="M300 10v22M300 568v22M10 300h22M568 300h22"/></g>
-        </svg>
-        <div class="tag t1"><b>Concept 01</b>Handheld monitor</div>
-        <div class="tag t2"><b>Rotation</b><span id="deg">000°</span></div>
+      <div>
+        <h1>Engineered for the future. Designed for precision.</h1>
+        <p class="lead">AEVORO designs connected medical devices for clinics, distributors and the people they care for. Our first products are in concept and design now.</p>
+        <div class="ctas"><a class="btn pri" href="#devices">See the devices</a><a class="btn" href="#contact">Become a partner</a></div>
       </div>
+      <dl class="facts">
+        <div><dt>Stage</dt><dd>Concept and design</dd></div>
+        <div><dt>For</dt><dd>Clinics, distributors, homes</dd></div>
+        <div><dt>Online now</dt><dd><a class="tlink" href="#skin">Skin scan preview</a></dd></div>
+      </dl>
+    </div>
+    <figure class="plate hplate" aria-label="3D concept of the AEVORO handheld monitor. Drag to turn it.">
       <canvas id="hero3d" aria-hidden="true"></canvas>
-    </div>
-    <div class="feats rise d5">
-      <div><svg viewBox="0 0 24 24" fill="none" stroke="#101C2C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><path d="M10 12h4" stroke="#168BFF"/></svg><h3>Intelligence</h3><p>Designed to turn signals into insight</p></div>
-      <div><svg viewBox="0 0 24 24" fill="none" stroke="#101C2C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2-5 3 10 3-8 2 3h6" stroke="#168BFF"/></svg><h3>Precision</h3><p>Engineered for accurate sensing</p></div>
-      <div><svg viewBox="0 0 24 24" fill="none" stroke="#101C2C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10" stroke="#168BFF"/></svg><h3>Modular</h3><p>One platform, many care settings</p></div>
-      <div><svg viewBox="0 0 24 24" fill="none" stroke="#101C2C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5.5-3.6 9.3-8 11-4.4-1.7-8-5.5-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#168BFF"/></svg><h3>Trust</h3><p>Privacy designed in from the start</p></div>
-    </div>
+      <p class="hint">Drag to turn</p>
+      <figcaption class="cap">Fig. 1 · Concept 01 · Concept render, not final product</figcaption>
+    </figure>
   </div>
-  </header>
+</header>
 
-<section class="band xv dark" id="technology"><div class="wrap">
-  <div class="xhead">
-    <div><div class="mono">Our technology · Inside the device</div><h2 style="margin-top:18px">Explore the engineering, part by part.</h2></div>
-    <div style="max-width:420px"><p class="lead" style="margin:0 0 14px">Separate the device into its components, then select any part to see what it does and why it matters.</p><span class="concept">Concept model · placeholder parts and data</span></div>
+<section class="band" id="technology"><div class="wrap g12 xgrid">
+  <div class="xcopy">
+    <p class="sheet">Sheet AEV-02 · Architecture</p>
+    <h2>Every part has a job.</h2>
+    <p class="lead">Separate the concept device into its parts, then select one to see what it is designed to do. Drag the drawing to turn it.</p>
+    <div class="seg" role="group" aria-label="Exploded view controls">
+      <button id="bReassemble" type="button">Assembled</button><button id="bSeparate" type="button">Separated</button><button id="bExplore" type="button">Guided tour</button>
+    </div>
+    <p class="note" style="margin-top:22px">Illustrative architecture. Part names and specifications are placeholders until engineering confirms the real design.</p>
   </div>
-  <div class="xbox">
+  <figure class="xfig">
     <div class="xcanvas" id="xcanvas">
       <canvas id="explode3d" aria-label="Interactive exploded view of the concept device"></canvas>
       <div class="stagebar"><i></i><span id="stageTxt">Stage 1 · Complete device</span></div>
       <div id="labels"></div>
-      <div class="ctrl" role="group" aria-label="Exploded view controls">
-        <button id="bExplore">Explore</button><button id="bSeparate">Separate</button><button id="bReassemble">Reassemble</button>
-      </div>
     </div>
-    <div class="panel glass" id="panel" aria-live="polite">
-      <div class="mono" id="pIdx">Component</div>
+    <div class="panel" id="panel" aria-live="polite">
+      <div id="pIdx">Component</div>
       <h3 id="pName">Select a component</h3>
       <dl>
-        <div><dt>Function</dt><dd id="pFn">Press Separate, then click any part of the device or choose one below.</dd></div>
+        <div><dt>Function</dt><dd id="pFn">Press Separated, then click any part of the device or choose one below.</dd></div>
         <div><dt>Engineering</dt><dd id="pEng">–</dd></div>
         <div><dt>Benefit</dt><dd id="pBen">–</dd></div>
       </dl>
-      <table class="specs" id="pSpecs"><tbody><tr><td>Specifications</td><td>Shown per part</td></tr></tbody></table>
+      <table class="specs" id="pSpecs"><tbody><tr><td>Specifications</td><td>Per part</td></tr></tbody></table>
       <div class="parts" id="partBtns"></div>
     </div>
+    <figcaption class="titleblock"><span><em>Part</em>Concept 01</span><span><em>View</em>Exploded</span><span><em>Dimensions</em>TBC</span><span><em>Status</em>In design</span></figcaption>
+  </figure>
+</div></section>
+
+<section class="band navy plat" id="pillars"><div class="wrap g12">
+  <h2>One platform under every device.</h2>
+  <div class="rows">
+    <div class="row3"><h3>Sensing</h3><p>Sensors designed to capture the body's signals cleanly and continuously, so the data is worth trusting.</p></div>
+    <div class="row3"><h3>Intelligence</h3><p>On-device models designed to compare each reading with the person's own baseline and surface only meaningful change.</p></div>
+    <div class="row3"><h3>Connectivity</h3><p>Designed to encrypt data from device to cloud, with sharing controlled by the patient and their chosen clinicians.</p></div>
   </div>
 </div></section>
 
-<section class="band" id="pillars"><div class="wrap">
-  <div class="center">
-    <div class="mono">The AEVORO platform</div><h2 class="mt">Three technologies. One intelligent system.</h2>
-    <p class="lead">Every AEVORO device is built on the same foundation, so what you learn from one carries across all of them.</p>
+<section class="band" id="devices"><div class="wrap">
+  <div class="dhead">
+    <div><p class="sheet">Sheet AEV-03 · Product family</p><h2>The devices</h2></div>
+    <p class="note">Personal devices for home use, each paired with the AEVORO app. Buying for an organisation? <a class="tlink" href="#contact">Contact our partner team</a>. Renders, names and prices are placeholders until the real products are released.</p>
   </div>
-  <div class="pillars">
-    <article class="pillar glass">
-      <svg viewBox="0 0 320 170" aria-hidden="true"><g stroke="#BFC9D4" stroke-width="1"><path d="M0 85h320"/><path d="M0 45h320M0 125h320" stroke-dasharray="3 6"/></g><path class="wave" d="M10 85h60l10-28 14 62 16-88 14 74 10-20h40l8-12 8 12h110" fill="none" stroke="#168BFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <div class="mono">01 · Sensing</div><h3>Precision signal capture</h3><p>Sensors designed to read the body's signals cleanly and continuously, so the data is worth trusting.</p>
-    </article>
-    <article class="pillar glass">
-      <svg viewBox="0 0 320 170" aria-hidden="true"><g fill="none" stroke="#BFC9D4" stroke-width="1"><path d="M70 40L160 85L250 40M70 130L160 85L250 130M70 40v90M250 40v90M160 25v120"/></g><g fill="#168BFF"><circle class="node" cx="70" cy="40" r="6"/><circle class="node" cx="70" cy="130" r="6"/><circle class="node" cx="250" cy="40" r="6"/><circle class="node" cx="250" cy="130" r="6"/><circle class="node" cx="160" cy="25" r="5"/><circle class="node" cx="160" cy="145" r="5"/></g><circle cx="160" cy="85" r="16" fill="#101C2C"/><circle cx="160" cy="85" r="6" fill="#35D9F5"/></svg>
-      <div class="mono">02 · Intelligence</div><h3>AI designed to learn each person</h3><p>On-device models are designed to compare every reading with the person's own baseline and surface only meaningful change.</p>
-    </article>
-    <article class="pillar glass">
-      <svg viewBox="0 0 320 170" aria-hidden="true"><circle cx="160" cy="85" r="58" fill="none" stroke="#BFC9D4"/><circle cx="160" cy="85" r="30" fill="none" stroke="#BFC9D4" stroke-dasharray="3 5"/><circle cx="160" cy="85" r="10" fill="#168BFF"/><g class="orb"><circle cx="218" cy="85" r="7" fill="#35D9F5"/><circle cx="102" cy="85" r="5" fill="#8493A3"/></g></svg>
-      <div class="mono">03 · Connectivity</div><h3>Designed for secure, connected care</h3><p>Designed to encrypt data from device to cloud, with sharing controlled by the patient and their chosen clinicians.</p>
-    </article>
-  </div>
+  <div id="cards"></div>
 </div></section>
 
-<section class="band" id="skin" style="background:linear-gradient(180deg,var(--ice),var(--white))"><div class="wrap">
-  <div class="center">
-    <div class="mono">Online skin scan</div>
-    <h2 class="mt">Scan your skin in seconds.</h2>
-    <p class="lead">Upload a clear, front-facing photo. Our scanner maps your skin into zones and reads tone, redness, brightness and texture, then builds a short report.</p>
+<section class="band surg" id="skin"><div class="wrap g12">
+  <div class="scopy">
+    <p class="sheet">Online tool · Preview</p>
+    <h2>Online skin scan</h2>
+    <p class="lead">Take or upload a clear, front-facing photo. The scan maps your face into zones and reports tone, redness, brightness and texture. Your photo stays in your browser. It is a preview tool, not a diagnosis.</p>
+    <div class="report" id="sReport">
+      <div id="sIntro">
+        <ol class="howto"><li><b>Face the camera</b> in soft, even light, with no make-up or filters.</li><li><b>Line up your face</b> inside the guide.</li><li><b>Get your report</b> with scores for each zone.</li></ol>
+        <label class="consent"><input type="checkbox" id="sConsent"> <span>I agree to my photo being analysed. It stays in this browser and is never uploaded.</span></label>
+        <p class="note" id="sMsg" role="status"></p>
+      </div>
+      <div id="sWait" hidden><h3 style="margin:0 0 8px">Analysing your photo</h3><p class="note">This takes a few seconds and happens entirely in your browser.</p></div>
+      <div id="sOut" hidden>
+        <p class="sheet" style="margin:0">Your skin report · Preview</p>
+        <div class="overall"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#E6E8EB" stroke-width="6"/><circle id="sRing" cx="60" cy="60" r="52" fill="none" stroke="#0B5FD6" stroke-width="6" stroke-dasharray="327" stroke-dashoffset="327" transform="rotate(-90 60 60)" style="transition:stroke-dashoffset .6s"/></svg><div><b id="sScore">0</b><span>Overall skin clarity score out of 100</span></div></div>
+        <div id="sBars"></div>
+        <p class="zh">By zone · Evenness</p>
+        <div class="zones" id="sZones"></div>
+        <p class="note" style="margin-top:16px">This preview measures colour and texture in your photo only. Lighting and camera change the results. It is not a medical diagnosis. Our full AI analysis is in development.</p>
+        <div class="ctas" style="margin-top:16px"><a class="btn pri" href="#contact" data-interest="a professional skin analysis">Ask about a full analysis</a><button id="sAgain" type="button">Scan another photo</button></div>
+      </div>
+    </div>
   </div>
   <div class="scan">
     <div class="frame" id="sFrame">
       <img id="sImg" alt="Your uploaded photo" hidden>
       <video id="sVid" playsinline muted hidden></video>
       <canvas id="sFx" aria-hidden="true"></canvas>
-      <svg class="oval" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="200" cy="240" rx="128" ry="170" fill="none" stroke="#168BFF" stroke-width="2" stroke-dasharray="6 8"/></svg>
+      <svg class="oval" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><path d="M200 50v380M60 240h280" stroke="#D5D9DD" stroke-width="1"/><ellipse cx="200" cy="240" rx="128" ry="170" fill="none" stroke="#0A1A2F" stroke-width="1.2"/><path d="M200 58v20M200 402v20M60 240h16M324 240h16" stroke="#0B5FD6" stroke-width="2.5"/></svg>
       <div class="drop" id="sDrop">
-        <svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="#101C2C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h7M32 6h7a3 3 0 0 1 3 3v7M42 32v7a3 3 0 0 1-3 3h-7M16 42H9a3 3 0 0 1-3-3v-7"/><circle cx="24" cy="22" r="7" stroke="#168BFF"/><path d="M14 36c2-5 6-7 10-7s8 2 10 7"/></svg>
         <p><strong>Take a photo now</strong><br>or choose or drop one from your device.</p>
-        <div class="ctas"><button class="pri" id="sCam" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg>Camera</button>
-        <label class="btn" for="sFile" style="font:500 13.5px var(--text);letter-spacing:.08em;text-transform:uppercase">Choose photo</label></div>
+        <div class="ctas" style="justify-content:center"><button class="pri" id="sCam" type="button">Use camera</button>
+        <label class="btn" for="sFile" style="color:var(--ink);font-size:15.5px">Upload a photo</label></div>
         <p class="camnote" id="sCamNote" role="status" hidden></p>
         <input id="sFile" type="file" accept="image/*" hidden>
         <input id="sCamFile" type="file" accept="image/*" capture="user" hidden>
@@ -383,75 +425,49 @@ dialog form{display:grid;gap:14px;padding:28px}
       <div class="camctl" id="sCamCtl" hidden><button type="button" id="sCancel">Cancel</button><button type="button" class="shutter" id="sShoot" aria-label="Take photo"><i></i></button><button type="button" id="sFlip">Flip</button></div>
       <div class="sstat" id="sStat" hidden><span id="sStep">Reading your photo</span><b id="sPct">0%</b></div>
     </div>
-    <div class="report glass" id="sReport">
-      <div id="sIntro">
-        <div class="mono">How it works</div>
-        <ol class="howto"><li><b>Face the camera</b> in soft, even light, with no make-up or filters.</li><li><b>Line up your face</b> inside the guide.</li><li><b>Get your report</b> with scores for each zone.</li></ol>
-        <label class="consent"><input type="checkbox" id="sConsent"> <span>I agree to my photo being analysed. It stays in this browser and is never uploaded.</span></label>
-        <p class="note" id="sMsg" role="status"></p>
-      </div>
-      <div id="sWait" hidden><div class="mono">Scanning</div><h3 style="margin:var(--sp2) 0 var(--sp1)">Analysing your photo…</h3><p class="note">This takes a few seconds and happens entirely in your browser.</p></div>
-      <div id="sOut" hidden>
-        <div class="mono">Your skin report · preview</div>
-        <div class="overall"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#E3EAF2" stroke-width="10"/><circle id="sRing" cx="60" cy="60" r="52" fill="none" stroke="#0B66D0" stroke-width="10" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327" transform="rotate(-90 60 60)"/></svg><div><b id="sScore">0</b><span>Overall skin clarity score out of 100</span></div></div>
-        <div id="sBars"></div>
-        <div class="mono" style="margin-top:var(--sp3)">By zone · evenness</div>
-        <div class="zones" id="sZones"></div>
-        <p class="note" style="margin-top:var(--sp2)">This preview measures colour and texture in your photo only. Lighting and camera change the results. It is not a medical diagnosis. Our full AI analysis is in development.</p>
-        <div class="ctas" style="justify-content:flex-start;margin-top:var(--sp2)"><a class="btn pri" href="#contact" data-interest="a professional skin analysis">Ask about a full analysis <span class="arrow" aria-hidden="true">→</span></a><button id="sAgain">Scan another photo</button></div>
-      </div>
+    <p class="sfoot">Align face within guide · Even light · No filters</p>
+  </div>
+</div></section>
+
+<section class="band" id="innovation"><div class="wrap">
+  <p class="sheet">Sheet AEV-04 · Development path</p>
+  <h2 style="max-width:16ch">From concept to clinic, in order.</h2>
+  <p class="lead" style="margin-top:20px">We are an early-stage company. This is the path every AEVORO device follows before it reaches a patient.</p>
+  <div class="path">
+    <div class="now"><p class="st">We are here</p><h3>Concept and design</h3><p>Defining the devices, their engineering and their software.</p></div>
+    <div><p class="st">Next</p><h3>Prototype and testing</h3><p>Building working units and testing them in the lab.</p></div>
+    <div><p class="st">Then</p><h3>Clinical validation</h3><p>Evidence and regulatory approval in each market.</p></div>
+    <div><p class="st">Launch</p><h3>Available to order</h3><p>Devices ship to homes, clinics and partners.</p></div>
+  </div>
+</div></section>
+
+<section class="band surg about" id="about"><div class="wrap g12">
+  <h2>A technology company for medicine.</h2>
+  <div class="acopy">
+    <p class="lead" style="margin:0">AEVORO is a new medical technology brand. We design devices with the discipline of engineering and the clarity of good consumer products, so advanced care is simple to use.</p>
+    <div class="princ">
+      <div><h3>Engineering first</h3><p>Every part has a reason to exist and a clear job to do.</p></div>
+      <div><h3>Intelligence that explains</h3><p>Insights written for people, not only for specialists.</p></div>
+      <div><h3>Trust by design</h3><p>Privacy and safety considered from the first sketch.</p></div>
     </div>
   </div>
 </div></section>
 
-<section class="band" id="devices" style="background:var(--white)"><div class="wrap">
-  <div class="head">
-    <div><div class="mono">Our devices</div><h2 style="margin:18px 0 0">Order for you and your family.</h2></div>
-    <p class="lead" style="margin:0;max-width:44ch">Personal devices for use at home, each paired with the AEVORO app. Buying for an organisation? <a href="#contact">Contact our partner team</a>.</p>
-  </div>
-  <div class="grid" id="cards"></div>
-  <p class="note" style="margin-top:22px">Concept renders, names and prices are placeholders while the real products are on hold.</p>
-</div></section>
-
-<section class="band xv dark" id="innovation"><div class="wrap">
-  <div class="mono">Innovation</div>
-  <h2 style="margin-top:18px;max-width:18ch">From concept to clinic, step by step.</h2>
-  <p class="lead">We are an early-stage company. This is the path every AEVORO device follows before it reaches a patient.</p>
-  <div class="path">
-    <div class="now"><div class="mono">Now</div><h3>Concept and design</h3><p>Defining the devices, their engineering and their AI.</p></div>
-    <div><div class="mono">Next</div><h3>Prototype and testing</h3><p>Building working units and testing them in the lab.</p></div>
-    <div><div class="mono">Then</div><h3>Clinical validation</h3><p>Evidence and regulatory approval in each market.</p></div>
-    <div><div class="mono">Launch</div><h3>Available to order</h3><p>Devices ship to homes, clinics and partners.</p></div>
-  </div>
-</div></section>
-
-<section class="band" id="about"><div class="wrap split">
-  <div>
-    <div class="mono">About us</div>
-    <h2 style="margin-top:18px">A technology company for medicine.</h2>
-    <p class="lead">AEVORO is a new medical technology brand. We design intelligent devices with the precision of engineering and the clarity of great consumer products, so advanced care feels simple to use.</p>
-  </div>
-  <div class="steps">
-    <div><b>01</b><span><h3>Engineering first</h3><p>Every part has a reason to exist and a clear job to do.</p></span></div>
-    <div><b>02</b><span><h3>Intelligence that explains</h3><p>Insights written for people, not just for specialists.</p></span></div>
-    <div><b>03</b><span><h3>Trust by design</h3><p>Privacy and safety built in from the first sketch.</p></span></div>
-  </div>
-</div></section>
-
-<section class="band techgrid" id="contact" style="background:var(--ice)"><div class="wrap split">
-  <div>
-    <div class="mono">Contact · Partners</div>
-    <h2 style="margin-top:18px">Partner with AEVORO.</h2>
+<section class="band navy" id="contact"><div class="wrap g12">
+  <div class="pcopy">
+    <p class="sheet">Partners · Contact</p>
+    <h2>Partner with AEVORO.</h2>
     <p class="lead">Hospitals, clinics and distributors buy through our partner team, with volume pricing, clinical support, training and system integration.</p>
-    <div class="who"><span>Hospitals</span><span>Clinics</span><span>Distributors</span><span>Research</span><span>Investors</span></div>
-    <div class="steps">
-      <div><b>01</b><span><h3>Tell us your needs</h3><p>Your organisation, volume and timeline.</p></span></div>
-      <div><b>02</b><span><h3>Receive a tailored proposal</h3><p>Pricing and options from our team.</p></span></div>
-      <div><b>03</b><span><h3>Deploy with support</h3><p>Onboarding and training for your staff.</p></span></div>
+    <ul class="who"><li>Hospitals</li><li>Clinics</li><li>Distributors</li><li>Research</li><li>Investors</li></ul>
+    <div class="psteps">
+      <div><h3>Tell us your needs</h3><p>Your organisation, volume and timeline.</p></div>
+      <div><h3>Receive a tailored proposal</h3><p>Pricing and options from our team.</p></div>
+      <div><h3>Deploy with support</h3><p>Onboarding and training for your staff.</p></div>
     </div>
     <p class="note" style="margin-top:20px">General questions are welcome through the same form.</p>
   </div>
-  <form class="f glass" id="partnerForm">
+  <form class="f" id="partnerForm">
+    <div class="fh"><span>Partner enquiry</span><span>Preview form · not yet connected</span></div>
     <label>Organisation<input id="b-org" autocomplete="organization"></label>
     <label>Your name<input id="b-name" required autocomplete="name"></label>
     <label>Work email<input id="b-email" type="email" required autocomplete="email"></label>
@@ -463,13 +479,18 @@ dialog form{display:grid;gap:14px;padding:28px}
     <div class="full" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><button class="pri" type="submit">Send enquiry <span class="arrow" aria-hidden="true">→</span></button><span class="msg" id="b-ok" role="status"></span></div>
   </form>
 </div></section>
+</main>
 
 <footer><div class="wrap">
-  <div><a class="logo" href="#top"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M8 21L15 7l7 14M11 16h8" fill="none" stroke="#35D9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>AEVORO</b></a><p style="margin-top:14px">Intelligent medical technology.</p></div>
-  <div><p><a href="#technology">Our technology</a></p><p><a href="#devices">Our devices</a></p><p><a href="#innovation">Innovation</a></p><p><a href="#contact">Contact</a></p></div>
-  <div><p>AEVORO devices are in development. They support health monitoring and do not replace a doctor's diagnosis.</p><p>© 2026 AEVORO · <a href="#privacy" style="text-decoration:underline">Privacy</a> · <a href="#terms" style="text-decoration:underline">Terms</a></p>
-  <details id="privacy"><summary>Privacy notice</summary><p>Our full privacy policy will be published before launch. This preview does not collect or store any data you type.</p></details>
-  <details id="terms"><summary>Terms of use</summary><p>Full terms of sale and use will be published before launch. Checkout on this preview is a test and no money is charged.</p></details></div>
+  <div class="tblock">
+    <div><span class="k">Company</span><a class="logo" href="#top"><svg width="24" height="24" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#0A1A2F" stroke-width="1.6"/><path d="M8 21L15 7l7 14M11 16h8" fill="none" stroke="#0B5FD6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>AEVORO</b></a><p style="margin-top:10px;color:var(--ink2)">Medical technology</p></div>
+    <div><span class="k">Explore</span><p><a href="#technology">Technology</a></p><p><a href="#devices">Devices</a></p><p><a href="#skin">Skin scan</a></p><p><a href="#innovation">Innovation</a></p></div>
+    <div><span class="k">Information</span><p><a href="#about">About</a></p><p><a href="#contact">Partners and contact</a></p><p><a href="#privacy">Privacy</a></p><p><a href="#terms">Terms</a></p></div>
+    <div><span class="k">Status</span><p class="disc">AEVORO devices are in development. They support health monitoring and do not replace a doctor's diagnosis.</p>
+    <details id="privacy"><summary>Privacy notice</summary><p>Our full privacy policy will be published before launch. This preview does not collect or store any data you type.</p></details>
+    <details id="terms"><summary>Terms of use</summary><p>Full terms of sale and use will be published before launch. Checkout on this preview is a test and no money is charged.</p></details></div>
+  </div>
+  <div class="legal"><span>© 2026 AEVORO</span><span>Rev A · Preview build</span></div>
 </div></footer>
 
 <div class="scrim" id="scrim"></div>
@@ -483,26 +504,24 @@ dialog form{display:grid;gap:14px;padding:28px}
 </aside>
 <dialog id="pay">
   <form id="payForm">
-    <div style="display:flex;justify-content:space-between;align-items:center"><h3>Secure checkout</h3><button type="button" class="x" id="closePay">Cancel</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3>Secure checkout</h3><button type="button" class="x" id="closePay">Cancel</button></div>
     <div class="test">Test mode: no money is charged. Use card 4242 4242 4242 4242, any future date, any CVC.</div>
     <label>Full name<input id="p-name" required autocomplete="name"></label>
     <label>Email for receipt<input id="p-email" type="email" required autocomplete="email"></label>
     <label>Shipping address<input id="p-addr" required autocomplete="street-address"></label>
     <label>Card number<input id="cc-number" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242" required></label>
     <div class="two"><label>Expiry<input id="cc-exp" placeholder="MM / YY" autocomplete="cc-exp" required></label><label>CVC<input id="cc-csc" inputmode="numeric" autocomplete="cc-csc" placeholder="123" required></label></div>
-    <span class="msg" id="p-err" style="color:#c0392b" role="alert"></span>
+    <span class="msg" id="p-err" style="color:#B42318" role="alert"></span>
     <button class="pri" type="submit" id="payBtn">Pay</button>
   </form>
   <div class="done" id="done" hidden>
-    <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" fill="none" stroke="#168BFF" stroke-width="3"/><path d="M22 37l10 10 18-22" fill="none" stroke="#168BFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" fill="none" stroke="#0A1A2F" stroke-width="2"/><path d="M22 37l10 10 18-22" fill="none" stroke="#0B5FD6" stroke-width="3"/></svg>
     <h3 style="margin-top:14px">Order confirmed</h3>
     <p id="doneTxt">Test payment approved.</p>
     <button class="pri" id="doneBtn">Back to the site</button>
   </div>
 </dialog>
 
-<script src="lib/gsap.min.js"></script>
-<script src="lib/ScrollTrigger.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -516,16 +535,13 @@ const fmt=n=>'$'+n.toLocaleString('en-US');
 let cart={};
 try{cart=JSON.parse(localStorage.getItem('aevoro-cart')||'{}')||{}}catch(e){cart={}}
 const save=()=>{try{localStorage.setItem('aevoro-cart',JSON.stringify(cart))}catch(e){}};
-$('cards').innerHTML=P.map(p=>`<article class="card"><div class="core">
- <div class="media"><img data-shot="${p.id}" alt="Concept render of ${p.name}" hidden><span class="concept">${p.soon?'Concept render · first device':'Concept render'}</span></div>
- <div class="body"><h3>${p.name}</h3><p class="sub2">${p.sub}</p>
+const codes={d1:'CONCEPT 01',d2:'CONCEPT 02',d3:'CONCEPT 03'};
+$('cards').innerHTML=P.map((p,i)=>`<article class="dev g12${i%2?' flip':''}">
+ <figure class="plate"><img data-shot="${p.id}" alt="Concept render of ${p.name}" hidden><figcaption class="cap">Fig. ${i+2} · ${codes[p.id]} · Concept render</figcaption></figure>
+ <div class="dbody"><p class="code">${codes[p.id]}</p><h3>${p.sub}</h3><p class="sub2">${p.name}</p>
  <ul>${p.pts.map(t=>`<li>${t}</li>`).join('')}</ul>
- <div class="row">${p.soon?`<div class="price" style="font-size:22px">Coming soon</div><a class="btn pri" href="#contact" data-interest="${p.name}">Register interest</a>`:`<div class="price">${fmt(p.price)}</div><button class="pri" data-add="${p.id}">Add to cart</button>`}</div></div></div></article>`).join('');
-
-if(!reduce&&matchMedia('(hover:hover)').matches)for(const c of document.querySelectorAll('.card')){
-  c.addEventListener('pointermove',e=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;c.style.transform=`perspective(1000px) rotateX(${(.5-y)*4}deg) rotateY(${(x-.5)*5}deg) translateY(-6px)`});
-  c.addEventListener('pointerleave',()=>{c.style.transform=''});
-}
+ <table class="dtab"><tr><td>Status</td><td>Concept, in design</td></tr><tr><td>Specifications</td><td>TBC</td></tr><tr><td>Placeholder price</td><td class="price">${fmt(p.price)}</td></tr></table>
+ <div class="buy">${p.soon?`<a class="btn pri" href="#contact" data-interest="${p.name}">Register interest</a>`:`<button class="pri" data-add="${p.id}">Add to cart</button>`}</div></div></article>`).join('');
 
 const total=()=>Object.entries(cart).reduce((s,[k,q])=>s+(P.find(p=>p.id===k)?.price||0)*q,0);
 function draw(bump){
@@ -655,26 +671,25 @@ function run(){
   const dpr=Math.min(devicePixelRatio||1,2),W=frame.clientWidth,H=frame.clientHeight;fx.width=W*dpr;fx.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
   let res;try{res=measure()}catch(e){res=null}
   const dots=Array.from({length:46},()=>{const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random());return[W/2+Math.cos(a)*r*W*.3,H*.48+Math.sin(a)*r*H*.32,Math.random()*6]});
-  const dur=reduce?300:4200,t0=performance.now();
+  const dur=reduce?300:3200,t0=performance.now();
   const tick=now=>{
     const k=Math.min(1,(now-t0)/dur);
     $('sPct').textContent=Math.round(k*100)+'%';$('sStep').textContent=steps[Math.min(3,Math.floor(k*4))];
     cx.clearRect(0,0,W,H);
-    cx.fillStyle='rgba(7,20,38,.18)';cx.fillRect(0,0,W,H);
+    cx.fillStyle='rgba(10,26,47,.12)';cx.fillRect(0,0,W,H);
     // grid mesh inside oval
     cx.save();cx.beginPath();cx.ellipse(W/2,H*.48,W*.32,H*.34,0,0,Math.PI*2);cx.clip();
-    cx.strokeStyle='rgba(139,217,255,.35)';cx.lineWidth=1;
+    cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1;
     for(let x=0;x<W;x+=18){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke()}
     for(let y=0;y<H;y+=18){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
     cx.restore();
     // zone lines
-    if(k>.25){cx.strokeStyle='rgba(53,217,245,.8)';cx.setLineDash([4,6]);cx.lineWidth=1.2;[[.18,.34,.82,.34],[.2,.66,.8,.66],[.5,.4,.5,.66]].forEach(([a,b,c,d])=>{cx.beginPath();cx.moveTo(W*a,H*b);cx.lineTo(W*c,H*d);cx.stroke()});cx.setLineDash([])}
+    if(k>.25){cx.strokeStyle='rgba(255,255,255,.9)';cx.setLineDash([4,6]);cx.lineWidth=1.2;[[.18,.34,.82,.34],[.2,.66,.8,.66],[.5,.4,.5,.66]].forEach(([a,b,c,d])=>{cx.beginPath();cx.moveTo(W*a,H*b);cx.lineTo(W*c,H*d);cx.stroke()});cx.setLineDash([])}
     // landmarks
-    for(const [x,y,p] of dots){const a=.4+.6*Math.abs(Math.sin(now/300+p));cx.fillStyle=`rgba(53,217,245,${a})`;cx.beginPath();cx.arc(x,y,2.2,0,7);cx.fill()}
+    for(const [x,y,p] of dots){cx.fillStyle='#FFFFFF';cx.beginPath();cx.arc(x,y,2.2,0,7);cx.fill()}
     // scan beam
-    const sy=H*(.1+.8*(.5-.5*Math.cos(k*Math.PI*3)));
-    const gr=cx.createLinearGradient(0,sy-40,0,sy);gr.addColorStop(0,'rgba(53,217,245,0)');gr.addColorStop(1,'rgba(53,217,245,.45)');cx.fillStyle=gr;cx.fillRect(0,sy-40,W,40);
-    cx.fillStyle='#DFFAFF';cx.fillRect(0,sy-1,W,2);
+    const sy=H*(.1+.8*k);
+    cx.fillStyle='#0B5FD6';cx.fillRect(0,sy-1,W,2);
     if(k<1)requestAnimationFrame(tick);else done(res);
   };
   requestAnimationFrame(tick);
@@ -703,14 +718,6 @@ const links=[...document.querySelectorAll('.links a')];
 const navIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const id=e.target.id==='pillars'?'technology':e.target.id;links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id))}},{rootMargin:'-45% 0px -50% 0px'});
 for(const id of['top','technology','pillars','skin','devices','innovation','about','contact'])navIO.observe($(id));
 
-// cinematic reveals (GSAP ScrollTrigger)
-if(window.gsap&&window.ScrollTrigger&&!reduce){
-  gsap.registerPlugin(ScrollTrigger);
-  for(const el of document.querySelectorAll('.band h2, .band .lead, .pillar, .card, .path > div, .steps > div, form.f')){
-    gsap.from(el,{y:40,opacity:0,duration:1.1,ease:'expo.out',scrollTrigger:{trigger:el,start:'top 92%',once:true}});
-  }
-  gsap.to('.hstage',{yPercent:12,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
-}
 draw();
 }
 </script>
