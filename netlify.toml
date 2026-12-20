@@ -1,0 +1,10 @@
+# Netlify settings. Netlify detects Next.js and builds it with its Next.js adapter.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  SUPABASE_TELEMETRY_DISABLED = "1"
+  # These two values are public by design (the browser needs them), so the secret scanner may ignore them.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"

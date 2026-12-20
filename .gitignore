@@ -47,3 +47,6 @@ next-env.d.ts
 /supabase/.temp/
 /supabase/.branches/
 /public/mediapipe/
+
+# Netlify local build output
+/.netlify/

@@ -5,7 +5,7 @@
   "scripts": {
     "predev": "node scripts/copy-mediapipe.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-mediapipe.mjs && node scripts/migrate-on-vercel.mjs",
+    "prebuild": "node scripts/copy-mediapipe.mjs && node scripts/migrate-database.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
