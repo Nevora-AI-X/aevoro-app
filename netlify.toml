@@ -6,5 +6,11 @@
 [build.environment]
   NODE_VERSION = "22"
   SUPABASE_TELEMETRY_DISABLED = "1"
-  # These two values are public by design (the browser needs them), so the secret scanner may ignore them.
+  # The Supabase project's address and publishable key. Both are public by design: every visitor's
+  # browser receives them, and the database's row-level security decides what they can reach.
+  # The secret key is never written here; it is set in Netlify's environment variables.
+  NEXT_PUBLIC_SUPABASE_URL = "https://emapepscsgycmvoicatf.supabase.co"
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_HbsO-bjEJG4nkSX7EEH-MQ_LQEEPKF2"
+  # Tell Netlify's secret scanners that these public values are expected in the built site.
   SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+  SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "sb_publishable_HbsO-bjEJG4nkSX7EEH-MQ_LQEEPKF2"
