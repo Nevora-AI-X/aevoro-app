@@ -7,6 +7,8 @@ const securityHeaders = [
   // The camera is used only by AEVORO's own pages; nothing else is allowed.
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  // Keep test versions out of search engines until AEVORO launches.
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
 const nextConfig: NextConfig = {

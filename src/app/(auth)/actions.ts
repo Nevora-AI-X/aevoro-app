@@ -18,7 +18,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     return { errors: fieldErrors(parsed.error), values: { email: form.get("email") } };
   }
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: { emailRedirectTo: `${await origin()}/auth/callback?next=/register` },
@@ -29,6 +29,8 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
       return { message: "We couldn't create your account. Please try again.", values: { email: parsed.data.email } };
     }
   }
+  // Projects that don't ask new users to confirm their email sign them in straight away.
+  if (data.session) redirect("/register");
   redirect("/check-email");
 }
 
