@@ -1,0 +1,111 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- plain Node script; Playwright is the copy preinstalled on the test machine */
+// Browser test for the marketing website's simple skin scan (public/index.html, served at "/").
+// It checks that a photo is only taken when the whole face is inside the oval and nothing covers it.
+// Needs the app running on localhost:3000 and test photos in FACES_DIR:
+// portrait.jpg, noface.jpg, dark.jpg, blurry.jpg, hands.jpg, and the camera videos camera.y4m, hands.y4m,
+// far.y4m (the face small in the picture) and side.y4m (the face off to one side). See README. Not committed.
+const path = require("path");
+const { chromium } = require("playwright");
+
+const BASE = process.env.SITE_URL || "http://localhost:3000";
+const FACES = process.env.FACES_DIR || "/tmp/faces";
+const OUT = process.env.E2E_OUT || "test-results/e2e";
+const SHARE = process.env.E2E_SHARE || OUT;
+const results = [];
+const errors = [];
+const ok = (name, cond, extra = "") => results.push(`${cond ? "PASS" : "FAIL"} ${name}${extra ? " — " + extra : ""}`);
+
+async function open(video, viewport = { width: 1280, height: 900 }) {
+  const browser = await chromium.launch({
+    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-video-capture=${path.join(FACES, video)}`],
+  });
+  const ctx = await browser.newContext({ viewport, permissions: ["camera"] });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(`${video}: ${e.message}`));
+  // MediaPipe writes its own start-up notes ("INFO: ...") to the error console; those aren't errors.
+  page.on("console", (m) => m.type() === "error" && !/^INFO:/.test(m.text()) && errors.push(`${video} console: ${m.text().slice(0, 160)}`));
+  await page.goto(BASE + "/#skin");
+  await page.locator("#sConsent").check();
+  return { browser, page };
+}
+
+const guideSays = (page, text, timeout = 45000) =>
+  page.waitForFunction((t) => (document.getElementById("sGuide")?.textContent || "").includes(t), text, { timeout }).then(() => true, () => false);
+const messageSays = (page, text, timeout = 45000) =>
+  page.waitForFunction((t) => (document.getElementById("sMsg")?.textContent || "").includes(t), text, { timeout }).then(() => true, () => false);
+const blur = (page) => page.addStyleTag({ content: "#sVid,#sImg{filter:blur(40px)}" });
+
+(async () => {
+  // Camera with a clear, centred face: guidance turns green and the photo is analysed.
+  const a = await open("camera.y4m");
+  await a.page.locator("#sCam").click();
+  const ready = await guideSays(a.page, "Looks good. Take the photo.");
+  if (!ready) console.log("GUIDE:", await a.page.locator("#sGuide").textContent());
+  ok("Camera guidance turns ready for a face inside the oval", ready);
+  ok("Shutter works once the face is ready", await a.page.locator("#sShoot").isEnabled());
+  ok("Oval turns green when ready", await a.page.locator("#sFrame.ready").count() === 1);
+  await blur(a.page);
+  await a.page.locator("#sFrame").screenshot({ path: `${SHARE}/website-scan-ready.png` });
+  await a.page.locator("#sShoot").click();
+  ok("Photo is analysed after the shutter", await a.page.locator("#sOut").waitFor({ state: "visible", timeout: 20000 }).then(() => true, () => false));
+  ok("Report shows a score", /^\d+$/.test((await a.page.locator("#sScore").textContent()) || ""));
+  const full = a.page.locator("#sFull");
+  ok("Result offers the full analysis, not the partner form", (await full.isVisible()) && (await full.getAttribute("href")) === "/signup");
+
+  // Uploads are checked the same way before anything is analysed.
+  await a.page.locator("#sAgain").click();
+  for (const [file, text, name] of [
+    ["noface.jpg", "We can't see a face", "Photo without a face refused"],
+    ["dark.jpg", "too dark", "Dark photo refused"],
+    ["blurry.jpg", "blurry", "Blurry photo refused"],
+    ["hands.jpg", "Your face is partly covered", "Photo with hands over the face refused"],
+  ]) {
+    await a.page.locator("#sFile").setInputFiles(path.join(FACES, file));
+    const seen = await messageSays(a.page, text);
+    if (!seen) console.log(file, "MSG:", await a.page.locator("#sMsg").textContent());
+    ok(name, seen);
+    ok(`${name}: nothing analysed`, await a.page.locator("#sOut").isHidden());
+  }
+  await a.page.locator("#sFile").setInputFiles(path.join(FACES, "portrait.jpg"));
+  ok("Good uploaded photo is analysed", await a.page.locator("#sOut").waitFor({ state: "visible", timeout: 20000 }).then(() => true, () => false));
+  await a.browser.close();
+
+  // Camera with hands over the face: guidance says so and the shutter stays off.
+  const b = await open("hands.y4m");
+  await b.page.locator("#sCam").click();
+  ok("Live camera spots hands over the face", await guideSays(b.page, "Your face is partly covered"));
+  await b.page.waitForTimeout(1500);
+  ok("No photo can be taken while hands cover the face", await b.page.locator("#sShoot").isDisabled());
+  await blur(b.page);
+  await b.page.locator("#sFrame").screenshot({ path: `${SHARE}/website-scan-hands.png` });
+  await b.browser.close();
+
+  // A face too small for the oval, or off to one side, gets guidance instead of a photo.
+  for (const [video, text, name] of [
+    ["far.y4m", "Move a little closer", "Small face is asked to come closer"],
+    ["side.y4m", "Move your face into the middle", "Off-centre face is asked to move into the oval"],
+  ]) {
+    const v = await open(video);
+    await v.page.locator("#sCam").click();
+    const seen = await guideSays(v.page, text);
+    if (!seen) console.log(video, "GUIDE:", await v.page.locator("#sGuide").textContent());
+    ok(name, seen);
+    ok(`${name}: shutter stays off`, await v.page.locator("#sShoot").isDisabled());
+    await v.browser.close();
+  }
+
+  // Phone size: the guidance fits on the frame.
+  const c = await open("camera.y4m", { width: 390, height: 844 });
+  await c.page.locator("#sCam").click();
+  await guideSays(c.page, "Looks good");
+  ok("Scan fits a phone screen", await c.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await c.browser.close();
+
+  ok("No browser errors", errors.length === 0, errors.slice(0, 4).join(" | "));
+  console.log(results.join("\n"));
+  process.exit(results.some((r) => r.startsWith("FAIL")) ? 1 : 0);
+})().catch((e) => {
+  console.log(results.join("\n"));
+  console.error("CRASH", e.message.split("\n")[0]);
+  process.exit(2);
+});

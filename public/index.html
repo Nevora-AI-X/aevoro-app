@@ -59,6 +59,12 @@ a{color:inherit}
 .shutter i{display:block;width:54px;height:54px;border-radius:50%;background:#fff;transition:transform .2s var(--spring)}
 .shutter:active i{transform:scale(.88)}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:flash .5s var(--ease)}
+.guide{position:absolute;left:14px;right:14px;top:14px;z-index:3;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:rgba(7,20,38,.74);color:#fff;font:500 13.5px/1.35 var(--text);backdrop-filter:blur(10px)}
+.guide::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#FFB547}
+.guide.ok::before{background:#2BD47D}
+.frame.warn .oval ellipse{stroke:#FFB547}
+.frame.ready .oval ellipse{stroke:#2BD47D;stroke-dasharray:none;stroke-width:3}
+.shutter:disabled{opacity:.4;cursor:not-allowed}
 @keyframes flash{0%{opacity:.9}100%{opacity:0}}
 .frame .oval{pointer-events:none}
 .drop{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
@@ -371,6 +377,7 @@ dialog form{display:grid;gap:14px;padding:28px}
       <video id="sVid" playsinline muted hidden></video>
       <canvas id="sFx" aria-hidden="true"></canvas>
       <svg class="oval" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="200" cy="240" rx="128" ry="170" fill="none" stroke="#168BFF" stroke-width="2" stroke-dasharray="6 8"/></svg>
+      <div class="guide" id="sGuide" role="status" aria-live="polite" hidden></div>
       <div class="drop" id="sDrop">
         <svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="#101C2C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h7M32 6h7a3 3 0 0 1 3 3v7M42 32v7a3 3 0 0 1-3 3h-7M16 42H9a3 3 0 0 1-3-3v-7"/><circle cx="24" cy="22" r="7" stroke="#168BFF"/><path d="M14 36c2-5 6-7 10-7s8 2 10 7"/></svg>
         <p><strong>Take a photo now</strong><br>or choose or drop one from your device.</p>
@@ -380,13 +387,13 @@ dialog form{display:grid;gap:14px;padding:28px}
         <input id="sFile" type="file" accept="image/*" hidden>
         <input id="sCamFile" type="file" accept="image/*" capture="user" hidden>
       </div>
-      <div class="camctl" id="sCamCtl" hidden><button type="button" id="sCancel">Cancel</button><button type="button" class="shutter" id="sShoot" aria-label="Take photo"><i></i></button><button type="button" id="sFlip">Flip</button></div>
+      <div class="camctl" id="sCamCtl" hidden><button type="button" id="sCancel">Cancel</button><button type="button" class="shutter" id="sShoot" aria-label="Take photo" disabled><i></i></button><button type="button" id="sFlip">Flip</button></div>
       <div class="sstat" id="sStat" hidden><span id="sStep">Reading your photo</span><b id="sPct">0%</b></div>
     </div>
     <div class="report glass" id="sReport">
       <div id="sIntro">
         <div class="mono">How it works</div>
-        <ol class="howto"><li><b>Face the camera</b> in soft, even light, with no make-up or filters.</li><li><b>Line up your face</b> inside the guide.</li><li><b>Get your report</b> with scores for each zone.</li></ol>
+        <ol class="howto"><li><b>Face the camera</b> in soft, even light, with no make-up or filters.</li><li><b>Fit your whole face</b> inside the oval, with nothing covering it.</li><li><b>Get your report</b> with scores for each zone.</li></ol>
         <label class="consent"><input type="checkbox" id="sConsent"> <span>I agree to my photo being analysed. It stays in this browser and is never uploaded.</span></label>
         <p class="note" id="sMsg" role="status"></p>
       </div>
@@ -397,8 +404,8 @@ dialog form{display:grid;gap:14px;padding:28px}
         <div id="sBars"></div>
         <div class="mono" style="margin-top:var(--sp3)">By zone · evenness</div>
         <div class="zones" id="sZones"></div>
-        <p class="note" style="margin-top:var(--sp2)">This preview measures colour and texture in your photo only. Lighting and camera change the results. It is not a medical diagnosis. Our full AI analysis is in development.</p>
-        <div class="ctas" style="justify-content:flex-start;margin-top:var(--sp2)"><a class="btn pri" href="#contact" data-interest="a professional skin analysis">Ask about a full analysis <span class="arrow" aria-hidden="true">→</span></a><button id="sAgain">Scan another photo</button></div>
+        <p class="note" style="margin-top:var(--sp2)">This preview measures colour and texture in your photo only. Lighting and camera change the results. It is not a medical diagnosis.<span id="sFullNote" hidden> The full AEVORO analysis gives you your own account, your history and a PDF report.</span></p>
+        <div class="ctas" style="justify-content:flex-start;margin-top:var(--sp2)"><a class="btn pri" id="sFull" href="/signup" hidden>Get the full analysis <span class="arrow" aria-hidden="true">→</span></a><button id="sAgain">Scan another photo</button></div>
       </div>
     </div>
   </div>
@@ -581,19 +588,143 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-interest]'
 const fx=$('sFx'),cx=fx.getContext('2d'),img=$('sImg'),frame=$('sFrame');
 let running=false;
 const steps=['Reading your photo','Mapping skin zones','Measuring tone and texture','Building your report'];
-function pick(file){
-  if(!file||!/^image\//.test(file.type)){$('sMsg').textContent='Please choose an image file.';return}
-  if(!$('sConsent').checked){$('sMsg').textContent='Please tick the consent box first, then choose your photo again.';$('sConsent').focus();return}
-  $('sMsg').textContent='';
-  const url=URL.createObjectURL(file);
-  img.onload=()=>{img.hidden=false;$('sDrop').hidden=true;run()};
-  img.src=url;
+// The full analysis lives in the AEVORO app. On the GitHub Pages test copy there is no app yet, so the button stays hidden.
+const FULL=location.hostname.endsWith('github.io')?'':'/signup';
+if(FULL){$('sFull').href=FULL;$('sFull').hidden=false;$('sFullNote').hidden=false}
+// Photo checks with MediaPipe's face and hand models, served from this site (no third-party CDN).
+// They only judge whether a photo is usable: the whole face inside the oval, nothing covering it,
+// one face, looking straight, eyes open, even light and a sharp photo. They do not analyse skin.
+const OVAL={cx:.5,cy:.48,rx:.32,ry:.34};
+const CONTOUR=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+const SAY={
+  loading:'Preparing the face check…',
+  failed:'The face check could not start in this browser. Please update your browser or try another one.',
+  noFace:"We can't see a face. Face the camera with your whole face inside the oval.",
+  manyFaces:'More than one face is in view. Make sure only you are in the photo.',
+  covered:'Your face is partly covered. Move your hands away from your face.',
+  tooFar:'Move a little closer so your face fills the oval.',
+  tooClose:'Move back a little so your whole face fits in the oval.',
+  offCentre:'Move your face into the middle of the oval.',
+  turned:'Look straight at the camera, with your head level.',
+  eyesClosed:'Keep your eyes open and look at the camera.',
+  tooDark:"It's too dark. Face a window or a soft light.",
+  tooBright:"There's too much light on your face. Move away from direct sun or strong lamps.",
+  uneven:'One side of your face is in shadow. Face the light straight on.',
+  blurry:'The photo is blurry. Hold still, and wipe the camera lens.',
+  hold:'Hold still…',
+  ready:'Looks good. Take the photo.'
+};
+let checkers=null,points=null,loop=0,readySince=0,lastC=null,quietUntil=0;
+function loadCheckers(){
+  if(checkers)return checkers;
+  checkers=(async()=>{
+    const base=new URL('mediapipe/',document.baseURI).href,models=new URL('models/',document.baseURI).href;
+    if(!window.Vision)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=base+'vision_bundle.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const {FaceLandmarker,HandLandmarker,FilesetResolver}=window.Vision;
+    const files=await FilesetResolver.forVisionTasks(base.slice(0,-1));
+    const make=async(K,o)=>{try{return await K.createFromOptions(files,{...o,baseOptions:{...o.baseOptions,delegate:'GPU'}})}catch(e){return await K.createFromOptions(files,{...o,baseOptions:{...o.baseOptions,delegate:'CPU'}})}};
+    const [face,hands]=await Promise.all([
+      make(FaceLandmarker,{baseOptions:{modelAssetPath:models+'face_landmarker.task'},runningMode:'VIDEO',numFaces:2,outputFaceBlendshapes:true}),
+      make(HandLandmarker,{baseOptions:{modelAssetPath:models+'hand_landmarker.task'},runningMode:'VIDEO',numHands:2})]);
+    return {face,hands};
+  })();
+  checkers.catch(()=>{checkers=null});
+  return checkers;
+}
+$('sConsent').addEventListener('change',e=>{if(e.target.checked)loadCheckers().catch(()=>{})});
+const clock=new WeakMap(),stampFor=m=>{const t=Math.max(performance.now(),(clock.get(m)||0)+1);clock.set(m,t);return t};
+const boxOf=pts=>{let a=1,b=0,c=1,d=0;for(const p of pts){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.y);d=Math.max(d,p.y)}return{x0:a,x1:b,y0:c,y1:d}};
+const work=document.createElement('canvas');
+function lightOf(src,sw,sh,b,sharp){
+  const g=work.getContext('2d',{willReadFrequently:true}),S=160;work.width=S;work.height=S;
+  g.drawImage(src,(b.x0+(b.x1-b.x0)*.15)*sw,(b.y0+(b.y1-b.y0)*.15)*sh,(b.x1-b.x0)*.7*sw,(b.y1-b.y0)*.7*sh,0,0,S,S);
+  const d=g.getImageData(0,0,S,S).data,n=S*S,grey=new Float32Array(n);let sum=0,l=0,r=0,clip=0;
+  for(let i=0;i<n;i++){const v=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];grey[i]=v;sum+=v;if(v>248)clip++;if(i%S<S/2)l+=v;else r+=v}
+  const bright=sum/n,m={bright,balance:Math.abs(l-r)/(n/2)/Math.max(bright,1),clipped:clip/n,sharp:0};
+  if(sharp){let s1=0,s2=0,c=0;for(let y=1;y<S-1;y++)for(let x=1;x<S-1;x++){const i=y*S+x,lap=grey[i-S]+grey[i+S]+grey[i-1]+grey[i+1]-4*grey[i];s1+=lap;s2+=lap*lap;c++}m.sharp=s2/c-(s1/c)**2}
+  return m;
+}
+// Checks one video frame or photo. toFrame maps a point on it to the 4:5 frame with the oval; null for a whole uploaded photo.
+function check(k,src,mode,toFrame){
+  const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;
+  if(!sw||!sh)return{problem:'noFace'};
+  const fr=k.face.detectForVideo(src,stampFor(k.face)),hb=k.hands.detectForVideo(src,stampFor(k.hands)).landmarks.map(boxOf);
+  if(!fr.faceLandmarks.length)return{problem:hb.some(h=>h.x0<.8&&h.x1>.2&&h.y0<.9&&h.y1>.1)?'covered':'noFace'};
+  if(fr.faceLandmarks.length>1)return{problem:'manyFaces'};
+  const lm=fr.faceLandmarks[0],fb=boxOf(lm),mw=(fb.x1-fb.x0)*.05,mh=(fb.y1-fb.y0)*.05,out={lm,box:fb};
+  if(hb.some(h=>h.x0<fb.x1+mw&&h.x1>fb.x0-mw&&h.y0<fb.y1+mh&&h.y1>fb.y0-mh))return{...out,problem:'covered'};
+  if(toFrame){
+    let worst=0,top=1,bottom=0,outside=false;
+    for(const i of CONTOUR){const [u,v]=toFrame(lm[i].x,lm[i].y);if(u<0||u>1||v<0||v>1)outside=true;worst=Math.max(worst,((u-OVAL.cx)/OVAL.rx)**2+((v-OVAL.cy)/OVAL.ry)**2);top=Math.min(top,v);bottom=Math.max(bottom,v)}
+    const tall=(bottom-top)/(2*OVAL.ry);
+    if(outside||worst>1.05)return{...out,problem:tall>.9?'tooClose':'offCentre'};
+    if(tall<.6)return{...out,problem:'tooFar'};
+  }else{
+    if(fb.x0<.01||fb.x1>.99||fb.y0<.01||fb.y1>.99)return{...out,problem:'tooClose'};
+    if(fb.x1-fb.x0<.2)return{...out,problem:'tooFar'};
+  }
+  const P=i=>[lm[i].x*sw,lm[i].y*sh],eR=P(33),eL=P(263),sR=P(234),sL=P(454),no=P(1),ch=P(152),eM=[(eR[0]+eL[0])/2,(eR[1]+eL[1])/2];
+  const roll=Math.atan2(eL[1]-eR[1],eL[0]-eR[0])*180/Math.PI,yaw=(no[0]-sR[0])/((sL[0]-sR[0])||1),pitch=(no[1]-eM[1])/((ch[1]-eM[1])||1);
+  if(Math.abs(roll)>10||Math.abs(yaw-.5)>.1||pitch<.26||pitch>.6)return{...out,problem:'turned'};
+  const cats=fr.faceBlendshapes?.[0]?.categories||[],cat=n=>cats.find(c=>c.categoryName===n)?.score||0;
+  if(Math.max(cat('eyeBlinkLeft'),cat('eyeBlinkRight'))>.55)return{...out,problem:'eyesClosed'};
+  const m=lightOf(src,sw,sh,fb,mode!=='live');
+  if(m.bright<70)return{...out,problem:'tooDark'};
+  if(m.bright>215||m.clipped>.2)return{...out,problem:'tooBright'};
+  if(m.balance>.35)return{...out,problem:'uneven'};
+  if(mode!=='live'&&m.sharp<25)return{...out,problem:'blurry'};
+  return out;
+}
+function show(url){img.onload=()=>{img.hidden=false;$('sDrop').hidden=true;run()};img.src=url}
+async function pick(file){
+  const say=t=>{$('sMsg').textContent=t};
+  if(!file||!/^image\//.test(file.type)){say('Please choose an image file.');return}
+  if(!$('sConsent').checked){say('Please tick the consent box first, then choose your photo again.');$('sConsent').focus();return}
+  say(SAY.loading);
+  let k,bmp;
+  try{k=await loadCheckers()}catch(e){say(SAY.failed);return}
+  try{bmp=await createImageBitmap(file)}catch(e){say('We could not open that photo. Try a JPEG or PNG photo, or use the camera.');return}
+  const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
+  c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
+  if(Math.min(c.width,c.height)<400){say('That photo is too small. Use the camera or a larger photo.');return}
+  const r=check(k,c,'upload',null);
+  if(r.problem){say("That photo can't be used. "+SAY[r.problem]);return}
+  // Crop to the 4:5 frame so the whole face sits inside the oval.
+  const cb=boxOf(CONTOUR.map(i=>r.lm[i])),fh=(cb.y1-cb.y0)*c.height/(.78*2*OVAL.ry),fw=fh*.8;
+  const sx=(cb.x0+cb.x1)/2*c.width-fw/2,sy=(cb.y0+cb.y1)/2*c.height-OVAL.cy*fh,o=document.createElement('canvas'),z=Math.min(1,1000/fh);
+  o.width=Math.round(fw*z);o.height=Math.round(fh*z);const g=o.getContext('2d');g.fillStyle='#E9EEF4';g.fillRect(0,0,o.width,o.height);g.drawImage(c,sx,sy,fw,fh,0,0,o.width,o.height);
+  points=r.lm.map(p=>({x:(p.x*c.width-sx)/fw,y:(p.y*c.height-sy)/fh}));
+  say('');show(o.toDataURL('image/jpeg',.92));
 }
 $('sFile').addEventListener('change',e=>{pick(e.target.files[0]);e.target.value=''});
 $('sCamFile').addEventListener('change',e=>{pick(e.target.files[0]);e.target.value=''});
 // live camera: works on the live website (HTTPS); falls back to the phone camera app where blocked
 const vid=$('sVid');let stream=null,facing='user';
-const stopCam=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.hidden=true;$('sCamCtl').hidden=true};
+const stopCam=()=>{clearInterval(loop);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.hidden=true;$('sCamCtl').hidden=true;guide('')};
+function guide(t,ok){const g=$('sGuide');g.textContent=t;g.hidden=!t;g.classList.toggle('ok',!!ok);frame.classList.toggle('ready',!!ok);frame.classList.toggle('warn',!!t&&!ok)}
+// The part of the camera picture that shows in the 4:5 frame (the video fills it with object-fit: cover).
+function coverMap(vw,vh){
+  const va=vw/vh;
+  if(va>.8){const w=.8/va,x0=(1-w)/2;return{sx:x0*vw,sy:0,sw:w*vw,sh:vh,to:(x,y)=>[(x-x0)/w,y]}}
+  const h=va/.8,y0=(1-h)/2;return{sx:0,sy:y0*vh,sw:vw,sh:h*vh,to:(x,y)=>[x,(y-y0)/h]};
+}
+// Live guidance about seven times a second. The shutter only works once the face has passed every check and held still.
+async function watch(){
+  clearInterval(loop);readySince=0;lastC=null;$('sShoot').disabled=true;guide(SAY.loading);
+  let k;try{k=await loadCheckers()}catch(e){guide(SAY.failed);return}
+  if(!stream)return;
+  loop=setInterval(()=>{
+    if(!stream||vid.readyState<2)return;
+    const r=check(k,vid,'live',coverMap(vid.videoWidth,vid.videoHeight).to);
+    const c=r.box?[(r.box.x0+r.box.x1)/2,(r.box.y0+r.box.y1)/2]:null,moved=!!(c&&lastC&&Math.hypot(c[0]-lastC[0],c[1]-lastC[1])>.02);lastC=c;
+    let ok=false,t;
+    if(r.problem){readySince=0;t=SAY[r.problem]}
+    else if(moved){readySince=0;t=SAY.hold}
+    else{readySince=readySince||performance.now();ok=performance.now()-readySince>=600;t=ok?SAY.ready:SAY.hold}
+    $('sShoot').disabled=!ok;
+    if(performance.now()>quietUntil)guide(t,ok);
+  },150);
+}
 const camAllowed=()=>{try{const pp=document.permissionsPolicy||document.featurePolicy;return !pp||pp.allowsFeature('camera')}catch(e){return true}};
 const camNote=t=>{$('sCamNote').textContent=t;$('sCamNote').hidden=!t};
 async function startCam(){
@@ -606,7 +737,7 @@ async function startCam(){
     stopCam();
     stream=await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:1600}},audio:false}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),15000))]);
     vid.srcObject=stream;vid.classList.toggle('back',facing!=='user');await vid.play();
-    vid.hidden=false;$('sDrop').hidden=true;$('sCamCtl').hidden=false;$('sMsg').textContent='';
+    vid.hidden=false;$('sDrop').hidden=true;$('sCamCtl').hidden=false;$('sMsg').textContent='';watch();
   }catch(err){
     stopCam();
     if(matchMedia('(pointer:coarse)').matches){$('sCamFile').click()}
@@ -619,17 +750,22 @@ $('sCam').addEventListener('click',()=>{
 });
 $('sCancel').addEventListener('click',()=>{stopCam();$('sDrop').hidden=false});
 $('sFlip').addEventListener('click',()=>{facing=facing==='user'?'environment':'user';startCam()});
-$('sShoot').addEventListener('click',()=>{
-  const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;const g=c.getContext('2d');
+$('sShoot').addEventListener('click',async()=>{
+  if(!stream||$('sShoot').disabled)return;
+  // Keep exactly what the frame shows, then check that still photo once more, including sharpness.
+  const m=coverMap(vid.videoWidth,vid.videoHeight),c=document.createElement('canvas');c.width=Math.round(m.sw);c.height=Math.round(m.sh);const g=c.getContext('2d');
   if(facing==='user'){g.translate(c.width,0);g.scale(-1,1)}
-  g.drawImage(vid,0,0);stopCam();
+  g.drawImage(vid,m.sx,m.sy,m.sw,m.sh,0,0,c.width,c.height);
+  const r=check(await loadCheckers(),c,'still',(x,y)=>[x,y]);
+  if(r.problem){readySince=0;$('sShoot').disabled=true;quietUntil=performance.now()+2500;guide("That photo can't be used. "+SAY[r.problem]);return}
+  stopCam();
   const fl=document.createElement('div');fl.className='flash';frame.appendChild(fl);setTimeout(()=>fl.remove(),600);
-  img.onload=()=>{img.hidden=false;$('sDrop').hidden=true;run()};img.src=c.toDataURL('image/jpeg',.92);
+  points=r.lm;show(c.toDataURL('image/jpeg',.92));
 });
 frame.addEventListener('dragover',e=>{e.preventDefault();frame.classList.add('over')});
 frame.addEventListener('dragleave',()=>frame.classList.remove('over'));
 frame.addEventListener('drop',e=>{e.preventDefault();frame.classList.remove('over');pick(e.dataTransfer.files[0])});
-$('sAgain').addEventListener('click',()=>{stopCam();img.hidden=true;$('sDrop').hidden=false;$('sOut').hidden=true;$('sIntro').hidden=false;$('sStat').hidden=true;cx.clearRect(0,0,fx.width,fx.height)});
+$('sAgain').addEventListener('click',()=>{stopCam();points=null;img.hidden=true;$('sDrop').hidden=false;$('sOut').hidden=true;$('sIntro').hidden=false;$('sStat').hidden=true;cx.clearRect(0,0,fx.width,fx.height)});
 
 function measure(){
   // draw the photo as shown (object-fit: cover) into a small buffer
@@ -654,7 +790,8 @@ function run(){
   $('sStat').hidden=false;$('sIntro').hidden=true;$('sOut').hidden=true;$('sWait').hidden=false;
   const dpr=Math.min(devicePixelRatio||1,2),W=frame.clientWidth,H=frame.clientHeight;fx.width=W*dpr;fx.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
   let res;try{res=measure()}catch(e){res=null}
-  const dots=Array.from({length:46},()=>{const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random());return[W/2+Math.cos(a)*r*W*.3,H*.48+Math.sin(a)*r*H*.32,Math.random()*6]});
+  // The face points found by the photo check, shown while the report is built.
+  const dots=(points||[]).filter((p,i)=>i%9===0||CONTOUR.includes(i)).map(p=>[p.x*W,p.y*H,Math.random()*6]);
   const dur=reduce?300:4200,t0=performance.now();
   const tick=now=>{
     const k=Math.min(1,(now-t0)/dur);
