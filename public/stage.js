@@ -1,4 +1,4 @@
-// AEVORO 3D: hero (particle assembly + cinematic rotation), interactive exploded view
+// AEVORA 3D: hero (particle assembly + cinematic rotation), interactive exploded view
 // (scan beam, separate, select, reassemble) and concept product renders.
 // Every device and part here is a CONCEPT placeholder until real models and specs exist.
 import * as THREE from './lib/three.module.min.js';
@@ -430,5 +430,5 @@ function productShots() {
 }
 
 for (const f of [productShots, hero, exploded]) {
-  try { f(); } catch (e) { console.warn('AEVORO 3D step failed:', f.name, e); }
+  try { f(); } catch (e) { console.warn('AEVORA 3D step failed:', f.name, e); }
 }

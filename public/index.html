@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AEVORO website</title>
-<meta name="claude:search" content="A futuristic medical technology website for AEVORO, in ice white and deep navy with electric blue highlights. A full-screen hero shows a floating, rotating 3D concept device with interface graphics; an interactive exploded view separates it into labelled components you can click for details; then technology, an online skin scan where visitors upload a photo and get a scored report, a device shop with cart and test checkout, a development path, a partner enquiry form and contact. It feels like a premium hardware launch site in the style of a European medtech brand.">
+<title>AEVORA website</title>
+<meta name="claude:search" content="A futuristic medical technology website for AEVORA, in ice white and deep navy with electric blue highlights. A full-screen hero shows a floating, rotating 3D concept device with interface graphics; an interactive exploded view separates it into labelled components you can click for details; then technology, an online skin scan where visitors upload a photo and get a scored report, a device shop with cart and test checkout, a development path, a partner enquiry form and contact. It feels like a premium hardware launch site in the style of a European medtech brand.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* ===== AEVORO design system ===== */
+/* ===== AEVORA design system ===== */
 :root{
  color-scheme:light;
  --ice:#F5F8FC;--white:#FFFFFF;--navy:#071426;--midnight:#0B1B32;
@@ -116,8 +116,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 nav{position:fixed;top:14px;left:max(2vw,10px);right:max(2vw,10px);z-index:30}
 nav .in{display:flex;align-items:center;gap:24px;min-height:64px;padding:0 10px 0 22px;max-width:1240px;margin:0 auto;border-radius:999px;background:rgba(255,255,255,.55);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 0 0 1px rgba(16,28,44,.06),0 10px 40px rgba(16,28,44,.06);transition:background .5s cubic-bezier(.32,.72,0,1),box-shadow .5s}
 nav.solid .in{background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(16,28,44,.08),0 16px 50px rgba(16,28,44,.1)}
-.logo{display:flex;align-items:center;gap:12px;text-decoration:none}
-.logo b{font:600 21px var(--display);letter-spacing:.18em}
+.logo{display:flex;align-items:center;text-decoration:none;color:#0A0A0A}
+.logo .wordmark{display:block;height:16px;width:181px;min-width:112px}
+footer .logo .wordmark{height:18px;width:203px}
+@media(max-width:420px){.logo .wordmark{height:13px;width:147px}}
 .links{display:flex;gap:clamp(16px,2.6vw,40px);margin:0 auto}
 .links a{position:relative;font:500 13px var(--text);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--ink2);padding:10px 0;transition:color .3s}
 .links a::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:1.5px;background:var(--blue);transform:scaleX(0);transform-origin:right;transition:transform .5s var(--ease)}
@@ -279,9 +281,10 @@ dialog form{display:grid;gap:14px;padding:28px}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="aevora-wordmark" viewBox="0 0 1130 100"><g fill="currentColor"><polygon points="0,100 70,0 90,0 160,100 141,100 80,12.9 19,100"/><rect x="200" y="0" width="130" height="16"/><rect x="200" y="42" width="112" height="16"/><rect x="200" y="84" width="130" height="16"/><polygon points="370,0 389,0 450,87.1 511,0 530,0 460,100 440,100"/><path fill-rule="evenodd" d="M620,0 H690 A50,50 0 0 1 690,100 H620 A50,50 0 0 1 620,0 Z M620,16 A34,34 0 0 0 620,84 H690 A34,34 0 0 0 690,16 Z"/><rect x="780" y="0" width="16" height="100"/><path fill-rule="evenodd" d="M780,0 H891 A29,29 0 0 1 891,58 H780 Z M796,16 H891 A13,13 0 0 1 891,42 H796 Z"/><polygon points="878,58 900,58 932,100 910,100"/><polygon points="970,100 1040,0 1060,0 1130,100 1111,100 1050,12.9 989,100"/></g></symbol></svg>
 
 <nav id="nav"><div class="in">
-  <a class="logo" href="#top" aria-label="AEVORO home"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#101C2C" stroke-width="1.6"/><path d="M8 21L15 7l7 14M11 16h8" fill="none" stroke="#168BFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>AEVORO</b></a>
+  <a class="logo" href="#top" aria-label="AEVORA home"><svg class="wordmark" viewBox="0 0 1130 100" aria-hidden="true" focusable="false"><use href="#aevora-wordmark"/></svg></a>
   <div class="links" id="navLinks"><a class="on" href="#top">Home</a><a href="#technology">Technology</a><a href="#skin">Skin scan</a><a href="#devices">Devices</a><a href="#innovation">Innovation</a><a href="#about">About</a><a href="#contact">Contact</a></div>
   <div style="display:flex;gap:8px"><button id="menuBtn" aria-expanded="false" aria-controls="navLinks">Menu</button><button id="cartBtn" aria-label="Open cart">Cart <span id="count">0</span></button></div>
 </div></nav>
@@ -290,12 +293,12 @@ dialog form{display:grid;gap:14px;padding:28px}
   <div class="techgrid"></div>
   <div class="wrap">
     <div class="hcopy">
-      <div class="mono rise d1">AEVORO medical technology</div>
+      <div class="mono rise d1">AEVORA medical technology</div>
       <h1 class="rise d2" style="margin-top:var(--sp2)">Engineered for the future.<br><span class="l2">Designed for precision.</span></h1>
       <p class="lead rise d3">Discover a new generation of intelligent medical technology, where innovation, engineering and precision come together.</p>
       <div class="ctas rise d4"><a class="btn pri" href="#technology">Explore our technology <span class="arrow" aria-hidden="true">→</span></a><a class="btn" href="#devices">Discover our devices</a></div>
     </div>
-    <div class="hstage rise d2" aria-label="A rotating 3D concept of an AEVORO handheld device">
+    <div class="hstage rise d2" aria-label="A rotating 3D concept of an AEVORA handheld device">
       <div class="hud" aria-hidden="true">
         <svg viewBox="0 0 600 600">
           <g class="spinA" fill="none" stroke="#168BFF"><circle cx="300" cy="300" r="268" stroke-opacity=".18"/><circle cx="300" cy="300" r="268" stroke-width="2" stroke-dasharray="2 14" stroke-opacity=".6"/><path d="M300 32 A268 268 0 0 1 532 166" stroke-width="2" stroke-opacity=".8"/></g>
@@ -346,8 +349,8 @@ dialog form{display:grid;gap:14px;padding:28px}
 
 <section class="band" id="pillars"><div class="wrap">
   <div class="center">
-    <div class="mono">The AEVORO platform</div><h2 class="mt">Three technologies. One intelligent system.</h2>
-    <p class="lead">Every AEVORO device is built on the same foundation, so what you learn from one carries across all of them.</p>
+    <div class="mono">The AEVORA platform</div><h2 class="mt">Three technologies. One intelligent system.</h2>
+    <p class="lead">Every AEVORA device is built on the same foundation, so what you learn from one carries across all of them.</p>
   </div>
   <div class="pillars">
     <article class="pillar glass">
@@ -404,7 +407,7 @@ dialog form{display:grid;gap:14px;padding:28px}
         <div id="sBars"></div>
         <div class="mono" style="margin-top:var(--sp3)">By zone · evenness</div>
         <div class="zones" id="sZones"></div>
-        <p class="note" style="margin-top:var(--sp2)">This preview measures colour and texture in your photo only. Lighting and camera change the results. It is not a medical diagnosis.<span id="sFullNote" hidden> The full AEVORO analysis gives you your own account, your history and a PDF report.</span></p>
+        <p class="note" style="margin-top:var(--sp2)">This preview measures colour and texture in your photo only. Lighting and camera change the results. It is not a medical diagnosis.<span id="sFullNote" hidden> The full AEVORA analysis gives you your own account, your history and a PDF report.</span></p>
         <div class="ctas" style="justify-content:flex-start;margin-top:var(--sp2)"><a class="btn pri" id="sFull" href="/signup" hidden>Get the full analysis <span class="arrow" aria-hidden="true">→</span></a><button id="sAgain">Scan another photo</button></div>
       </div>
     </div>
@@ -414,7 +417,7 @@ dialog form{display:grid;gap:14px;padding:28px}
 <section class="band" id="devices" style="background:var(--white)"><div class="wrap">
   <div class="head">
     <div><div class="mono">Our devices</div><h2 style="margin:18px 0 0">Order for you and your family.</h2></div>
-    <p class="lead" style="margin:0;max-width:44ch">Personal devices for use at home, each paired with the AEVORO app. Buying for an organisation? <a href="#contact">Contact our partner team</a>.</p>
+    <p class="lead" style="margin:0;max-width:44ch">Personal devices for use at home, each paired with the AEVORA app. Buying for an organisation? <a href="#contact">Contact our partner team</a>.</p>
   </div>
   <div class="grid" id="cards"></div>
   <p class="note" style="margin-top:22px">Concept renders, names and prices are placeholders while the real products are on hold.</p>
@@ -423,7 +426,7 @@ dialog form{display:grid;gap:14px;padding:28px}
 <section class="band xv dark" id="innovation"><div class="wrap">
   <div class="mono">Innovation</div>
   <h2 style="margin-top:18px;max-width:18ch">From concept to clinic, step by step.</h2>
-  <p class="lead">We are an early-stage company. This is the path every AEVORO device follows before it reaches a patient.</p>
+  <p class="lead">We are an early-stage company. This is the path every AEVORA device follows before it reaches a patient.</p>
   <div class="path">
     <div class="now"><div class="mono">Now</div><h3>Concept and design</h3><p>Defining the devices, their engineering and their AI.</p></div>
     <div><div class="mono">Next</div><h3>Prototype and testing</h3><p>Building working units and testing them in the lab.</p></div>
@@ -436,7 +439,7 @@ dialog form{display:grid;gap:14px;padding:28px}
   <div>
     <div class="mono">About us</div>
     <h2 style="margin-top:18px">A technology company for medicine.</h2>
-    <p class="lead">AEVORO is a new medical technology brand. We design intelligent devices with the precision of engineering and the clarity of great consumer products, so advanced care feels simple to use.</p>
+    <p class="lead">AEVORA is a new medical technology brand. We design intelligent devices with the precision of engineering and the clarity of great consumer products, so advanced care feels simple to use.</p>
   </div>
   <div class="steps">
     <div><b>01</b><span><h3>Engineering first</h3><p>Every part has a reason to exist and a clear job to do.</p></span></div>
@@ -448,7 +451,7 @@ dialog form{display:grid;gap:14px;padding:28px}
 <section class="band techgrid" id="contact" style="background:var(--ice)"><div class="wrap split">
   <div>
     <div class="mono">Contact · Partners</div>
-    <h2 style="margin-top:18px">Partner with AEVORO.</h2>
+    <h2 style="margin-top:18px">Partner with AEVORA.</h2>
     <p class="lead">Hospitals, clinics and distributors buy through our partner team, with volume pricing, clinical support, training and system integration.</p>
     <div class="who"><span>Hospitals</span><span>Clinics</span><span>Distributors</span><span>Research</span><span>Investors</span></div>
     <div class="steps">
@@ -472,9 +475,9 @@ dialog form{display:grid;gap:14px;padding:28px}
 </div></section>
 
 <footer><div class="wrap">
-  <div><a class="logo" href="#top"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M8 21L15 7l7 14M11 16h8" fill="none" stroke="#35D9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>AEVORO</b></a><p style="margin-top:14px">Intelligent medical technology.</p></div>
+  <div><a class="logo" href="#top" aria-label="AEVORA home"><svg class="wordmark" viewBox="0 0 1130 100" aria-hidden="true" focusable="false"><use href="#aevora-wordmark"/></svg></a><p style="margin-top:14px">Intelligent medical technology.</p></div>
   <div><p><a href="#technology">Our technology</a></p><p><a href="#devices">Our devices</a></p><p><a href="#innovation">Innovation</a></p><p><a href="#contact">Contact</a></p></div>
-  <div><p>AEVORO devices are in development. They support health monitoring and do not replace a doctor's diagnosis.</p><p>© 2026 AEVORO · <a href="#privacy" style="text-decoration:underline">Privacy</a> · <a href="#terms" style="text-decoration:underline">Terms</a></p>
+  <div><p>AEVORA devices are in development. They support health monitoring and do not replace a doctor's diagnosis.</p><p>© 2026 AEVORA · <a href="#privacy" style="text-decoration:underline">Privacy</a> · <a href="#terms" style="text-decoration:underline">Terms</a></p>
   <details id="privacy"><summary>Privacy notice</summary><p>Our full privacy policy will be published before launch. This preview does not collect or store any data you type.</p></details>
   <details id="terms"><summary>Terms of use</summary><p>Full terms of sale and use will be published before launch. Checkout on this preview is a test and no money is charged.</p></details></div>
 </div></footer>
@@ -515,9 +518,9 @@ dialog form{display:grid;gap:14px;padding:28px}
 const $=i=>document.getElementById(i);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const P=[
- {id:'d1',name:'AEVORO Concept 01',sub:'Handheld health monitor',price:299,pts:['Quick spot checks at home','Results explained in plain language','Pairs with the AEVORO app']},
- {id:'d2',name:'AEVORO Concept 02',sub:'Wearable vital-sign sensor',price:249,pts:['Continuous monitoring through the day','Alerts on meaningful change','Light, low-profile design']},
- {id:'d3',name:'AEVORO Concept 03',sub:'Home care hub',price:449,pts:['Brings every reading together','Designed to share a daily summary with your doctor','For the whole family']}
+ {id:'d1',name:'AEVORA Concept 01',sub:'Handheld health monitor',price:299,pts:['Quick spot checks at home','Results explained in plain language','Pairs with the AEVORA app']},
+ {id:'d2',name:'AEVORA Concept 02',sub:'Wearable vital-sign sensor',price:249,pts:['Continuous monitoring through the day','Alerts on meaningful change','Light, low-profile design']},
+ {id:'d3',name:'AEVORA Concept 03',sub:'Home care hub',price:449,pts:['Brings every reading together','Designed to share a daily summary with your doctor','For the whole family']}
 ];
 const fmt=n=>'$'+n.toLocaleString('en-US');
 let cart={};
@@ -588,7 +591,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-interest]'
 const fx=$('sFx'),cx=fx.getContext('2d'),img=$('sImg'),frame=$('sFrame');
 let running=false;
 const steps=['Reading your photo','Mapping skin zones','Measuring tone and texture','Building your report'];
-// The full analysis lives in the AEVORO app. On the GitHub Pages test copy there is no app yet, so the button stays hidden.
+// The full analysis lives in the AEVORA app. On the GitHub Pages test copy there is no app yet, so the button stays hidden.
 const FULL=location.hostname.endsWith('github.io')?'':'/signup';
 if(FULL){$('sFull').href=FULL;$('sFull').hidden=false;$('sFullNote').hidden=false}
 // Photo checks with MediaPipe's face and hand models, served from this site (no third-party CDN).
