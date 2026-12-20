@@ -171,6 +171,75 @@ function setOpacity(root, a) {
   root.traverse(o => { if (o.isMesh) { o.material.transparent = a < 1; o.material.opacity = a; o.material.depthWrite = a > .5; } });
 }
 
+// ---------- DNA HELIX (decorative, behind the hero device) ----------
+// A slow, transparent double helix in the brand blues. The side turned away from the camera
+// and both ends fade out, a soft highlight travels up the strands, and phones get fewer
+// segments and a lighter tint. With reduced motion it is drawn once and stays still.
+function dnaHelix() {
+  const R = .72, L = 9.6, TURN = 2.8, twist = Math.PI * 2 / TURN;
+  const SEG = small ? 240 : 460, RAD = 6, PAIRS = small ? 44 : 80, LIGHT = small ? .7 : 1;
+  const blue = new THREE.Color(C.blue), ice = new THREE.Color(C.ice);
+  const group = new THREE.Group(), spin = new THREE.Group(); group.add(spin);
+  const ends = y => clamp01((L / 2 - Math.abs(y)) / 1.4);
+  class Helix extends THREE.Curve {
+    constructor(phase) { super(); this.phase = phase; }
+    getPoint(u, v = new THREE.Vector3()) { const y = -L / 2 + L * u, a = y * twist + this.phase; return v.set(R * Math.cos(a), y, R * Math.sin(a)); }
+  }
+  const strands = [0, Math.PI].map(phase => {
+    const g = new THREE.TubeGeometry(new Helix(phase), SEG, small ? .011 : .008, RAD, false);
+    const n = g.attributes.position.count, col = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) col.set([blue.r, blue.g, blue.b, 0], i * 4);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+    spin.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })));
+    return { g, col, phase };
+  });
+  // base pairs: a rung between the strands, with a bead at each end
+  const rp = new Float32Array(PAIRS * 6), rc = new Float32Array(PAIRS * 8), ra = new Float32Array(PAIRS * 2), ry = new Float32Array(PAIRS);
+  for (let j = 0; j < PAIRS; j++) {
+    const y = -L / 2 + L * (j + .5) / PAIRS, a = y * twist; ry[j] = y;
+    ra[j * 2] = a; ra[j * 2 + 1] = a + Math.PI;
+    rp.set([R * Math.cos(a), y, R * Math.sin(a), R * Math.cos(a + Math.PI), y, R * Math.sin(a + Math.PI)], j * 6);
+    rc.set([ice.r, ice.g, ice.b, 0, ice.r, ice.g, ice.b, 0], j * 8);
+  }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('color', new THREE.BufferAttribute(rc, 4));
+  spin.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })));
+  const bc = new Float32Array(PAIRS * 8);
+  for (let i = 0; i < PAIRS * 2; i++) bc.set([blue.r, blue.g, blue.b, 0], i * 4);
+  const bg = new THREE.BufferGeometry();
+  bg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); bg.setAttribute('color', new THREE.BufferAttribute(bc, 4));
+  spin.add(new THREE.Points(bg, new THREE.PointsMaterial({ map: DOT, size: small ? .07 : .055, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })));
+  group.traverse(o => { o.renderOrder = -1; });
+
+  // Called every frame. fade: 0..1 entrance; t: seconds since load.
+  function update(t, fade) {
+    const rot = reduce ? .5 : t * .2;
+    spin.rotation.y = rot;
+    const pulse = reduce ? 1e9 : ((t * .8) % (L + 4)) - L / 2 - 2;          // a highlight travelling upwards
+    const near = a => (Math.sin(a - rot) + 1) / 2;                          // 1 = side facing the camera
+    for (const s of strands) {
+      const rings = SEG + 1, per = RAD + 1;
+      for (let i = 0; i < rings; i++) {
+        const y = -L / 2 + L * i / SEG, d = near(y * twist + s.phase);
+        const glow = Math.exp(-((y - pulse) ** 2) / .25) * .35 * d;
+        const alpha = fade * LIGHT * ends(y) * (.08 + .42 * d * d + glow);
+        for (let j = 0; j < per; j++) s.col[(i * per + j) * 4 + 3] = alpha;
+      }
+      s.g.attributes.color.needsUpdate = true;
+    }
+    for (let j = 0; j < PAIRS; j++) {
+      const e = fade * LIGHT * ends(ry[j]);
+      for (let k = 0; k < 2; k++) {
+        const d = near(ra[j * 2 + k]);
+        rc[(j * 2 + k) * 4 + 3] = e * (.06 + .36 * d);
+        bc[(j * 2 + k) * 4 + 3] = e * (.1 + .7 * d * d * d);
+      }
+    }
+    rg.attributes.color.needsUpdate = true; bg.attributes.color.needsUpdate = true;
+  }
+  return { group, update };
+}
+
 // ---------- HERO ----------
 function hero() {
   const canvas = $('hero3d'); if (!canvas) return;
@@ -207,6 +276,9 @@ function hero() {
   // orbiting holographic ring
   const halo = new THREE.Mesh(new THREE.TorusGeometry(1.75, .004, 8, 256), new THREE.MeshBasicMaterial({ color: C.blue, transparent: true, opacity: .45 }));
   halo.rotation.x = Math.PI / 2 - .2; halo.position.y = -.2; scene.add(halo);
+  // DNA helix behind the device, tilted, pushed back so the device stays in front
+  const dna = dnaHelix();
+  dna.group.position.set(small ? .1 : .35, -.15, -2.9); dna.group.rotation.z = -.38; scene.add(dna.group);
 
   const cam = new THREE.PerspectiveCamera(28, 1, .1, 50);
   const fit = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.set(0, .45, 9.6 / Math.min(1, cam.aspect)); cam.lookAt(0, -.05, 0); cam.updateProjectionMatrix(); };
@@ -238,6 +310,7 @@ function hero() {
     holder.rotation.x = my * .25;
     holder.position.y = reduce ? 0 : Math.sin(t * 1.1) * .05;
     halo.rotation.z = t * .15;
+    dna.update(t, reduce ? 1 : easeOut((t - ASSEMBLE + .6) / 1.8));
     if (deg) deg.textContent = String(Math.round(((spin * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, '0') + '°';
     renderer.render(scene, cam);
   }

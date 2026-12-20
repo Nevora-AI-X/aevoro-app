@@ -6,7 +6,7 @@ const NOTICE = '2026-12-test'
 
 async function vyraId() {
   const { data } = await admin.from('treatment_types').select('id, name').order('sort_order')
-  return { vyra: data!.find((t) => t.name === 'Vyra')!.id as string, other: data!.find((t) => t.name !== 'Vyra')!.id as string }
+  return { vyra: data!.find((t) => t.name === 'VYRA')!.id as string, other: data!.find((t) => t.name !== 'VYRA')!.id as string }
 }
 
 /** A customer who linked the demo clinic with its code, which also turns on clinic sharing. */
@@ -14,7 +14,7 @@ async function linkedCustomer(label: string) {
   const c = await registeredCustomer(label)
   const { data, error } = await c.client.rpc('link_clinic', { p_code: 'demo01', p_notice_version: NOTICE })
   expect(error).toBeNull()
-  expect(data).toBe('AEVORO Demo Clinic')
+  expect(data).toBe('AEVORA Demo Clinic')
   return c
 }
 
@@ -47,7 +47,7 @@ describe('Clinic access needs two-step sign-in and the customer\'s link', () => 
     const codes = await c.client.from('clinics').select('code')
     expect(codes.error?.message).toMatch(/permission denied/)
     const names = await c.client.from('clinics').select('name').eq('id', DEMO_CLINIC)
-    expect(names.data).toEqual([{ name: 'AEVORO Demo Clinic' }])
+    expect(names.data).toEqual([{ name: 'AEVORA Demo Clinic' }])
   })
 
   it('a professional without two-step sign-in sees nothing, even with consent', async () => {

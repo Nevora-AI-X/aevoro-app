@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FacialMap, type MapRegion, type ZoneMetric } from "@/components/facial-map";
+import { ShareReport } from "@/components/share-report";
 import { Alert, ButtonLink, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { firstName, formatDate, formatDateTime } from "@/lib/format";
 import { isShowable, METRIC_INFO, scoreBand, type MetricKey, type Zone } from "@/lib/metrics";
+import { whatsappNumber } from "@/lib/phone";
+import { reportFileName } from "@/lib/report/file-name";
+import { siteOrigin } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { sessionLabel, TIMING_LABEL, type Timing } from "@/lib/treatments";
@@ -37,7 +41,8 @@ export async function AssessmentDetail({
   const { data: a } = await supabase.from("skin_assessments").select("*").eq("id", id).maybeSingle();
   if (!a || a.status !== "completed") notFound();
 
-  const [{ data: metrics }, { data: regions }, { data: image }, { data: report }, { data: link }] = await Promise.all([
+  const staff = viewer === "staff";
+  const [{ data: metrics }, { data: regions }, { data: image }, { data: report }, { data: link }, { data: profile }, origin] = await Promise.all([
     supabase.from("skin_metrics").select("metric_key, zone, score, estimate, category").eq("assessment_id", id),
     supabase.from("facial_analysis_regions").select("zone, outline").eq("assessment_id", id),
     supabase.from("assessment_images").select("storage_path, width, height").eq("assessment_id", id).eq("kind", "capture").maybeSingle(),
@@ -47,8 +52,9 @@ export async function AssessmentDetail({
       .select("timing, session_id, treatment_sessions(session_number, treatment_types(name), clinics(name))")
       .eq("assessment_id", id)
       .maybeSingle(),
+    supabase.from("current_profiles").select("full_name, email, mobile, country").eq("customer_id", a.customer_id).maybeSingle(),
+    siteOrigin(),
   ]);
-  const staff = viewer === "staff";
   const visit = link as {
     timing: Timing;
     session_id: string;
@@ -72,6 +78,16 @@ export async function AssessmentDetail({
     .map((m) => ({ zone: m.zone, key: m.key, score: m.score }));
   const quality = a.capture_quality as { source?: string; measures?: { brightness?: number } };
 
+  // Sending the report: a ready message with a secure link (the client signs in), or the PDF itself.
+  const pdfHref = `/${staff ? "clinic" : "portal"}/assessments/${a.id}/report`;
+  const reportDate = formatDate(a.assessed_at);
+  const demoNote = a.is_demo ? " This is a DEMO DATA test report, not a real skin analysis." : "";
+  const shareMessage =
+    `Hi ${firstName(profile?.full_name ?? a.full_name_at_assessment)}, your AEVORA skin analysis report from ${reportDate} ` +
+    `(${a.report_number}) is ready. Sign in to your AEVORA account to view and download it: ${origin}/portal/assessments/${a.id}` +
+    demoNote;
+  const shareSubject = `${a.is_demo ? "[DEMO DATA] " : ""}Your AEVORA skin analysis report, ${reportDate}`;
+
   return (
     <div className="space-y-8">
       {isNew && <Alert tone="success">Your analysis is saved as assessment {a.assessment_number}. It will never be changed or replaced.</Alert>}
@@ -83,16 +99,16 @@ export async function AssessmentDetail({
       )}
 
       <div className="space-y-3">
-        <Eyebrow>Report {a.report_number}</Eyebrow>
-        <PageTitle>Skin analysis {a.assessment_number}</PageTitle>
+        <Eyebrow>Skin analysis {a.assessment_number}</Eyebrow>
+        <PageTitle>{a.full_name_at_assessment}</PageTitle>
         <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <dt className="text-muted">Date</dt>
             <dd>{formatDateTime(a.assessed_at)}</dd>
           </div>
           <div>
-            <dt className="text-muted">Name</dt>
-            <dd>{a.full_name_at_assessment}</dd>
+            <dt className="text-muted">Report number</dt>
+            <dd className="data">{a.report_number}</dd>
           </div>
           <div>
             <dt className="text-muted">Age at analysis</dt>
@@ -163,17 +179,17 @@ export async function AssessmentDetail({
         <Card className="space-y-3">
           <h2 className="font-display text-2xl font-light">Recommendations</h2>
           <p className="text-muted">
-            Recommendations appear once a qualified professional has approved AEVORO&apos;s recommendation rules.
+            Recommendations appear once a qualified professional has approved AEVORA&apos;s recommendation rules.
             {staff ? "" : " For advice now, book a consultation with a skin professional."}
           </p>
         </Card>
         <Card className="space-y-3">
           <h2 className="font-display text-2xl font-light">PDF report</h2>
           <p className="text-muted">
-            {staff ? "The client's" : "Your"} AEVORO report for this analysis. It was made once, on the day of the scan,
+            {staff ? "The client's" : "Your"} AEVORA report for this analysis. It was made once, on the day of the scan,
             and is never changed.
           </p>
-          <ButtonLink variant="secondary" href={`/${staff ? "clinic" : "portal"}/assessments/${a.id}/report`} download>
+          <ButtonLink variant="secondary" href={pdfHref} download>
             Download PDF
           </ButtonLink>
           {report && (
@@ -181,6 +197,18 @@ export async function AssessmentDetail({
               Fingerprint <span className="data break-all">{report.sha256.slice(0, 16)}</span>
             </p>
           )}
+          <ShareReport
+            pdfHref={pdfHref}
+            fileName={reportFileName(a)}
+            message={shareMessage}
+            subject={shareSubject}
+            audience={staff ? "staff" : "customer"}
+            contact={
+              staff && profile
+                ? { whatsapp: whatsappNumber(profile.mobile, profile.country), email: profile.email ?? null }
+                : null
+            }
+          />
         </Card>
       </div>
 

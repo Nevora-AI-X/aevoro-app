@@ -24,12 +24,12 @@ export default function PrivacyPage() {
 
       <Alert tone="demo">
         DRAFT for legal review. This notice is not yet in force and will be checked by a Malaysian privacy lawyer before
-        AEVORO accepts real customers. A Bahasa Malaysia version will be published alongside it.
+        AEVORA accepts real customers. A Bahasa Malaysia version will be published alongside it.
       </Alert>
 
       <Section title="Who we are">
         <p>
-          AEVORO AI Skin Intelligence is run by AEVORO (company name and registration number to be confirmed). For any
+          AEVORA AI Skin Intelligence is run by AEVORA (company name and registration number to be confirmed). For any
           privacy question, contact our Data Protection Officer at the address we will publish here.
         </p>
       </Section>
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
       <Section title="Why we use it">
         <p>
           To estimate the visible appearance of your skin, show you your reports and how they change over time, and keep
-          your account secure. AEVORO describes appearance for cosmetic purposes. It does not diagnose or treat any medical
+          your account secure. AEVORA describes appearance for cosmetic purposes. It does not diagnose or treat any medical
           condition.
         </p>
       </Section>
@@ -62,7 +62,7 @@ export default function PrivacyPage() {
           explicit consent, which you can withdraw in your profile at any time. Photos are stored privately and are never
           made public.
         </p>
-        <p>AEVORO does not use your photos to train AI models.</p>
+        <p>AEVORA does not use your photos to train AI models.</p>
       </Section>
 
       <Section title="Who can see it">
@@ -73,7 +73,7 @@ export default function PrivacyPage() {
             record, we log who opened it and when. You can stop sharing at any time in your profile; treatments they
             already recorded stay in your history.
           </li>
-          <li>A small number of AEVORO administrators, for support and security. Their access is logged.</li>
+          <li>A small number of AEVORA administrators, for support and security. Their access is logged.</li>
           <li>
             Service providers who host the platform and run the skin analysis for us, under contracts that stop them using
             your data for anything else. Your data is stored in Singapore.

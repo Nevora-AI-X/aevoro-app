@@ -1,4 +1,5 @@
 import "server-only";
+import { attachmentHeader, reportFileName } from "@/lib/report/file-name";
 import { issueReport, readReport } from "@/lib/report/issue";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -19,7 +20,7 @@ export async function downloadReport(id: string, onAllowed?: (customerId: string
   // Row-level security: this only finds the assessment if the signed-in person may see it.
   const { data: assessment } = await supabase
     .from("skin_assessments")
-    .select("id, customer_id, report_number, status")
+    .select("id, customer_id, report_number, status, full_name_at_assessment, assessed_at")
     .eq("id", id)
     .maybeSingle();
   if (!assessment || assessment.status !== "completed") return new Response("Not found", { status: 404 });
@@ -40,13 +41,13 @@ export async function downloadReport(id: string, onAllowed?: (customerId: string
     bytes = await readReport(admin, report);
   } catch (error) {
     console.error("Report integrity check failed", error);
-    return new Response("We couldn't verify this report. Please contact AEVORO.", { status: 500 });
+    return new Response("We couldn't verify this report. Please contact AEVORA.", { status: 500 });
   }
 
   return new Response(new Uint8Array(bytes), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${assessment.report_number}.pdf"`,
+      "Content-Disposition": attachmentHeader(reportFileName(assessment)),
       "Content-Length": String(bytes.length),
       "Cache-Control": "private, no-store",
       "X-Report-Fingerprint": report.sha256,

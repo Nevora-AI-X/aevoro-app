@@ -22,7 +22,7 @@ export function DeletionForm({ days }: { days: number }) {
             className="mt-0.5 size-5 shrink-0 accent-[#B42318]"
           />
           <span>
-            I understand that AEVORO will permanently delete my profile, photos and all skin reports within {days} days,
+            I understand that AEVORA will permanently delete my profile, photos and all skin reports within {days} days,
             and they can&apos;t be recovered.
           </span>
         </label>

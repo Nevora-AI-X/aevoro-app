@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Two-step sign-in" };
 async function SetupContent() {
   const { staff, twoStepDone } = await requireStaff({ setup: true });
   if (!staff.active) {
-    return <Alert tone="error">This staff account is switched off. Please contact AEVORO.</Alert>;
+    return <Alert tone="error">This staff account is switched off. Please contact AEVORA.</Alert>;
   }
   if (twoStepDone) redirect("/clinic");
   return (

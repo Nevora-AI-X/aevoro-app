@@ -10,7 +10,7 @@ export default function SignupPage() {
     <div className="space-y-6">
       <div className="space-y-3">
         <Eyebrow>Step 1 of 2 · Account</Eyebrow>
-        <PageTitle>Create your AEVORO skin record</PageTitle>
+        <PageTitle>Create your AEVORA skin record</PageTitle>
         <p className="text-muted">
           Start with your email and a password. After you confirm your email, you&apos;ll add your profile and
           choose your consents.

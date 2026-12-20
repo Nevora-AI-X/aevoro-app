@@ -43,13 +43,13 @@ function seeded(hex: string) {
 
 export const demoEngine: SkinEngine = {
   id: "demo",
-  name: "AEVORO demo engine (DEMO DATA)",
+  name: "AEVORA demo engine (DEMO DATA)",
   modelVersion: "demo-1",
   isDemo: true,
   supportedMetrics: SUPPORTED,
   async analyze(input: EngineInput, signal: AbortSignal): Promise<EngineResult> {
     // Lets tests and staff rehearse an outage: nothing must be saved when this happens.
-    if (process.env.AEVORO_DEMO_ENGINE === "down") throw new EngineUnavailableError();
+    if (process.env.AEVORA_DEMO_ENGINE === "down") throw new EngineUnavailableError();
     await new Promise((resolve) => setTimeout(resolve, 600));
     if (signal.aborted) throw new EngineUnavailableError("The demo engine timed out");
 

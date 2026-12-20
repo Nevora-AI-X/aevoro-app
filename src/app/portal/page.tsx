@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SearchForm } from "@/components/search-form";
 import { Alert, Button, ButtonLink, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireCustomer } from "@/lib/auth";
 import { firstName, formatDate } from "@/lib/format";
+import { cleanQuery, reportMatches } from "@/lib/report-search";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -14,6 +16,7 @@ type AssessmentRow = {
   report_number: string;
   assessed_at: string;
   age_at_assessment: number;
+  full_name_at_assessment: string;
   status: "pending" | "completed" | "failed";
   overall_score: number | null;
   is_demo: boolean;
@@ -34,7 +37,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
   const [{ data: assessments }, { data: imageConsent }] = await Promise.all([
     supabase
       .from("skin_assessments")
-      .select("id, assessment_number, report_number, assessed_at, age_at_assessment, status, overall_score, is_demo")
+      .select("id, assessment_number, report_number, assessed_at, age_at_assessment, full_name_at_assessment, status, overall_score, is_demo")
       .eq("customer_id", customer.id)
       .order("assessed_at", { ascending: false }),
     supabase
@@ -48,12 +51,14 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
   const completed = rows.filter((r) => r.status === "completed");
   const latest = completed[0];
   const canScan = imageConsent?.granted === true;
+  const q = cleanQuery(params.q);
+  const shown = q ? rows.filter((r) => reportMatches(r, q)) : rows;
 
   return (
     <div className="space-y-8">
       {params.welcome === "1" && (
         <Alert tone="success">
-          Your skin record is ready. Your AEVORO Customer ID is <span className="data">{customer.customer_code}</span>.
+          Your skin record is ready. Your AEVORA Customer ID is <span className="data">{customer.customer_code}</span>.
         </Alert>
       )}
       {params.password === "updated" && <Alert tone="success">Your password has been updated.</Alert>}
@@ -111,32 +116,46 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
         </Card>
       </div>
 
-      <Card className="space-y-4">
+      <Card className="space-y-4" id="history">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-2xl font-light">Report history</h2>
-          <p className="text-sm text-muted">Every report keeps your details from the day it was made.</p>
+          <p className="text-sm text-muted">Every report keeps your name and age from the day it was made.</p>
         </div>
+        {rows.length > 0 && (
+          <SearchForm
+            q={q}
+            label="Search your reports"
+            placeholder="Name, report number or date"
+            action="/portal#history"
+            clearHref="/portal#history"
+          />
+        )}
         {rows.length === 0 ? (
           <p className="text-muted">No reports yet.</p>
+        ) : shown.length === 0 ? (
+          <p className="text-muted">
+            No report matches “{q}”. Try a name, a report number such as AEVORA-R-2026-000001, or a date such as
+            20/12/2026.
+          </p>
         ) : (
           <ul className="divide-y divide-line">
-            {rows.map((r) => (
+            {shown.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-4">
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium">
                     {r.status === "completed" ? (
                       <Link href={`/portal/assessments/${r.id}`} className="text-action underline-offset-4 hover:underline">
-                        Assessment {r.assessment_number} · {formatDate(r.assessed_at)}
+                        {r.full_name_at_assessment}
                       </Link>
                     ) : (
-                      <>
-                        Assessment {r.assessment_number} · {formatDate(r.assessed_at)}
-                      </>
+                      r.full_name_at_assessment
                     )}
+                    <span className="font-normal text-muted"> · Skin analysis {r.assessment_number}</span>
                   </p>
-                  <p className="data text-muted">
-                    {r.report_number} · age {r.age_at_assessment}
+                  <p className="text-sm text-muted">
+                    {formatDate(r.assessed_at)} · age {r.age_at_assessment}
                   </p>
+                  <p className="data text-xs text-muted">{r.report_number}</p>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   {r.is_demo && <span className="rounded-full bg-[#fff6e5] px-3 py-1 text-demo">DEMO DATA</span>}

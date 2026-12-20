@@ -1,4 +1,4 @@
-// Everything AEVORO may ever show about skin. The database refuses anything else
+// Everything AEVORA may ever show about skin. The database refuses anything else
 // (hydration, firmness, collagen and similar are blocked outright).
 export const METRIC_KEYS = [
   "lines",

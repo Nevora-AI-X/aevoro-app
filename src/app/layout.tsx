@@ -21,10 +21,10 @@ const plexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "AEVORO AI Skin Intelligence",
-    template: "%s · AEVORO",
+    default: "AEVORA AI Skin Intelligence",
+    template: "%s · AEVORA",
   },
-  description: "Your personal AEVORO skin record, reports and progress.",
+  description: "Your personal AEVORA skin record, reports and progress.",
   robots: { index: false, follow: false },
 };
 

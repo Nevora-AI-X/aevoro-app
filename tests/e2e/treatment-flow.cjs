@@ -114,7 +114,7 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Unknown clinic code refused", await seen(cp, "We couldn't find a clinic with that code"));
   await cp.getByLabel("Clinic code").fill("demo01");
   await cp.getByRole("button", { name: "Link my clinic" }).click();
-  ok("Customer links the clinic by code", await seen(cp, "Your record is now shared with AEVORO Demo Clinic."));
+  ok("Customer links the clinic by code", await seen(cp, "Your record is now shared with AEVORA Demo Clinic."));
   ok("Profile shows the linked clinic", await seen(cp, "Linked to"));
 
   // 2. The professional must turn on two-step sign-in before any record opens.
@@ -135,26 +135,26 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await sp.waitForURL(/\/clinic$/, { timeout: 15000 });
   ok("Two-step sign-in set up, then the client list opens", await seen(sp, "Test Treatment Client"));
   ok("Client list shows the clinic code", await seen(sp, "DEMO01"));
-  await sp.getByPlaceholder("Search by name or Customer ID").fill(c.code);
+  await sp.getByPlaceholder("Name, Customer ID, report number or date").fill(c.code);
   await sp.getByRole("button", { name: "Search" }).click();
   await sp.waitForURL(/q=/);
   ok("Search by Customer ID finds the client", await seen(sp, "Test Treatment Client"));
   await sp.screenshot({ path: `${SHARE}/clinic-clients-desktop.png`, fullPage: true });
 
-  // 3. Record the first Vyra visit.
+  // 3. Record the first VYRA visit.
   await sp.getByRole("link", { name: "Test Treatment Client" }).click();
   await sp.waitForURL(/\/clinic\/customers\//);
   await seen(sp, "Record a treatment visit");
   ok("Record shows the client's sensitivities", await seen(sp, "None known"));
-  await sp.getByLabel("Treatment").selectOption({ label: "Vyra" });
+  await sp.getByLabel("Treatment").selectOption({ label: "VYRA" });
   await sp.getByLabel("Forehead").check();
   await sp.getByLabel("Left cheek").check();
-  await sp.getByLabel("Notes").fill("First Vyra session. Client comfortable throughout.");
+  await sp.getByLabel("Notes").fill("First VYRA session. Client comfortable throughout.");
   await sp.screenshot({ path: `${SHARE}/clinic-record-desktop.png`, fullPage: true });
   await sp.getByRole("button", { name: "Save visit" }).click();
   await sp.waitForURL(/\/clinic\/sessions\/[0-9a-f-]+$/, { timeout: 15000 });
   const session1 = sp.url();
-  ok("First visit is Vyra, session 1", await seen(sp, "Vyra, session 1"));
+  ok("First visit is VYRA, session 1", await seen(sp, "VYRA, session 1"));
 
   // 4. Before and after photos for the visit.
   await clinicPhoto(sp, session1, "before", "portrait.jpg");
@@ -175,12 +175,33 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   const { data: afterRow } = await admin.from("skin_assessments").select("created_by, age_at_assessment").eq("id", afterId).single();
   ok("Clinic photo stores who took it and the age that day", afterRow.created_by === pro.id && afterRow.age_at_assessment === 38);
 
+  // Find reports by report number and by name and date, then send one to the client.
+  const { data: afterReport } = await admin.from("skin_assessments").select("report_number, assessed_at").eq("id", afterId).single();
+  await sp.goto(`${BASE}/clinic?q=${encodeURIComponent(afterReport.report_number)}`);
+  ok("Clinic search by report number finds the report", await seen(sp, `Reports matching “${afterReport.report_number}”`) && (await sp.locator(`a[href="/clinic/assessments/${afterId}"]`).count()) === 1);
+  await sp.screenshot({ path: `${SHARE}/clinic-search-desktop.png`, fullPage: true });
+  const scanDay = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(afterReport.assessed_at));
+  await sp.goto(`${BASE}/clinic?q=${encodeURIComponent("treatment client " + scanDay)}`);
+  await seen(sp, "Reports matching");
+  ok("Clinic search by name and date finds the client's reports", (await sp.locator('a[href^="/clinic/assessments/"]').count()) >= 2);
+  await sp.goto(`${BASE}/clinic?q=${encodeURIComponent("nobody 01/01/2020")}`);
+  ok("Clinic search with no match says so", await seen(sp, "No client matches that search."));
+  await sp.goto(`${BASE}/clinic/assessments/${afterId}`);
+  ok("Staff report page offers sending to the client", await seen(sp, "Send to the client"));
+  const wa = await sp.getByRole("link", { name: "WhatsApp" }).getAttribute("href");
+  const waText = decodeURIComponent(wa.split("?text=")[1] || "");
+  ok("WhatsApp opens the client's number with a ready message and secure link", wa.startsWith("https://wa.me/60123456789?text=") && waText.startsWith("Hi Test, your AEVORA skin analysis report") && waText.includes(afterReport.report_number) && waText.includes(`/portal/assessments/${afterId}`), waText);
+  const mail = await sp.getByRole("link", { name: "Email" }).getAttribute("href");
+  ok("Email opens a message to the client's email", mail.startsWith(`mailto:${c.email}?subject=`), mail.slice(0, 90));
+  await sp.addStyleTag({ content: BLUR });
+  await sp.screenshot({ path: `${SHARE}/clinic-send-desktop.png`, fullPage: true });
+
   // 5. A second visit is numbered 2; a mistaken one is marked, not deleted.
   await sp.goto(`${BASE}/clinic/customers/${c.id}`);
-  await sp.getByLabel("Treatment").selectOption({ label: "Vyra" });
+  await sp.getByLabel("Treatment").selectOption({ label: "VYRA" });
   await sp.getByRole("button", { name: "Save visit" }).click();
   await sp.waitForURL(/\/clinic\/sessions\/[0-9a-f-]+$/, { timeout: 15000 });
-  ok("Second visit is Vyra, session 2", await seen(sp, "Vyra, session 2"));
+  ok("Second visit is VYRA, session 2", await seen(sp, "VYRA, session 2"));
   await sp.getByLabel("Why is this visit wrong?").fill("Recorded twice by mistake");
   await sp.getByRole("button", { name: "Mark as entered in error" }).click();
   ok("A wrong visit is marked as entered in error", await seen(sp, "marked as entered in error"));
@@ -192,28 +213,29 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   // 6. The customer sees the visit, its photos and the comparison.
   global.__page = cp;
   await cp.goto(BASE + "/portal/treatments");
-  ok("Customer sees Vyra, session 1", await seen(cp, "Vyra, session 1"));
-  ok("Customer sees the clinic's notes", await seen(cp, "First Vyra session. Client comfortable throughout."));
+  ok("Customer sees VYRA, session 1", await seen(cp, "VYRA, session 1"));
+  ok("Customer sees the clinic's notes", await seen(cp, "First VYRA session. Client comfortable throughout."));
   ok("Customer sees the visit marked in error", await seen(cp, "marked this visit as entered in error"));
   await cp.getByRole("link", { name: "Compare before and after" }).click();
   await cp.waitForURL(/\/portal\/compare\?a=/);
   ok("Customer comparison opens with both photos", await seen(cp, "Comparable photos."));
-  ok("Comparison labels the photos with the visit", await seen(cp, "Vyra, session 1 · after treatment"));
+  ok("Comparison labels the photos with the visit", await seen(cp, "VYRA, session 1 · after treatment"));
 
   // 7. The PDF of the after photo names the visit on its cover.
   await cp.goto(`${BASE}/portal/assessments/${afterId}`);
-  ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORO Demo Clinic"));
+  ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORA Demo Clinic"));
   const [download] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download PDF" }).click()]);
   fs.copyFileSync(await download.path(), `${OUT}/clinic-report.pdf`);
+  ok("PDF file is named with the client's name, date and report number", /^AEVORA report - Test Treatment Client - \d{4}-\d{2}-\d{2} - AEVORA-R-\d{4}-\d{6}\.pdf$/.test(download.suggestedFilename()), download.suggestedFilename());
   const pdfText = execFileSync("pdftotext", ["-layout", `${OUT}/clinic-report.pdf`, "-"]).toString();
-  ok("PDF cover names the clinic visit", /Clinic visit\s+Vyra, session 1, after treatment/.test(pdfText) && pdfText.includes("AEVORO Demo Clinic"));
+  ok("PDF cover names the clinic visit", /Clinic visit\s+VYRA, session 1, after treatment/.test(pdfText) && pdfText.includes("AEVORA Demo Clinic"));
 
   // Phone sizes, faces blurred.
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await cctx.storageState() });
   const mp = await m.newPage();
   watch(mp, "phone");
   await mp.goto(BASE + "/portal/treatments");
-  await seen(mp, "Vyra, session 1");
+  await seen(mp, "VYRA, session 1");
   ok("Treatments fit a phone screen", await mp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await mp.screenshot({ path: `${SHARE}/treatments-phone.png`, fullPage: true });
   await mp.getByRole("link", { name: "Compare before and after" }).click();

@@ -1,13 +1,13 @@
-# AEVORO AI Skin Intelligence
+# AEVORA AI Skin Intelligence
 
-Customer portal and skin record system for AEVORO. The public website (`public/index.html`, `stage.js`, `lib/`) is served unchanged at `/`. The portal lives under `/signup`, `/login`, `/register` and `/portal`.
+Customer portal and skin record system for AEVORA. The public website (`public/index.html`, `stage.js`, `lib/`) is served unchanged at `/`. The portal lives under `/signup`, `/login`, `/register` and `/portal`.
 
-Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in the project.
+Plan and decisions: see the AEVORA AI Skin Intelligence plan document shared in the project.
 
 ## Phase 1
 
 - Sign-up with email confirmation, then registration with required age (18+) and separate consents.
-- Automatic, never-reused Customer ID (`AEVORO-000001`).
+- Automatic, never-reused Customer ID (`AEVORA-000001`).
 - Login with optional two-step sign-in (authenticator app).
 - Profile editing saved as new versions; older reports keep the details from the day they were made.
 - Consent changes and account deletion requests.
@@ -26,10 +26,10 @@ Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in 
 
 ## Phase 3
 
-- Every completed assessment gets exactly one PDF report (`src/lib/report`), made right after the scan from stored data only: cover, A overall, B facial map, C individual concerns, D recommendations, E Meet Vyra, F summary.
+- Every completed assessment gets exactly one PDF report (`src/lib/report`), made right after the scan from stored data only: cover, A overall, B facial map, C individual concerns, D recommendations, E Meet VYRA, F summary.
 - The report keeps the name, age and concerns from the day of the scan. Later profile edits never change it, and the stored PDF is never regenerated or replaced.
 - Every page carries the engine name and version, the photo check result and "not a medical diagnosis". DEMO DATA reports are watermarked on every page.
-- An engine score is shown only if the engine gives one. Recommendations and care priorities stay empty until a qualified professional approves the rules. Section E only suggests talking to a clinic professional about Vyra; it never recommends a treatment or setting.
+- An engine score is shown only if the engine gives one. Recommendations and care priorities stay empty until a qualified professional approves the rules. Section E only suggests talking to a clinic professional about VYRA; it never recommends a treatment or setting.
 - PDFs are stored privately with a SHA-256 fingerprint. Downloads go through the app, which checks the customer's access and the fingerprint first.
 - Report history page (`/portal/reports`) and a Download PDF button on each result.
 - Fonts (Space Grotesk, Inter, IBM Plex Mono) are embedded from `assets/fonts` under the SIL Open Font Licence.
@@ -38,11 +38,11 @@ Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in 
 
 - A customer links their clinic by entering the clinic's code in their profile, which turns on clinic sharing. They can stop sharing at any time.
 - Clinic professionals have their own area at `/clinic`. Two-step sign-in is required for every staff account, and the database itself refuses staff access to customer data without it. Every time a professional opens a client's record, an analysis or a PDF, the audit log records it.
-- A professional records each treatment visit: the treatment (Vyra or another treatment), date, areas and notes. The database numbers the visits of each treatment (session 1, 2, ...). Visits are never edited or deleted; a mistake is marked "entered in error" with a reason and stays in the history.
+- A professional records each treatment visit: the treatment (VYRA or another treatment), date, areas and notes. The database numbers the visits of each treatment (session 1, 2, ...). Visits are never edited or deleted; a mistake is marked "entered in error" with a reason and stays in the history.
 - At a visit the professional takes a photo before and after the treatment. Each photo is a normal skin analysis with its own PDF, which names the visit on its cover. The client confirms their age at every photo.
 - Any two analyses can be compared side by side (`/portal/compare`, and from each visit). A change in score is shown only when both photos were read by the same engine version and taken in similar light and head position; otherwise the pair is marked not comparable. Photos chosen from a device or taken straight after a treatment carry a caution. Nothing calls a change an improvement.
 - Customers see every visit, its photos and its comparison under Treatments.
-- Staff accounts are created by AEVORO for now (an admin screen comes with the professional dashboard).
+- Staff accounts are created by AEVORA for now (an admin screen comes with the professional dashboard).
 
 ## Customer record rules enforced by the database
 
@@ -82,7 +82,7 @@ node tests/e2e/scan-flow.cjs  # guided capture, refused photos, DEMO DATA result
 node tests/e2e/treatment-flow.cjs  # clinic link, staff two-step sign-in, visits, before/after photos, comparisons
 ```
 
-`scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, hands.jpg, and camera.y4m and hands.y4m videos). hands.jpg is MediaPipe's public hand sample photo (`woman_hands.jpg`), and hands.y4m is a camera video made from it. `website-scan.cjs` tests the marketing website's simple scan at `/` and also needs far.y4m (the face small in the picture) and side.y4m (the face off to one side). They are not committed. To rehearse an engine outage, start the app with `AEVORO_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
+`scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, hands.jpg, and camera.y4m and hands.y4m videos). hands.jpg is MediaPipe's public hand sample photo (`woman_hands.jpg`), and hands.y4m is a camera video made from it. `website-scan.cjs` tests the marketing website's simple scan at `/` and also needs far.y4m (the face small in the picture) and side.y4m (the face off to one side). They are not committed. To rehearse an engine outage, start the app with `AEVORA_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
 
 ## Third-party components
 

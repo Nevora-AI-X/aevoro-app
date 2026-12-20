@@ -109,7 +109,7 @@ async function ProfileContent() {
       <Card className="space-y-4 border-error/30">
         <h2 className="font-display text-2xl font-light">Delete your account</h2>
         <p className="max-w-2xl text-muted">
-          You can ask us to delete your AEVORO account and everything in it. We confirm the request is yours, then delete
+          You can ask us to delete your AEVORA account and everything in it. We confirm the request is yours, then delete
           your profile, photos and reports. A record that a deletion took place, without your personal details, is kept
           for our legal duties.
         </p>

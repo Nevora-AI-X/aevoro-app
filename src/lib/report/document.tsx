@@ -2,13 +2,13 @@
 import "server-only";
 import path from "node:path";
 import {
-  Circle,
   Document,
   Font,
   Image,
   Page,
   Path,
   Polygon,
+  Rect,
   StyleSheet,
   Svg,
   Text,
@@ -22,7 +22,8 @@ import { sessionLabel, TIMING_LABEL } from "@/lib/treatments";
 import type { ReportData } from "./data";
 
 // Version 2 adds the clinic visit to the cover of photos taken at a treatment.
-export const TEMPLATE_VERSION = "aevoro-report-2";
+// Version 3 uses the official AEVORA wordmark and name.
+export const TEMPLATE_VERSION = "aevora-report-3";
 
 // Brand fonts, embedded in every PDF (SIL Open Font Licence; licences in assets/fonts).
 const fontDir = path.join(process.cwd(), "assets/fonts");
@@ -78,6 +79,7 @@ function registerFonts() {
 }
 
 const C = {
+  logo: "#0A0A0A",
   ink: "#101C2C",
   muted: "#56657A",
   action: "#0B66D0",
@@ -178,25 +180,29 @@ const s = StyleSheet.create({
   },
 });
 
-function Mark({ size = 26 }: { size?: number }) {
+/** The official AEVORA wordmark, from the company's logo files (letters span 1130 x 100). */
+function Wordmark({ height = 12 }: { height?: number }) {
+  const ink = C.logo;
   return (
-    <Svg width={size} height={size} viewBox="0 0 30 30">
-      <Circle
-        cx="15"
-        cy="15"
-        r="13"
-        fill="none"
-        stroke={C.ink}
-        strokeWidth={1.6}
-      />
+    <Svg width={(height * 1130) / 100} height={height} viewBox="0 0 1130 100">
+      <Polygon points="0,100 70,0 90,0 160,100 141,100 80,12.9 19,100" fill={ink} />
+      <Rect x="200" y="0" width="130" height="16" fill={ink} />
+      <Rect x="200" y="42" width="112" height="16" fill={ink} />
+      <Rect x="200" y="84" width="130" height="16" fill={ink} />
+      <Polygon points="370,0 389,0 450,87.1 511,0 530,0 460,100 440,100" fill={ink} />
       <Path
-        d="M8 21L15 7l7 14M11 16h8"
-        fill="none"
-        stroke={C.electric}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        fillRule="evenodd"
+        fill={ink}
+        d="M620,0 H690 A50,50 0 0 1 690,100 H620 A50,50 0 0 1 620,0 Z M620,16 A34,34 0 0 0 620,84 H690 A34,34 0 0 0 690,16 Z"
       />
+      <Rect x="780" y="0" width="16" height="100" fill={ink} />
+      <Path
+        fillRule="evenodd"
+        fill={ink}
+        d="M780,0 H891 A29,29 0 0 1 891,58 H780 Z M796,16 H891 A13,13 0 0 1 891,42 H796 Z"
+      />
+      <Polygon points="878,58 900,58 932,100 910,100" fill={ink} />
+      <Polygon points="970,100 1040,0 1060,0 1130,100 1111,100 1050,12.9 989,100" fill={ink} />
     </Svg>
   );
 }
@@ -400,10 +406,10 @@ export function ReportDocument({ data }: { data: ReportData }) {
 
   return (
     <Document
-      title={`AEVORO skin analysis report ${data.reportNumber}`}
-      author="AEVORO"
-      creator="AEVORO AI Skin Intelligence"
-      producer="AEVORO"
+      title={`AEVORA skin analysis report ${data.reportNumber}`}
+      author="AEVORA"
+      creator="AEVORA AI Skin Intelligence"
+      producer="AEVORA"
       subject="Personalised skin analysis report"
       language="en-MY"
       creationDate={date}
@@ -413,18 +419,8 @@ export function ReportDocument({ data }: { data: ReportData }) {
       <Page size="A4" style={s.page}>
         {chrome}
         <View style={s.body}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Mark />
-            <Text
-              style={{
-                fontFamily: "Space Grotesk",
-                fontWeight: 400,
-                fontSize: 15,
-                letterSpacing: 5,
-              }}
-            >
-              AEVORO
-            </Text>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Wordmark height={13} />
           </View>
           <View style={{ marginTop: 56 }}>
             <Text style={s.eyebrow}>AI Skin Intelligence</Text>
@@ -442,7 +438,7 @@ export function ReportDocument({ data }: { data: ReportData }) {
               }}
             >
               <Text style={{ color: C.demo }}>
-                DEMO DATA. The numbers in this report come from AEVORO&apos;s
+                DEMO DATA. The numbers in this report come from AEVORA&apos;s
                 test engine. They are not an analysis of this person&apos;s skin
                 and must not be used for any decision.
               </Text>
@@ -512,14 +508,14 @@ export function ReportDocument({ data }: { data: ReportData }) {
             ) : (
               <Text>
                 {data.engine.name} does not give an overall score, so this
-                report does not show one. AEVORO never makes up a score an
+                report does not show one. AEVORA never makes up a score an
                 engine does not provide.
               </Text>
             )}
             <Text style={[s.muted, { marginTop: 6 }]}>
               {data.metrics.length} visible features were measured. A summary
               sentence will appear here once a qualified professional has
-              approved AEVORO&apos;s report rules.
+              approved AEVORA&apos;s report rules.
             </Text>
           </Section>
 
@@ -613,7 +609,7 @@ export function ReportDocument({ data }: { data: ReportData }) {
 
           <Section letter="D" title="Personalised recommendations">
             <Text>
-              AEVORO only gives recommendations from rules approved by a named,
+              AEVORA only gives recommendations from rules approved by a named,
               qualified professional. None are approved yet, so this report has
               no personal recommendations.
             </Text>
@@ -627,11 +623,11 @@ export function ReportDocument({ data }: { data: ReportData }) {
             </Text>
           </Section>
 
-          <Section letter="E" title="Meet Vyra">
+          <Section letter="E" title="Meet VYRA">
             <Text>
-              Vyra is AEVORO&apos;s device. Whether Vyra suits you can only be
+              VYRA is AEVORA&apos;s device. Whether VYRA suits you can only be
               decided by a clinic professional after an in-person assessment.
-              This report does not recommend Vyra, any treatment or any device
+              This report does not recommend VYRA, any treatment or any device
               setting.
             </Text>
           </Section>

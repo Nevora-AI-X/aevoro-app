@@ -18,7 +18,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           Privacy notice
         </Link>
         <span className="mx-2" aria-hidden="true">·</span>
-        AEVORO AI Skin Intelligence estimates visible skin appearance from photos. It is not a medical diagnosis.
+        AEVORA AI Skin Intelligence estimates visible skin appearance from photos. It is not a medical diagnosis.
       </footer>
     </div>
   );

@@ -1,27 +1,62 @@
 import Link from "next/link";
 
-/** The AEVORO mark (ring with an open A) and the typeset wordmark. */
-export function Logo({ href = "/", tone = "ink" }: { href?: string; tone?: "ink" | "white" }) {
-  const stroke = tone === "white" ? "#FFFFFF" : "#101C2C";
+/**
+ * The official AEVORA wordmark, from the company's logo files. The letters span
+ * 1130 x 100 units. Black (#0A0A0A) on light backgrounds, white on dark ones.
+ */
+export function Wordmark({
+  height = 15,
+  className,
+}: {
+  height?: number;
+  className?: string;
+}) {
   return (
-    <Link href={href} className="inline-flex items-center gap-3" aria-label="AEVORO home">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-        <circle cx="15" cy="15" r="13" fill="none" stroke={stroke} strokeWidth="1.6" />
-        <path
-          d="M8 21L15 7l7 14M11 16h8"
-          fill="none"
-          stroke="#168BFF"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span
-        className="font-display text-[18px] leading-none tracking-[0.32em] uppercase"
-        style={{ color: stroke }}
-      >
-        Aevoro
-      </span>
+    <svg
+      viewBox="0 0 1130 100"
+      width={Math.round((height * 1130) / 100)}
+      height={height}
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+      fill="currentColor"
+    >
+      <polygon points="0,100 70,0 90,0 160,100 141,100 80,12.9 19,100" />
+      <rect x="200" y="0" width="130" height="16" />
+      <rect x="200" y="42" width="112" height="16" />
+      <rect x="200" y="84" width="130" height="16" />
+      <polygon points="370,0 389,0 450,87.1 511,0 530,0 460,100 440,100" />
+      <path
+        fillRule="evenodd"
+        d="M620,0 H690 A50,50 0 0 1 690,100 H620 A50,50 0 0 1 620,0 Z M620,16 A34,34 0 0 0 620,84 H690 A34,34 0 0 0 690,16 Z"
+      />
+      <rect x="780" y="0" width="16" height="100" />
+      <path
+        fillRule="evenodd"
+        d="M780,0 H891 A29,29 0 0 1 891,58 H780 Z M796,16 H891 A13,13 0 0 1 891,42 H796 Z"
+      />
+      <polygon points="878,58 900,58 932,100 910,100" />
+      <polygon points="970,100 1040,0 1060,0 1130,100 1111,100 1050,12.9 989,100" />
+    </svg>
+  );
+}
+
+/** The wordmark as a home link, as on the AEVORA website. */
+export function Logo({
+  href = "/",
+  tone = "ink",
+}: {
+  href?: string;
+  tone?: "ink" | "white";
+}) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center py-1"
+      aria-label="AEVORA home"
+      style={{ color: tone === "white" ? "#FFFFFF" : "#0A0A0A" }}
+    >
+      <Wordmark height={15} />
     </Link>
   );
 }

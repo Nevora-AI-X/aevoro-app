@@ -54,24 +54,24 @@ export function RegistrationConsents({ errors = {}, values = {} }: { errors?: Fi
       <ConsentBox name="consentPrivacy" required defaultChecked={on("consentPrivacy")} errors={errors.consentPrivacy}>
         I have read the{" "}
         <Link href="/privacy" target="_blank" className="text-action underline underline-offset-4">
-          AEVORO privacy notice
+          AEVORA privacy notice
         </Link>
         .
       </ConsentBox>
       <ConsentBox name="consentImages" required defaultChecked={on("consentImages")} errors={errors.consentImages}>
-        AEVORO may take and process photos of my face to estimate the visible appearance of my skin. I can withdraw
+        AEVORA may take and process photos of my face to estimate the visible appearance of my skin. I can withdraw
         this at any time.
       </ConsentBox>
       <ConsentBox name="consentReports" required defaultChecked={on("consentReports")} errors={errors.consentReports}>
-        AEVORO may store my skin reports and photos so I can see my history and compare reports over time.
+        AEVORA may store my skin reports and photos so I can see my history and compare reports over time.
       </ConsentBox>
       <ConsentBox name="consentClinic" defaultChecked={on("consentClinic")}>
-        Share my skin record with the AEVORO clinic professional I visit, so they can discuss it with me.
+        Share my skin record with the AEVORA clinic professional I visit, so they can discuss it with me.
       </ConsentBox>
       <ConsentBox name="consentMarketing" defaultChecked={on("consentMarketing")}>
-        Send me news and offers from AEVORO by email.
+        Send me news and offers from AEVORA by email.
       </ConsentBox>
-      <p className="pt-2 text-sm text-muted">AEVORO does not use your photos to train AI models.</p>
+      <p className="pt-2 text-sm text-muted">AEVORA does not use your photos to train AI models.</p>
     </fieldset>
   );
 }
