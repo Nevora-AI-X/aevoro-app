@@ -15,6 +15,10 @@ const MESSAGES: Record<ScanFailure | "age" | "capture", string> = {
   too_dark: "That photo is too dark. Face a window or a soft light and try again.",
   too_bright: "That photo has too much light. Move away from direct sun or strong lamps.",
   engine_unavailable: "The skin analysis isn't responding right now. Nothing was saved. Please try again in a few minutes.",
+  photo_unsuitable:
+    "The analysis couldn't see one clear, real face in this photo. Nothing was saved. Please take a new photo of your face only, facing the camera in even light.",
+  monthly_limit: "You've used all your skin analyses for this month. You can run a new one from the 1st of next month.",
+  ai_paused: "New skin analyses are paused for the moment. Nothing was saved. Please try again later.",
   save_failed: "We couldn't save your analysis. Nothing was saved. Please try again.",
   visit_closed: "This treatment record is closed, so no photo can be added to it.",
   not_shared: "This account doesn't share its record with a clinic.",

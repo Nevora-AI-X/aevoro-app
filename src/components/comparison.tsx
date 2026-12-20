@@ -1,7 +1,7 @@
 import { FacePhoto } from "@/components/face-photo";
 import { Alert } from "@/components/ui";
 import type { PhotoSummary } from "@/lib/assessments/summary";
-import { changeText, compareAssessments } from "@/lib/compare";
+import { compareAssessments } from "@/lib/compare";
 import { formatDateTime } from "@/lib/format";
 import { sessionLabel, TIMING_LABEL } from "@/lib/treatments";
 
@@ -54,6 +54,7 @@ export function ComparisonView({
   const [first, second] = Date.parse(a.assessedAt) <= Date.parse(b.assessedAt) ? [a, b] : [b, a];
   const c = compareAssessments(first, second);
   const demo = first.isDemo || second.isDemo;
+  const levels = [first, second].some((p) => p.metrics.some((m) => m.reading.level));
   const apart = c.daysApart === 0 ? "the same day" : c.daysApart === 1 ? "1 day apart" : `${c.daysApart} days apart`;
 
   return (
@@ -71,7 +72,7 @@ export function ComparisonView({
         </Alert>
       ) : (
         <Alert tone="error">
-          <strong className="font-semibold">Not comparable.</strong> {c.reasons.join(" ")} The scores are shown side by side,
+          <strong className="font-semibold">Not comparable.</strong> {c.reasons.join(" ")} The results are shown side by side,
           but no change is worked out.
         </Alert>
       )}
@@ -83,11 +84,11 @@ export function ComparisonView({
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <caption className="sr-only">Scores in the earlier and later photo</caption>
+          <caption className="sr-only">Results in the earlier and later photo</caption>
           <thead>
             <tr className="border-b border-line text-muted">
               <th scope="col" className="py-2 pr-2 font-normal">
-                Measurement
+                {levels ? "Sign" : "Measurement"}
               </th>
               <th scope="col" className="px-2 py-2 text-right font-normal sm:px-3">
                 Earlier
@@ -108,7 +109,7 @@ export function ComparisonView({
                 </th>
                 <td className="data px-2 py-2.5 text-right sm:px-3">{r.a ?? "—"}</td>
                 <td className="data px-2 py-2.5 text-right sm:px-3">{r.b ?? "—"}</td>
-                <td className="data py-2.5 pl-2 text-right sm:pl-3">{changeText(r.change)}</td>
+                <td className="data py-2.5 pl-2 text-right sm:pl-3">{r.change ?? "—"}</td>
               </tr>
             ))}
           </tbody>
@@ -126,7 +127,9 @@ export function ComparisonView({
         </ul>
       )}
       <p className="text-sm text-muted">
-        Scores run from 0 to 100. A higher score means fewer visible signs in that photo. A change in score is not proof
+        {levels
+          ? "Levels are an AI model's observations of how visible each sign is in each photo: few, some or more visible signs. A different level is not proof"
+          : "Scores run from 0 to 100. A higher score means fewer visible signs in that photo. A change in score is not proof"}{" "}
         that the skin itself changed: light, camera, angle and make-up all affect photos. This is not a medical assessment.
       </p>
     </div>

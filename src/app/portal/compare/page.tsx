@@ -29,7 +29,7 @@ export default function ComparePage(props: PageProps<"/portal/compare">) {
         <Eyebrow>Progress</Eyebrow>
         <PageTitle>Compare two analyses</PageTitle>
         <p className="max-w-2xl text-muted">
-          See two of your skin analyses side by side, for example before and after a treatment. A change in score is shown
+          See two of your skin analyses side by side, for example before and after a treatment. A change is shown
           only when both photos were taken in similar conditions.
         </p>
       </div>

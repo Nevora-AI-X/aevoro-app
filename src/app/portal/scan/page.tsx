@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Alert, Card, Eyebrow, PageTitle } from "@/components/ui";
+import { aiAllowance } from "@/lib/assessments/allowance";
 import { requireCustomer } from "@/lib/auth";
 import { getEngine } from "@/lib/engines";
 import { createClient } from "@/lib/supabase/server";
@@ -33,8 +34,30 @@ async function ScanContent() {
       </Card>
     );
   }
+  // AI analyses are free for clients, within a monthly limit each.
+  let left: { left: number; limit: number } | null = null;
+  if (getEngine().metered) {
+    const allowance = await aiAllowance(customer.id);
+    if (allowance.paused) {
+      return <Alert tone="info">New skin analyses are paused for the moment. Please try again later.</Alert>;
+    }
+    if (allowance.left === 0) {
+      return (
+        <Card className="space-y-2">
+          <p>You&apos;ve used all {allowance.limit} skin analyses for this month.</p>
+          <p className="text-muted">You can run a new one from the 1st of next month. Your saved reports are always here.</p>
+        </Card>
+      );
+    }
+    left = allowance;
+  }
   return (
-    <Card>
+    <Card className="space-y-4">
+      {left && (
+        <p className="text-sm text-muted">
+          You have {left.left} of {left.limit} skin analyses left this month.
+        </p>
+      )}
       <ScanFlow age={profile.age_years} submit={submitScan} />
     </Card>
   );
@@ -49,6 +72,7 @@ export default function ScanPage() {
         <p className="max-w-2xl text-muted">
           Each analysis is saved as a new report and never replaces an older one. Your photo is stored privately and is
           never used to train AI.
+          {getEngine().id === "claude" ? " An AI model run for AEVORA by Anthropic describes what it shows." : ""}
         </p>
       </div>
       {getEngine().isDemo && (

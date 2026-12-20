@@ -1,11 +1,12 @@
 // Comparing two skin analyses of the same person.
 //
-// Scores from two photos are only set side by side as a change when the photos
+// Results from two photos are only set side by side as a change when the photos
 // were taken in similar conditions and read by the same engine version. Otherwise
 // the pair is marked "not comparable" and no change is shown, because a
 // difference could come from the photo rather than the skin.
 
-import { METRIC_INFO, type MetricKey } from "./metrics";
+import { LEVELS, METRIC_INFO, readingValue, type MetricKey, type Reading } from "./metrics";
+import { notesBlockComparison, type PhotoNotes } from "./photo-notes";
 import type { Timing } from "./treatments";
 
 export type CaptureInfo = {
@@ -21,14 +22,17 @@ export type ComparePhoto = {
   assessedAt: string;
   capture: CaptureInfo;
   timing: Timing | null;
-  metrics: { key: MetricKey; score: number }[];
+  metrics: { key: MetricKey; reading: Reading }[];
+  /** What the AI noticed about the photo itself, when the engine reports it. */
+  notes?: PhotoNotes | null;
 };
 
-export type CompareRow = { key: MetricKey; label: string; a: number | null; b: number | null; change: number | null };
+/** Values as shown: a rounded score or a level word. The change is written without judging it. */
+export type CompareRow = { key: MetricKey; label: string; a: string | null; b: string | null; change: string | null };
 
 export type Comparison = {
   comparable: boolean;
-  /** Why the scores can't be compared. Empty when they can. */
+  /** Why the results can't be compared. Empty when they can. */
   reasons: string[];
   /** Things to keep in mind even when they can. */
   cautions: string[];
@@ -58,7 +62,10 @@ export function compareAssessments(a: ComparePhoto, b: ComparePhoto): Comparison
 
   if (a.id === b.id) reasons.push("These are the same analysis. Choose two different ones.");
   if (a.provider !== b.provider || a.modelVersion !== b.modelVersion) {
-    reasons.push("The photos were read by different versions of the skin analysis engine, so their scores can't be compared.");
+    reasons.push("The photos were read by different versions of the skin analysis engine, so their results can't be compared.");
+  }
+  if (notesBlockComparison(a.notes ?? null) || notesBlockComparison(b.notes ?? null)) {
+    reasons.push("The AI noted heavy make-up or a filter in one of the photos, which hides skin detail.");
   }
 
   const [ba, bb] = [brightness(a.capture), brightness(b.capture)];
@@ -90,18 +97,15 @@ export function compareAssessments(a: ComparePhoto, b: ComparePhoto): Comparison
   const keys = [...new Set([...a.metrics, ...b.metrics].map((m) => m.key))].sort(
     (x, y) => Object.keys(METRIC_INFO).indexOf(x) - Object.keys(METRIC_INFO).indexOf(y),
   );
-  const score = (p: ComparePhoto, key: MetricKey) => {
-    const m = p.metrics.find((x) => x.key === key);
-    return m ? Math.round(m.score) : null;
-  };
+  const reading = (p: ComparePhoto, key: MetricKey) => p.metrics.find((x) => x.key === key)?.reading ?? null;
   const rows = keys.map((key) => {
-    const [sa, sb] = [score(a, key), score(b, key)];
+    const [ra, rb] = [reading(a, key), reading(b, key)];
     return {
       key,
       label: METRIC_INFO[key].label,
-      a: sa,
-      b: sb,
-      change: comparable && sa !== null && sb !== null ? sb - sa : null,
+      a: ra ? readingValue(ra) : null,
+      b: rb ? readingValue(rb) : null,
+      change: comparable && ra && rb ? changeBetween(ra, rb) : null,
     };
   });
 
@@ -114,4 +118,14 @@ export function changeText(change: number | null) {
   if (change === null) return "—";
   if (change === 0) return "0";
   return change > 0 ? `+${change}` : `−${Math.abs(change)}`;
+}
+
+/** The change from an earlier reading to a later one: score points, or a move between levels. */
+export function changeBetween(a: Reading, b: Reading): string | null {
+  if (a.level && b.level) {
+    const step = LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level);
+    return step === 0 ? "Same" : step < 0 ? "Fewer signs" : "More signs";
+  }
+  if (a.level === undefined && b.level === undefined) return changeText(Math.round(b.score) - Math.round(a.score));
+  return null;
 }

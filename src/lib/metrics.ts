@@ -64,3 +64,33 @@ export function scoreBand(score: number) {
   if (score >= 55) return "Some visible signs";
   return "More visible signs";
 }
+
+/** AI observations give a level, not a score: how visible a sign is in the photo. */
+export const LEVELS = ["few", "some", "more"] as const;
+export type Level = (typeof LEVELS)[number];
+export const LEVEL_LABEL: Record<Level, string> = {
+  few: "Few visible signs",
+  some: "Some visible signs",
+  more: "More visible signs",
+};
+export const LEVEL_SHORT: Record<Level, string> = { few: "Few", some: "Some", more: "More" };
+export const isLevel = (v: unknown): v is Level => (LEVELS as readonly unknown[]).includes(v);
+
+/** What one stored measurement says: a 0-100 score from a measuring engine, or an AI observation level. */
+export type Reading = { score: number; level?: undefined } | { level: Level; score?: undefined };
+
+export function readingOf(row: { score?: unknown; category?: unknown }): Reading | null {
+  if (row.score !== null && row.score !== undefined && Number.isFinite(Number(row.score))) return { score: Number(row.score) };
+  if (isLevel(row.category)) return { level: row.category };
+  return null;
+}
+
+/** Plain words for any reading. */
+export function readingBand(r: Reading) {
+  return r.level ? LEVEL_LABEL[r.level] : scoreBand(r.score);
+}
+
+/** Short value for tables and lists: the rounded score, or the level word. */
+export function readingValue(r: Reading) {
+  return r.level ? LEVEL_SHORT[r.level] : String(Math.round(r.score));
+}

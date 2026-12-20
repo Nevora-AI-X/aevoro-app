@@ -11,7 +11,7 @@ const CHOICES = [
   {
     key: "image_processing",
     title: "Photo processing",
-    body: "Lets AEVORA analyse the face photos you take for each skin analysis. If you turn this off, you can't start a new analysis. Your saved reports stay.",
+    body: "Lets AEVORA analyse the face photos you take for each skin analysis, with an AI model run for AEVORA by Anthropic. If you turn this off, you can't start a new analysis. Your saved reports stay.",
   },
   {
     key: "clinic_sharing",

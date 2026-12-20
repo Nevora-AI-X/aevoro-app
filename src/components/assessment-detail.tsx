@@ -5,7 +5,8 @@ import { ShareReport } from "@/components/share-report";
 import { Alert, ButtonLink, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines";
 import { firstName, formatDate, formatDateTime } from "@/lib/format";
-import { isShowable, METRIC_INFO, scoreBand, type MetricKey, type Zone } from "@/lib/metrics";
+import { isShowable, LEVELS, METRIC_INFO, readingBand, readingOf, type Level, type MetricKey, type Reading, type Zone } from "@/lib/metrics";
+import { photoCautions, photoNotesFrom } from "@/lib/photo-notes";
 import { whatsappNumber } from "@/lib/phone";
 import { reportFileName } from "@/lib/report/file-name";
 import { siteOrigin } from "@/lib/site-url";
@@ -17,6 +18,18 @@ function ScoreBar({ score }: { score: number }) {
   return (
     <div className="h-2 overflow-hidden rounded-full bg-titanium/50" aria-hidden="true">
       <div className="h-full rounded-full bg-action" style={{ width: `${Math.max(2, Math.min(100, score))}%` }} />
+    </div>
+  );
+}
+
+/** Three steps: few, some, more visible signs. */
+function LevelMeter({ level }: { level: Level }) {
+  const filled = LEVELS.indexOf(level) + 1;
+  return (
+    <div className="flex gap-1" aria-hidden="true">
+      {LEVELS.map((l, i) => (
+        <span key={l} className={`h-2 flex-1 rounded-full ${i < filled ? "bg-action" : "bg-titanium/50"}`} />
+      ))}
     </div>
   );
 }
@@ -69,13 +82,17 @@ export async function AssessmentDetail({
 
   const supported = ENGINE_SUPPORTED[a.provider] ?? [];
   // Only measurements this engine really produces, and never hidden ones such as skin age when it is off.
-  const shown = (metrics ?? [])
-    .filter((m) => isShowable(m.metric_key, supported) && m.score !== null)
-    .map((m) => ({ key: m.metric_key as MetricKey, zone: m.zone as Zone | "whole", score: Number(m.score) }));
+  const shown = (metrics ?? []).flatMap((m) => {
+    const reading = isShowable(m.metric_key, supported) ? readingOf(m) : null;
+    return reading ? [{ key: m.metric_key as MetricKey, zone: m.zone as Zone | "whole", reading }] : [];
+  });
   const whole = shown.filter((m) => m.zone === "whole");
   const zoneMetrics: ZoneMetric[] = shown
-    .filter((m): m is { key: MetricKey; zone: Zone; score: number } => m.zone !== "whole")
-    .map((m) => ({ zone: m.zone, key: m.key, score: m.score }));
+    .filter((m): m is { key: MetricKey; zone: Zone; reading: Reading } => m.zone !== "whole")
+    .map((m) => ({ zone: m.zone, key: m.key, reading: m.reading }));
+  // AI observations come as levels; measuring engines give scores.
+  const levels = whole.some((m) => m.reading.level);
+  const cautions = photoCautions(photoNotesFrom(a.provider_result));
   const quality = a.capture_quality as { source?: string; measures?: { brightness?: number } };
 
   // Sending the report: a ready message with a secure link (the client signs in), or the PDF itself.
@@ -143,23 +160,41 @@ export async function AssessmentDetail({
 
       <Card className="space-y-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-2xl font-light">What the photo shows</h2>
-          <p className="text-sm text-muted">Scores run from 0 to 100. Higher means fewer visible signs in this photo.</p>
+          <h2 className="font-display text-2xl font-light">{levels ? "AI observations" : "What the photo shows"}</h2>
+          <p className="text-sm text-muted">
+            {levels
+              ? "How visible each sign is in this photo: few, some or more visible signs. An AI model's observations, not measurements."
+              : "Scores run from 0 to 100. Higher means fewer visible signs in this photo."}
+          </p>
         </div>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {whole.map((m) => (
             <li key={m.key} className="space-y-2 rounded-[var(--radius-md)] border border-line bg-white p-5">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="font-medium">{METRIC_INFO[m.key].label}</p>
-                <p className="data text-lg">{Math.round(m.score)}</p>
+                {m.reading.level ? null : <p className="data text-lg">{Math.round(m.reading.score)}</p>}
               </div>
-              <ScoreBar score={m.score} />
+              {m.reading.level ? <LevelMeter level={m.reading.level} /> : <ScoreBar score={m.reading.score} />}
               <p className="text-sm text-muted">
-                {scoreBand(m.score)}. {METRIC_INFO[m.key].about}
+                <span className={m.reading.level ? "font-medium text-ink" : undefined}>{readingBand(m.reading)}.</span>{" "}
+                {METRIC_INFO[m.key].about}
               </p>
             </li>
           ))}
         </ul>
+        {cautions.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="font-medium">About this photo</h3>
+            <ul className="space-y-1.5 text-sm text-muted">
+              {cautions.map((x) => (
+                <li key={x} className="flex gap-3">
+                  <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-muted" />
+                  <span>{x}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </Card>
 
       {regions && regions.length > 0 && image && (
@@ -215,8 +250,8 @@ export async function AssessmentDetail({
       <p className="text-sm text-muted">
         {ENGINE_NAMES[a.provider] ?? a.provider}, version {a.provider_model_version}. Photo{" "}
         {quality.source === "upload" ? "chosen from the device" : "taken with the camera"}, checked for one face, position,
-        angle, sharpness and light, with location data removed. This is an estimate of visible appearance from a photo
-        taken on {formatDate(a.assessed_at)}. It is not a medical diagnosis.
+        angle, sharpness and light, with location data removed. This {levels ? "describes" : "is an estimate of"} visible
+        appearance in a photo taken on {formatDate(a.assessed_at)}. It is not a medical diagnosis.
       </p>
       {staff ? (
         <Link href={`/clinic/customers/${a.customer_id}`} className="inline-block text-action underline-offset-4 hover:underline">

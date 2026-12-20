@@ -2,7 +2,8 @@ import "server-only";
 import sharp from "sharp";
 import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines";
 import { faceCrop, type Pt } from "@/lib/face-crop";
-import { isShowable, type MetricKey, type Zone } from "@/lib/metrics";
+import { isShowable, readingOf, type MetricKey, type Reading, type Zone } from "@/lib/metrics";
+import { photoCautions, photoNotesFrom } from "@/lib/photo-notes";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Timing } from "@/lib/treatments";
 
@@ -22,8 +23,12 @@ export type ReportData = {
   engine: { id: string; name: string; version: string; isDemo: boolean };
   captureSource: "camera" | "upload";
   overall: number | null;
-  metrics: { key: MetricKey; score: number }[];
-  zoneMetrics: { zone: Zone; key: MetricKey; score: number }[];
+  /** "levels" for AI observations (few, some or more visible signs), "scores" for measuring engines. */
+  readings: "scores" | "levels";
+  metrics: { key: MetricKey; reading: Reading }[];
+  zoneMetrics: { zone: Zone; key: MetricKey; reading: Reading }[];
+  /** What the AI noticed about the photo itself that limits what it shows. */
+  photoNotes: string[];
   /** The face part of the photo, with zone outlines moved into its own coordinates (0 to 1). */
   face: { jpeg: Buffer; width: number; height: number; regions: { zone: Zone; outline: Pt[][] }[] } | null;
   notes: { note: string; createdAt: string }[];
@@ -42,7 +47,7 @@ export async function loadReportData(admin: Admin, assessmentId: string): Promis
       admin.from("customers").select("customer_code").eq("id", a.customer_id).single(),
       // The profile version that was in force at the scan, not today's.
       admin.from("customer_profiles").select("main_concerns").eq("id", a.profile_id).single(),
-      admin.from("skin_metrics").select("metric_key, zone, score").eq("assessment_id", assessmentId),
+      admin.from("skin_metrics").select("metric_key, zone, score, category").eq("assessment_id", assessmentId),
       admin.from("facial_analysis_regions").select("zone, outline").eq("assessment_id", assessmentId),
       admin.from("assessment_images").select("storage_path").eq("assessment_id", assessmentId).eq("kind", "capture").maybeSingle(),
       admin.from("consultation_notes").select("note, created_at").eq("assessment_id", assessmentId).order("created_at"),
@@ -58,9 +63,10 @@ export async function loadReportData(admin: Admin, assessmentId: string): Promis
   } | null;
 
   const supported = ENGINE_SUPPORTED[a.provider] ?? [];
-  const shown = (metrics ?? [])
-    .filter((m) => isShowable(m.metric_key, supported) && m.score !== null)
-    .map((m) => ({ key: m.metric_key as MetricKey, zone: m.zone as Zone | "whole", score: Number(m.score) }));
+  const shown = (metrics ?? []).flatMap((m) => {
+    const reading = isShowable(m.metric_key, supported) ? readingOf(m) : null;
+    return reading ? [{ key: m.metric_key as MetricKey, zone: m.zone as Zone | "whole", reading }] : [];
+  });
 
   let face: ReportData["face"] = null;
   if (image) {
@@ -105,8 +111,10 @@ export async function loadReportData(admin: Admin, assessmentId: string): Promis
     engine: { id: a.provider, name: ENGINE_NAMES[a.provider] ?? a.provider, version: a.provider_model_version, isDemo: a.is_demo },
     captureSource: capture.source === "upload" ? "upload" : "camera",
     overall: a.overall_score === null ? null : Number(a.overall_score),
-    metrics: shown.filter((m) => m.zone === "whole").map((m) => ({ key: m.key, score: m.score })),
-    zoneMetrics: shown.filter((m) => m.zone !== "whole").map((m) => ({ zone: m.zone as Zone, key: m.key, score: m.score })),
+    readings: shown.some((m) => m.reading.level) ? "levels" : "scores",
+    metrics: shown.filter((m) => m.zone === "whole").map((m) => ({ key: m.key, reading: m.reading })),
+    zoneMetrics: shown.filter((m) => m.zone !== "whole").map((m) => ({ zone: m.zone as Zone, key: m.key, reading: m.reading })),
+    photoNotes: photoCautions(photoNotesFrom(a.provider_result)),
     face,
     notes: (notes ?? []).map((n) => ({ note: n.note, createdAt: n.created_at })),
     treatment: link?.treatment_sessions

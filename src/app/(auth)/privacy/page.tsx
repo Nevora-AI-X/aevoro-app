@@ -50,8 +50,8 @@ export default function PrivacyPage() {
 
       <Section title="Why we use it">
         <p>
-          To estimate the visible appearance of your skin, show you your reports and how they change over time, and keep
-          your account secure. AEVORA describes appearance for cosmetic purposes. It does not diagnose or treat any medical
+          To describe the visible appearance of your skin with an AI model (shown to you as AI observations), show you
+          your reports and how they change over time, and keep your account secure. AEVORA describes appearance for cosmetic purposes. It does not diagnose or treat any medical
           condition.
         </p>
       </Section>
@@ -75,8 +75,14 @@ export default function PrivacyPage() {
           </li>
           <li>A small number of AEVORA administrators, for support and security. Their access is logged.</li>
           <li>
-            Service providers who host the platform and run the skin analysis for us, under contracts that stop them using
-            your data for anything else. Your data is stored in Singapore.
+            Service providers who host the platform for us, under contracts that stop them using your data for anything
+            else. Your data is stored in Singapore.
+          </li>
+          <li>
+            Anthropic, which runs the AI skin analysis for us in the United States. For each analysis it receives only the
+            face part of the photo, never your name, age or contact details. Under its commercial terms it does not use the
+            photos to train its AI models, and it deletes them within 30 days unless it must keep them longer to enforce its
+            usage policy or by law.
           </li>
         </ul>
       </Section>

@@ -19,7 +19,10 @@ Plan and decisions: see the AEVORA AI Skin Intelligence plan document shared in 
 - Photo checks in the browser with MediaPipe Face Landmarker: exactly one face, centred, straight, eyes open, sharp, and well lit. A poor photo is refused with a plain reason. These checks judge the photo only; they do not analyse skin.
 - Age confirmed at every scan; a changed age is saved as a new profile version first.
 - The photo is re-encoded on the server with all metadata (EXIF, GPS) removed and stored privately. Customers see it only through short-lived signed links.
-- Skin engines sit behind one adapter (`src/lib/engines`). Only the DEMO DATA engine is connected; it makes test numbers, and every screen and record marks them DEMO DATA. Real engines are added once their accounts and contracts exist.
+- Skin engines sit behind one adapter (`src/lib/engines`). Two are connected:
+  - **Claude Haiku 5.5 (Anthropic)** runs once `ANTHROPIC_API_KEY` is set (`SKIN_ENGINE=demo` or `claude` overrides the choice). It receives a smaller crop of the face only, never the name, age or contact details, and answers in a fixed format: for each sign, few, some or more visible signs, or "unclear". There is no free text, so it can't name conditions, diagnose or suggest treatments. Results are shown as "AI observations", as levels, never as scores, with notes on the light, make-up, filters and focus the model saw.
+  - The **DEMO DATA** engine makes test numbers when no key is set, and every screen and record marks them DEMO DATA.
+- AI analyses are free for clients within a monthly limit each (`monthly_ai_scan_limit` in `retention_settings`, 5 by default), and all AI analysis stops for the month once the app's spending cap is reached (`monthly_ai_budget_cents`, US$5 by default). Both are checked in the database before any paid call (`ai_allowance`), and every paid call's tokens and cost are recorded in `ai_usage`, which only the server can read. Clinic photos count towards the cap only.
 - One scan becomes one complete assessment in a single database transaction (`record_assessment`), or nothing is saved. If the engine is down, the customer sees a calm retry and no record exists.
 - Only measurements the engine really supports are stored or shown. Skin age stays off unless `NEXT_PUBLIC_SHOW_SKIN_AGE=true`. No overall score is shown unless the engine provides one.
 - Results page with the facial map.
@@ -40,7 +43,7 @@ Plan and decisions: see the AEVORA AI Skin Intelligence plan document shared in 
 - Clinic professionals have their own area at `/clinic`. Two-step sign-in is required for every staff account, and the database itself refuses staff access to customer data without it. Every time a professional opens a client's record, an analysis or a PDF, the audit log records it.
 - A professional records each treatment visit: the treatment (VYRA or another treatment), date, areas and notes. The database numbers the visits of each treatment (session 1, 2, ...). Visits are never edited or deleted; a mistake is marked "entered in error" with a reason and stays in the history.
 - At a visit the professional takes a photo before and after the treatment. Each photo is a normal skin analysis with its own PDF, which names the visit on its cover. The client confirms their age at every photo.
-- Any two analyses can be compared side by side (`/portal/compare`, and from each visit). A change in score is shown only when both photos were read by the same engine version and taken in similar light and head position; otherwise the pair is marked not comparable. Photos chosen from a device or taken straight after a treatment carry a caution. Nothing calls a change an improvement.
+- Any two analyses can be compared side by side (`/portal/compare`, and from each visit). A change (in score, or between levels) is shown only when both photos were read by the same engine version and taken in similar light and head position, and the AI saw no heavy make-up or filter; otherwise the pair is marked not comparable. Photos chosen from a device or taken straight after a treatment carry a caution. Nothing calls a change an improvement.
 - Customers see every visit, its photos and its comparison under Treatments.
 - Staff accounts are created by AEVORA for now (an admin screen comes with the professional dashboard).
 
@@ -80,6 +83,10 @@ npm run build && npm start &
 npm run test:e2e          # sign-up to deletion request in a real browser, phone and desktop sizes
 node tests/e2e/scan-flow.cjs  # guided capture, refused photos, DEMO DATA results, PDF reports
 node tests/e2e/treatment-flow.cjs  # clinic link, staff two-step sign-in, visits, before/after photos, comparisons
+# The Claude engine against a local stand-in for the Anthropic API (no network, key or cost):
+PORT=8799 node tests/e2e/mock-anthropic.cjs &
+SKIN_ENGINE=claude ANTHROPIC_API_KEY=test-key-not-real ANTHROPIC_BASE_URL=http://127.0.0.1:8799 npm run build  # then npm start with the same three
+node tests/e2e/ai-scan.cjs    # AI observations as levels, photo notes, PDF, comparison, monthly limit
 ```
 
 `scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, hands.jpg, and camera.y4m and hands.y4m videos). hands.jpg is MediaPipe's public hand sample photo (`woman_hands.jpg`), and hands.y4m is a camera video made from it. `website-scan.cjs` tests the marketing website's simple scan at `/` and also needs far.y4m (the face small in the picture) and side.y4m (the face off to one side). They are not committed. To rehearse an engine outage, start the app with `AEVORA_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
@@ -87,6 +94,7 @@ node tests/e2e/treatment-flow.cjs  # clinic link, staff two-step sign-in, visits
 ## Third-party components
 
 - MediaPipe Tasks Vision and the Face Landmarker model (Apache-2.0), served from this site, used only for photo checks in the browser.
+- The Anthropic TypeScript SDK (MIT) for the Claude engine.
 - React-pdf (MIT) for the PDF reports; Space Grotesk, Inter and IBM Plex Mono (SIL Open Font Licence, licences in `assets/fonts`).
 
 The database tests refuse to run against anything but the local stack.

@@ -59,8 +59,8 @@ export function RegistrationConsents({ errors = {}, values = {} }: { errors?: Fi
         .
       </ConsentBox>
       <ConsentBox name="consentImages" required defaultChecked={on("consentImages")} errors={errors.consentImages}>
-        AEVORA may take and process photos of my face to estimate the visible appearance of my skin. I can withdraw
-        this at any time.
+        AEVORA may take and process photos of my face to describe the visible appearance of my skin, using an AI model
+        run for AEVORA by Anthropic in the United States. I can withdraw this at any time.
       </ConsentBox>
       <ConsentBox name="consentReports" required defaultChecked={on("consentReports")} errors={errors.consentReports}>
         AEVORA may store my skin reports and photos so I can see my history and compare reports over time.
@@ -71,7 +71,9 @@ export function RegistrationConsents({ errors = {}, values = {} }: { errors?: Fi
       <ConsentBox name="consentMarketing" defaultChecked={on("consentMarketing")}>
         Send me news and offers from AEVORA by email.
       </ConsentBox>
-      <p className="pt-2 text-sm text-muted">AEVORA does not use your photos to train AI models.</p>
+      <p className="pt-2 text-sm text-muted">
+        AEVORA does not use your photos to train AI models, and Anthropic does not either under its terms.
+      </p>
     </fieldset>
   );
 }

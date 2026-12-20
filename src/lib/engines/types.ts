@@ -26,19 +26,28 @@ export type EngineMetric = {
   providerLabel: string;
 };
 
+/** What one paid AI call used, for the monthly limits and the spending cap. */
+export type EngineUsage = { model: string; inputTokens: number; outputTokens: number; costUsd: number };
+
 export type EngineResult = {
   /** Only when the engine itself provides one. AEVORA never makes up an overall score. */
   overall: number | null;
   metrics: EngineMetric[];
   regions: { zone: Zone; outline: ZoneOutline }[];
   raw: Record<string, unknown>;
+  /** Set by engines that charge per call. */
+  usage?: EngineUsage;
 };
 
 export interface SkinEngine {
-  id: "demo" | "perfect_corp" | "haut_ai";
+  id: "demo" | "perfect_corp" | "haut_ai" | "claude";
   name: string;
   modelVersion: string;
   isDemo: boolean;
+  /** Each call costs money: the monthly limits and the spending cap apply before it runs. */
+  metered: boolean;
+  /** "scores" (0 to 100, measured) or "levels" (AI observations: few, some or more visible signs). */
+  readings: "scores" | "levels";
   /** The only measurements this engine really produces. Nothing else is ever shown. */
   supportedMetrics: readonly MetricKey[];
   analyze(input: EngineInput, signal: AbortSignal): Promise<EngineResult>;
@@ -49,5 +58,26 @@ export class EngineUnavailableError extends Error {
   constructor(message = "The skin analysis engine is not responding") {
     super(message);
     this.name = "EngineUnavailableError";
+  }
+}
+
+/**
+ * The engine answered but gave no observations: the photo doesn't show one real face, the model
+ * declined, or its answer couldn't be read. Nothing is saved, but the call was paid for, so its
+ * usage is recorded.
+ */
+export class EngineNoResultError extends Error {
+  constructor(
+    readonly outcome: "unusable" | "refused" | "failed",
+    readonly usage: EngineUsage,
+  ) {
+    super(
+      outcome === "unusable"
+        ? "The photo doesn't show one real face"
+        : outcome === "refused"
+          ? "The model declined the photo"
+          : "The answer couldn't be read",
+    );
+    this.name = "EngineNoResultError";
   }
 }

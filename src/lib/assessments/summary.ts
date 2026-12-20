@@ -3,7 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CaptureInfo, ComparePhoto } from "@/lib/compare";
 import { ENGINE_SUPPORTED } from "@/lib/engines";
 import { faceCrop, type Crop, type Pt } from "@/lib/face-crop";
-import { isShowable, type MetricKey } from "@/lib/metrics";
+import { isShowable, readingOf, type MetricKey } from "@/lib/metrics";
+import { photoNotesFrom } from "@/lib/photo-notes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Timing } from "@/lib/treatments";
 
@@ -30,13 +31,15 @@ type Treatment = {
 export async function loadPhotoSummary(supabase: SupabaseClient, id: string): Promise<PhotoSummary | null> {
   const { data: a } = await supabase
     .from("skin_assessments")
-    .select("id, customer_id, assessment_number, report_number, assessed_at, age_at_assessment, provider, provider_model_version, is_demo, capture_quality, status")
+    .select(
+      "id, customer_id, assessment_number, report_number, assessed_at, age_at_assessment, provider, provider_model_version, is_demo, capture_quality, provider_result, status",
+    )
     .eq("id", id)
     .maybeSingle();
   if (!a || a.status !== "completed") return null;
 
   const [{ data: metrics }, { data: regions }, { data: image }, { data: link }] = await Promise.all([
-    supabase.from("skin_metrics").select("metric_key, zone, score").eq("assessment_id", id).eq("zone", "whole"),
+    supabase.from("skin_metrics").select("metric_key, zone, score, category").eq("assessment_id", id).eq("zone", "whole"),
     supabase.from("facial_analysis_regions").select("outline").eq("assessment_id", id),
     supabase.from("assessment_images").select("storage_path, width, height").eq("assessment_id", id).eq("kind", "capture").maybeSingle(),
     supabase
@@ -71,9 +74,11 @@ export async function loadPhotoSummary(supabase: SupabaseClient, id: string): Pr
     isDemo: a.is_demo,
     capture: (a.capture_quality ?? {}) as CaptureInfo,
     timing: t?.timing ?? null,
-    metrics: (metrics ?? [])
-      .filter((m) => m.score !== null && isShowable(m.metric_key, supported))
-      .map((m) => ({ key: m.metric_key as MetricKey, score: Number(m.score) })),
+    metrics: (metrics ?? []).flatMap((m) => {
+      const reading = isShowable(m.metric_key, supported) ? readingOf(m) : null;
+      return reading ? [{ key: m.metric_key as MetricKey, reading }] : [];
+    }),
+    notes: photoNotesFrom(a.provider_result),
     photo,
     treatment: t?.treatment_sessions
       ? {

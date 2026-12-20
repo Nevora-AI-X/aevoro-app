@@ -46,6 +46,8 @@ export const demoEngine: SkinEngine = {
   name: "AEVORA demo engine (DEMO DATA)",
   modelVersion: "demo-1",
   isDemo: true,
+  metered: false,
+  readings: "scores",
   supportedMetrics: SUPPORTED,
   async analyze(input: EngineInput, signal: AbortSignal): Promise<EngineResult> {
     // Lets tests and staff rehearse an outage: nothing must be saved when this happens.

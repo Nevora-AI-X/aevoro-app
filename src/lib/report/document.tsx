@@ -16,14 +16,15 @@ import {
 } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { METRIC_INFO, scoreBand, ZONE_LABEL, type Zone } from "@/lib/metrics";
+import { LEVEL_LABEL, LEVELS, METRIC_INFO, readingBand, ZONE_LABEL, type Level, type Zone } from "@/lib/metrics";
 import { CONCERNS, labelFor } from "@/lib/options";
 import { sessionLabel, TIMING_LABEL } from "@/lib/treatments";
 import type { ReportData } from "./data";
 
 // Version 2 adds the clinic visit to the cover of photos taken at a treatment.
 // Version 3 uses the official AEVORA wordmark and name.
-export const TEMPLATE_VERSION = "aevora-report-3";
+// Version 4 shows AI observations as levels (few, some or more visible signs), with notes on the photo.
+export const TEMPLATE_VERSION = "aevora-report-4";
 
 // Brand fonts, embedded in every PDF (SIL Open Font Licence; licences in assets/fonts).
 const fontDir = path.join(process.cwd(), "assets/fonts");
@@ -249,6 +250,26 @@ function Bar({ score }: { score: number }) {
   );
 }
 
+/** Three steps: few, some, more visible signs. */
+function Steps({ level }: { level: Level }) {
+  const filled = LEVELS.indexOf(level) + 1;
+  return (
+    <View style={{ flexDirection: "row", gap: 3, marginTop: 4 }}>
+      {LEVELS.map((l, i) => (
+        <View
+          key={l}
+          style={{
+            flex: 1,
+            height: 5,
+            borderRadius: 3,
+            backgroundColor: i < filled ? C.action : C.track,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
 const ORDER: Zone[] = [
   "forehead",
   "under_eyes",
@@ -392,7 +413,9 @@ export function ReportDocument({ data }: { data: ReportData }) {
       <Text style={s.footerText} fixed>
         {`${data.engine.name}, version ${data.engine.version}. Photo quality checks passed (${
           data.captureSource === "upload" ? "uploaded photo" : "camera photo"
-        }). Visible-appearance estimate from a photo, not a medical diagnosis.`}
+        }). ${
+          data.readings === "levels" ? "AI observations of visible appearance" : "Visible-appearance estimate"
+        } from a photo, not a medical diagnosis.`}
       </Text>
       <Text
         style={s.pageNumber}
@@ -507,15 +530,13 @@ export function ReportDocument({ data }: { data: ReportData }) {
               </View>
             ) : (
               <Text>
-                {data.engine.name} does not give an overall score, so this
-                report does not show one. AEVORA never makes up a score an
-                engine does not provide.
+                {data.readings === "levels"
+                  ? "These are AI observations: how visible each sign is in this photo. There is no overall score, and AEVORA never makes one up."
+                  : `${data.engine.name} does not give an overall score, so this report does not show one. AEVORA never makes up a score an engine does not provide.`}
               </Text>
             )}
             <Text style={[s.muted, { marginTop: 6 }]}>
-              {data.metrics.length} visible features were measured. A summary
-              sentence will appear here once a qualified professional has
-              approved AEVORA&apos;s report rules.
+              {`${data.metrics.length} visible ${data.readings === "levels" ? "signs were observed" : "features were measured"}. A summary sentence will appear here once a qualified professional has approved AEVORA's report rules.`}
             </Text>
           </Section>
 
@@ -539,9 +560,15 @@ export function ReportDocument({ data }: { data: ReportData }) {
                           items.map((m) => (
                             <Text key={m.key} style={s.muted}>
                               {METRIC_INFO[m.key].label}:{" "}
-                              <Text style={[s.mono, { color: C.ink }]}>
-                                {Math.round(m.score)}
-                              </Text>
+                              {m.reading.level ? (
+                                <Text style={{ color: C.ink }}>
+                                  {LEVEL_LABEL[m.reading.level].toLowerCase()}
+                                </Text>
+                              ) : (
+                                <Text style={[s.mono, { color: C.ink }]}>
+                                  {Math.round(m.reading.score)}
+                                </Text>
+                              )}
                             </Text>
                           ))
                         ) : (
@@ -559,14 +586,18 @@ export function ReportDocument({ data }: { data: ReportData }) {
 
           <Section letter="C" title="Individual concerns" breakBefore>
             <Text style={s.muted}>
-              Scores run from 0 to 100. Higher means fewer visible signs in this
-              photo.
+              {data.readings === "levels"
+                ? "AI observations: how visible each sign is in this photo, as few, some or more visible signs. They are observations, not measurements."
+                : "Scores run from 0 to 100. Higher means fewer visible signs in this photo."}
             </Text>
-            <Text style={[s.muted, { marginBottom: 10 }]}>
-              Limits for every score: it is estimated from one photo, so light,
-              camera, angle and make-up can change it. Care priorities come only
-              from approved rules, and none are approved yet.
+            <Text style={[s.muted, { marginBottom: data.photoNotes.length ? 6 : 10 }]}>
+              {`Limits for every ${data.readings === "levels" ? "observation" : "score"}: it comes from one photo, so light, camera, angle and make-up can change it. Care priorities come only from approved rules, and none are approved yet.`}
             </Text>
+            {data.photoNotes.length > 0 && (
+              <Text style={[s.muted, { marginBottom: 10 }]}>
+                {`About this photo: ${data.photoNotes.join(" ")}`}
+              </Text>
+            )}
             <View style={{ borderTopWidth: 1, borderTopColor: C.line }}>
               {data.metrics.map((m) => (
                 <View
@@ -590,16 +621,22 @@ export function ReportDocument({ data }: { data: ReportData }) {
                       <Text style={{ fontWeight: 600 }}>
                         {METRIC_INFO[m.key].label}
                       </Text>
-                      <Text style={s.mono}>{String(Math.round(m.score))}</Text>
+                      {m.reading.level ? null : (
+                        <Text style={s.mono}>{String(Math.round(m.reading.score))}</Text>
+                      )}
                     </View>
-                    <Bar score={m.score} />
+                    {m.reading.level ? (
+                      <Steps level={m.reading.level} />
+                    ) : (
+                      <Bar score={m.reading.score} />
+                    )}
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text>
-                      {`${scoreBand(m.score)}. ${METRIC_INFO[m.key].about}`}
+                      {`${readingBand(m.reading)}. ${METRIC_INFO[m.key].about}`}
                     </Text>
                     <Text style={s.muted}>
-                      {`Measured on: ${where(m.key)}.`}
+                      {`${m.reading.level ? "Observed on" : "Measured on"}: ${where(m.key)}.`}
                     </Text>
                   </View>
                 </View>

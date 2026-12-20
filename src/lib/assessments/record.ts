@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { getEngine } from "@/lib/engines";
-import { EngineUnavailableError, type EngineResult, type SkinEngine } from "@/lib/engines/types";
+import { EngineNoResultError, EngineUnavailableError, type EngineResult, type EngineUsage, type SkinEngine } from "@/lib/engines/types";
 import { METRIC_KEYS } from "@/lib/metrics";
 import { issueReport } from "@/lib/report/issue";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -18,6 +18,9 @@ export type ScanFailure =
   | "too_dark"
   | "too_bright"
   | "engine_unavailable"
+  | "photo_unsuitable"
+  | "monthly_limit"
+  | "ai_paused"
   | "save_failed"
   | "visit_closed"
   | "not_shared";
@@ -68,6 +71,28 @@ function cleanResult(engine: SkinEngine, result: EngineResult) {
     .filter((m) => [m.score, m.estimate, m.category].filter((v) => v !== null).length === 1);
   const overall = result.overall !== null && result.overall >= 0 && result.overall <= 100 ? result.overall : null;
   return { metrics, overall, regions: result.regions.map((r) => ({ zone: r.zone, outline: r.outline })) };
+}
+
+/** Records what a paid call used, whatever its outcome, so the monthly cap counts real spending. */
+async function logUsage(
+  admin: ReturnType<typeof createAdminClient>,
+  u: { customerId: string; source: "self" | "clinic"; outcome: "ok" | "unusable" | "refused" | "failed"; usage: EngineUsage },
+) {
+  const { data, error } = await admin
+    .from("ai_usage")
+    .insert({
+      customer_id: u.customerId,
+      source: u.source,
+      model: u.usage.model,
+      outcome: u.outcome,
+      input_tokens: u.usage.inputTokens,
+      output_tokens: u.usage.outputTokens,
+      cost_usd: u.usage.costUsd,
+    })
+    .select("id")
+    .single();
+  if (error) console.error("AI usage could not be recorded", error.message);
+  return data?.id ?? null;
 }
 
 function failureFrom(message: string): ScanFailure {
@@ -122,6 +147,15 @@ export async function recordScan(
   if (prepared.brightness < 40) return { ok: false, reason: "too_dark" };
   if (prepared.brightness > 230) return { ok: false, reason: "too_bright" };
 
+  // A paid engine runs only within the client's monthly limit and the app's monthly spending cap.
+  const source = clinic ? "clinic" : "self";
+  if (engine.metered) {
+    const { data: refusal, error } = await admin.rpc("ai_allowance", { p_customer: customerId, p_self: source === "self" });
+    if (error) return { ok: false, reason: "engine_unavailable" };
+    if (refusal === "monthly_limit") return { ok: false, reason: "monthly_limit" };
+    if (refusal === "budget") return { ok: false, reason: "ai_paused" };
+  }
+
   let result: EngineResult;
   try {
     result = await engine.analyze(
@@ -129,9 +163,14 @@ export async function recordScan(
       AbortSignal.timeout(ENGINE_TIMEOUT_MS),
     );
   } catch (error) {
+    if (error instanceof EngineNoResultError) {
+      await logUsage(admin, { customerId, source, outcome: error.outcome, usage: error.usage });
+      return { ok: false, reason: error.outcome === "failed" ? "engine_unavailable" : "photo_unsuitable" };
+    }
     if (!(error instanceof EngineUnavailableError)) console.error("Skin engine error", error);
     return { ok: false, reason: "engine_unavailable" };
   }
+  const usageId = result.usage ? await logUsage(admin, { customerId, source, outcome: "ok", usage: result.usage }) : null;
   const clean = cleanResult(engine, result);
   if (clean.metrics.length === 0) return { ok: false, reason: "engine_unavailable" };
 
@@ -167,6 +206,8 @@ export async function recordScan(
     await admin.storage.from("assessment-images").remove([path]);
     return { ok: false, reason: failureFrom(error?.message ?? "") };
   }
+
+  if (usageId) await admin.from("ai_usage").update({ assessment_id: id }).eq("id", usageId);
 
   // The PDF is issued as soon as the assessment is complete. If that fails, the
   // assessment still stands and the PDF is issued the first time it is opened.

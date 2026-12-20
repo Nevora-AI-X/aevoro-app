@@ -1,8 +1,8 @@
 import { faceCrop } from "@/lib/face-crop";
-import { METRIC_INFO, ZONE_LABEL, type MetricKey, type Zone } from "@/lib/metrics";
+import { LEVEL_LABEL, METRIC_INFO, ZONE_LABEL, type MetricKey, type Reading, type Zone } from "@/lib/metrics";
 
 export type MapRegion = { zone: Zone; outline: [number, number][][] };
-export type ZoneMetric = { zone: Zone; key: MetricKey; score: number };
+export type ZoneMetric = { zone: Zone; key: MetricKey; reading: Reading };
 
 const ORDER: Zone[] = ["forehead", "under_eyes", "nose", "right_cheek", "left_cheek", "chin"];
 /** The photo with the measured face zones drawn on it, plus the same information as a list. */
@@ -104,7 +104,12 @@ export function FacialMap({
                   <ul className="mt-1 space-y-0.5 text-sm text-muted">
                     {items.map((m) => (
                       <li key={m.key}>
-                        {METRIC_INFO[m.key].label}: <span className="data text-ink">{Math.round(m.score)}</span>
+                        {METRIC_INFO[m.key].label}:{" "}
+                        {m.reading.level ? (
+                          <span className="text-ink">{LEVEL_LABEL[m.reading.level].toLowerCase()}</span>
+                        ) : (
+                          <span className="data text-ink">{Math.round(m.reading.score)}</span>
+                        )}
                       </li>
                     ))}
                   </ul>
