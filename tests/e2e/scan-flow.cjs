@@ -1,0 +1,184 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- plain Node script; Playwright is the copy preinstalled on the test machine */
+// Phase 2 browser test: guided capture, photo checks, DEMO DATA results.
+// Needs the app running (npm run build && npm start), local Supabase, and test photos in
+// FACES_DIR: portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, camera.y4m (not committed).
+// Run with ENGINE_DOWN=1 against a server started with AEVORO_DEMO_ENGINE=down to test an outage.
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+const { createClient } = require("@supabase/supabase-js");
+const sharp = require("sharp");
+
+for (const line of fs.readFileSync(path.join(__dirname, "../../.env.local"), "utf8").split("\n")) {
+  const m = line.match(/^([A-Z_]+)=(.*)$/);
+  if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+}
+const BASE = "http://localhost:3000";
+const FACES = process.env.FACES_DIR || "/tmp/faces";
+const OUT = process.env.E2E_OUT || "test-results/e2e";
+const SHARE = process.env.E2E_SHARE || OUT;
+const ENGINE_DOWN = process.env.ENGINE_DOWN === "1";
+fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(SHARE, { recursive: true });
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) throw new Error("Local Supabase only");
+const admin = createClient(url, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+
+const results = [];
+const ok = (name, cond, extra = "") => results.push(`${cond ? "PASS" : "FAIL"} ${name}${extra ? " — " + extra : ""}`);
+const seen = (p, text, timeout = 8000) => p.getByText(text).first().waitFor({ timeout }).then(() => true).catch(() => false);
+
+async function customer() {
+  const email = `scan.${Date.now()}@example.com`;
+  const password = "Aevoro-Test-2026";
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error) throw error;
+  const client = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  await client.auth.signInWithPassword({ email, password });
+  const reg = await client.rpc("register_customer", {
+    p_full_name: "Test Scan Customer", p_age_years: 34, p_mobile: "+60 12-345 6789", p_country: "MY",
+    p_main_concerns: ["pores"], p_notice_version: "e2e", p_consent_privacy: true,
+    p_consent_image_processing: true, p_consent_report_storage: true,
+  });
+  if (reg.error) throw reg.error;
+  return { id: data.user.id, email, password };
+}
+
+const count = async (id) =>
+  (await admin.from("skin_assessments").select("id", { count: "exact", head: true }).eq("customer_id", id)).count;
+
+async function upload(page, file) {
+  await page.getByTestId("photo-input").setInputFiles(path.join(FACES, file));
+}
+
+(async () => {
+  const c = await customer();
+  const browser = await chromium.launch({
+    args: [
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+      `--use-file-for-fake-video-capture=${path.join(FACES, "camera.y4m")}`,
+    ],
+  });
+  const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ["camera"] });
+  const page = await ctx.newPage();
+  global.__page = page;
+  page.on("pageerror", (e) => errors.push(`${page.url()}: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && !/Failed to load resource|TensorFlow Lite XNNPACK/.test(m.text()) && errors.push(`${page.url()}: ${m.text()}`));
+
+  await page.goto(BASE + "/login");
+  await page.getByLabel("Email").fill(c.email);
+  await page.getByLabel("Password").fill(c.password);
+  await page.getByRole("button", { name: /sign in/i }).click();
+  await page.waitForURL(/\/portal$/);
+  await page.getByRole("link", { name: "Start a new skin analysis" }).click();
+  await page.waitForURL("**/portal/scan");
+  ok("Dashboard opens the scan", true);
+  ok("Scan page says DEMO DATA", await seen(page, "DEMO DATA."));
+  await page.getByRole("button", { name: "Choose a photo", exact: true }).and(page.locator(":enabled")).waitFor({ timeout: 30000 });
+  ok("Photo checks load", true);
+  await page.screenshot({ path: `${OUT}/scan-intro-desktop.png`, fullPage: true });
+
+  if (ENGINE_DOWN) {
+    await upload(page, "portrait.jpg");
+    await page.getByRole("button", { name: "Use this photo" }).click();
+    ok("Engine outage shows a calm retry", await seen(page, "isn't responding right now. Nothing was saved", 20000));
+    ok("Retry button offered", await page.getByRole("button", { name: "Try again" }).isVisible());
+    ok("Nothing saved during the outage", (await count(c.id)) === 0);
+  } else {
+    // Poor photos are refused with a clear reason, before anything is sent.
+    await upload(page, "noface.jpg");
+    const noFace = await seen(page, "We can't see a face", 30000);
+    if (!noFace) console.log("NOFACE TEXT:", await page.locator('[role=alert],[role=status]').allInnerTexts());
+    ok("No face refused", noFace);
+    await upload(page, "dark.jpg");
+    ok("Dark photo refused", await seen(page, "It's too dark"));
+    await upload(page, "blurry.jpg");
+    ok("Blurry photo refused", await seen(page, "The photo is blurry"));
+    ok("Refused photos saved nothing", (await count(c.id)) === 0);
+
+    // Good photo, with the age confirmed as 35 at this scan.
+    await page.getByLabel("Your age today").fill("17");
+    await upload(page, "portrait.jpg");
+    ok("Age under 18 refused", await seen(page, "18 or over"));
+    await page.getByLabel("Your age today").fill("35");
+    await upload(page, "portrait.jpg");
+    await page.getByRole("button", { name: "Use this photo" }).waitFor({ timeout: 15000 });
+    ok("Good photo passes the checks", await seen(page, "Photo checks passed"));
+    await page.getByRole("button", { name: "Use this photo" }).click();
+    await page.waitForURL(/\/portal\/assessments\/[0-9a-f-]+\?new=1/, { timeout: 30000 });
+    await seen(page, "What the photo shows");
+    ok("Results say DEMO DATA", await seen(page, "These numbers come from the test engine"));
+    ok("Saved as assessment 1", await seen(page, "Skin analysis 1"));
+    ok("Age at analysis is the confirmed 35", (await page.locator("dt:has-text('Age at analysis') + dd").innerText()) === "35");
+    const cards = await page.locator("ul.grid > li").count();
+    ok("Shows only the engine's 10 measurements", cards === 10, String(cards));
+    const body = await page.locator("main").innerText();
+    ok("No hidden measurements shown", !/hydration|moisture|collagen|elastin|firmness|skin age/i.test(body));
+    ok("No overall score invented", !/Overall/.test(body));
+    ok("Facial map lists 6 zones", (await page.locator("ol > li").count()) === 6);
+    const imgOk = await page.locator('img[alt="Your scan photo"]').evaluate((i) => i.complete && i.naturalWidth > 0).catch(() => false);
+    ok("Photo loads through a private link", imgOk);
+    await page.screenshot({ path: `${OUT}/results-desktop.png`, fullPage: true });
+
+    const { data: a } = await admin.from("skin_assessments").select("*").eq("customer_id", c.id).single();
+    const { data: profiles } = await admin.from("customer_profiles").select("version, age_years").eq("customer_id", c.id).order("version");
+    ok("Database stored age 35 with the assessment", a.age_at_assessment === 35 && a.status === "completed" && a.is_demo === true);
+    ok("Age change saved as a new profile version", profiles.length === 2 && profiles[1].age_years === 35);
+    const { data: img } = await admin.from("assessment_images").select("storage_path").eq("assessment_id", a.id).single();
+    const file = await admin.storage.from("assessment-images").download(img.storage_path);
+    const meta = await sharp(Buffer.from(await file.data.arrayBuffer())).metadata();
+    ok("Stored photo has no EXIF or location", !meta.exif);
+
+    // Camera capture.
+    await page.goto(BASE + "/portal/scan");
+    await page.getByRole("button", { name: "Open camera" }).and(page.locator(":enabled")).click({ timeout: 30000 });
+    ok("Camera opens with live guidance", await seen(page, "Looks good. Take the photo.", 30000));
+    await page.screenshot({ path: `${OUT}/camera-desktop.png` });
+    await page.getByRole("button", { name: "Take photo" }).click();
+    await page.getByRole("button", { name: "Use this photo" }).waitFor({ timeout: 10000 });
+    await page.getByRole("button", { name: "Use this photo" }).click();
+    await page.waitForURL(/\/portal\/assessments\//, { timeout: 30000 });
+    ok("Camera photo saved as assessment 2", await seen(page, "Skin analysis 2"));
+    ok("Two assessments, none replaced", (await count(c.id)) === 2);
+
+    await page.goto(BASE + "/portal");
+    ok("Dashboard counts 2 reports", await seen(page, "Report history") && (await page.locator("text=Skin reports").locator("..").innerText()).includes("2"));
+    ok("History links to both analyses", (await page.locator('a[href^="/portal/assessments/"]').count()) >= 2);
+
+    // Phone sizes, with the test photo blurred in shared screenshots.
+    const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ["camera"], storageState: await ctx.storageState() });
+    const p = await m.newPage();
+    p.on("pageerror", (e) => errors.push(`mobile ${p.url()}: ${e.message}`));
+    await p.goto(`${BASE}/portal/assessments/${a.id}`);
+    await seen(p, "What the photo shows");
+    ok("Results fit a phone screen", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await p.addStyleTag({ content: 'img[alt="Your scan photo"]{filter:blur(18px)}' });
+    await p.screenshot({ path: `${SHARE}/results-phone.png`, fullPage: true });
+    await p.goto(`${BASE}/portal/scan`);
+    await seen(p, "Before you start");
+    ok("Scan page fits a phone screen", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await p.screenshot({ path: `${SHARE}/scan-phone.png`, fullPage: true });
+    await p.getByRole("button", { name: "Open camera" }).and(p.locator(":enabled")).click({ timeout: 30000 });
+    await seen(p, "Looks good. Take the photo.", 30000);
+    await p.addStyleTag({ content: "video{filter:blur(14px)}" });
+    await p.screenshot({ path: `${SHARE}/camera-phone.png` });
+    await m.close();
+  }
+
+  ok("No browser errors", errors.length === 0, errors.slice(0, 4).join(" | "));
+  console.log(results.join("\n"));
+  await browser.close();
+  process.exit(results.some((r) => r.startsWith("FAIL")) ? 1 : 0);
+})().catch(async (e) => {
+  console.log(results.join("\n"));
+  console.error("CRASH", e.message.split("\n")[0]);
+  try {
+    const p = global.__page;
+    console.log("URL", p.url());
+    await p.screenshot({ path: `${OUT}/crash.png`, fullPage: true });
+    console.log("TEXT", (await p.locator("main").innerText()).slice(0, 600));
+  } catch {}
+  process.exit(2);
+});

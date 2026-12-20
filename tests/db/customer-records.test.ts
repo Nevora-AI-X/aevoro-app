@@ -316,8 +316,7 @@ describe('Rule 8: deletion runs only through a request', () => {
   it('deletes the whole account, keeps a tombstone, and never reuses the ID', async () => {
     const c = await registeredCustomer('delete-me')
     const started = await startAssessment(c.id)
-    await completeAssessment(started.id)
-    await admin.from('skin_metrics').insert({
+    const metric = await admin.from('skin_metrics').insert({
       assessment_id: started.id,
       customer_id: c.id,
       metric_key: 'texture',
@@ -325,6 +324,8 @@ describe('Rule 8: deletion runs only through a request', () => {
       provider_label: 'texture',
       engine_version: 'demo-1',
     })
+    expect(metric.error).toBeNull()
+    await completeAssessment(started.id)
 
     const { data: requestId, error } = await c.client.rpc('request_deletion', { p_scope: 'account' })
     expect(error).toBeNull()

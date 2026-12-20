@@ -11,6 +11,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  experimental: {
+    // Scan photos are resized in the browser first; this leaves room for a large phone photo.
+    serverActions: { bodySizeLimit: "8mb" },
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

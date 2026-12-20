@@ -1,0 +1,147 @@
+import "server-only";
+import { createHash, randomUUID } from "node:crypto";
+import sharp from "sharp";
+import { getEngine } from "@/lib/engines";
+import { EngineUnavailableError, type EngineResult, type SkinEngine } from "@/lib/engines/types";
+import { METRIC_KEYS } from "@/lib/metrics";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { CaptureReport } from "./capture";
+
+export type ScanFailure =
+  | "no_consent"
+  | "deleting"
+  | "limit"
+  | "bad_image"
+  | "too_small"
+  | "too_dark"
+  | "too_bright"
+  | "engine_unavailable"
+  | "save_failed";
+
+export type ScanOutcome = { ok: true; id: string } | { ok: false; reason: ScanFailure };
+
+const ENGINE_TIMEOUT_MS = 45_000;
+const MIN_SIDE = 480;
+const MAX_SIDE = 1600;
+
+/** Re-encodes the photo: upright, at most 1600px, JPEG, with EXIF, GPS and all other metadata removed. */
+export async function preparePhoto(input: Buffer) {
+  const { data, info } = await sharp(input, { failOn: "error", limitInputPixels: 50_000_000 })
+    .rotate()
+    .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
+    .jpeg({ quality: 90, mozjpeg: true })
+    .toBuffer({ resolveWithObject: true });
+  const meta = await sharp(data).metadata();
+  if (meta.exif || meta.icc || meta.iptc || meta.xmp) throw new Error("Metadata was not removed");
+  const stats = await sharp(data).stats();
+  const [r, g, b] = stats.channels;
+  const brightness = 0.299 * r.mean + 0.587 * g.mean + 0.114 * b.mean;
+  return {
+    data,
+    width: info.width,
+    height: info.height,
+    sha256: createHash("sha256").update(data).digest("hex"),
+    brightness: Math.round(brightness * 10) / 10,
+    sharpness: Math.round(stats.sharpness * 100) / 100,
+  };
+}
+
+/** Keeps only what the engine really supports and the database allows, with values in range. */
+function cleanResult(engine: SkinEngine, result: EngineResult) {
+  const allowed = new Set<string>(METRIC_KEYS);
+  const supported = new Set<string>(engine.supportedMetrics);
+  const inRange = (v: number | undefined, max: number) => (v === undefined || (Number.isFinite(v) && v >= 0 && v <= max) ? v : undefined);
+  const metrics = result.metrics
+    .filter((m) => allowed.has(m.key) && supported.has(m.key))
+    .map((m) => ({
+      metric_key: m.key,
+      zone: m.zone ?? "whole",
+      score: inRange(m.score, 100) ?? null,
+      estimate: inRange(m.estimate, 120) ?? null,
+      category: m.category?.slice(0, 40) ?? null,
+      provider_label: m.providerLabel.slice(0, 80),
+    }))
+    .filter((m) => [m.score, m.estimate, m.category].filter((v) => v !== null).length === 1);
+  const overall = result.overall !== null && result.overall >= 0 && result.overall <= 100 ? result.overall : null;
+  return { metrics, overall, regions: result.regions.map((r) => ({ zone: r.zone, outline: r.outline })) };
+}
+
+function failureFrom(message: string): ScanFailure {
+  if (/consent/i.test(message)) return "no_consent";
+  if (/being deleted/i.test(message)) return "deleting";
+  if (/limit/i.test(message)) return "limit";
+  return "save_failed";
+}
+
+/**
+ * One scan becomes one complete assessment, or nothing is saved.
+ * Order: check the account, clean the photo, run the engine, store the photo,
+ * then record everything in one database transaction. If any step fails, the
+ * stored photo is removed and no assessment exists.
+ */
+export async function recordScan(
+  { customerId, photo, capture }: { customerId: string; photo: Buffer; capture: CaptureReport },
+  deps: { engine?: SkinEngine; admin?: ReturnType<typeof createAdminClient> } = {},
+): Promise<ScanOutcome> {
+  const engine = deps.engine ?? getEngine();
+  const admin = deps.admin ?? createAdminClient();
+
+  // Cheap checks first, so the engine is never paid for a scan that can't be saved.
+  const [{ data: customer }, { data: consent }] = await Promise.all([
+    admin.from("customers").select("status").eq("id", customerId).maybeSingle(),
+    admin.rpc("has_consent", { target: customerId, kind: "image_processing" }),
+  ]);
+  if (!customer) return { ok: false, reason: "save_failed" };
+  if (customer.status !== "active") return { ok: false, reason: "deleting" };
+  if (consent !== true) return { ok: false, reason: "no_consent" };
+
+  let prepared: Awaited<ReturnType<typeof preparePhoto>>;
+  try {
+    prepared = await preparePhoto(photo);
+  } catch {
+    return { ok: false, reason: "bad_image" };
+  }
+  if (Math.min(prepared.width, prepared.height) < MIN_SIDE) return { ok: false, reason: "too_small" };
+  if (prepared.brightness < 40) return { ok: false, reason: "too_dark" };
+  if (prepared.brightness > 230) return { ok: false, reason: "too_bright" };
+
+  let result: EngineResult;
+  try {
+    result = await engine.analyze(
+      { image: prepared.data, width: prepared.width, height: prepared.height, sha256: prepared.sha256, zones: capture.zones },
+      AbortSignal.timeout(ENGINE_TIMEOUT_MS),
+    );
+  } catch (error) {
+    if (!(error instanceof EngineUnavailableError)) console.error("Skin engine error", error);
+    return { ok: false, reason: "engine_unavailable" };
+  }
+  const clean = cleanResult(engine, result);
+  if (clean.metrics.length === 0) return { ok: false, reason: "engine_unavailable" };
+
+  const path = `${customerId}/${randomUUID()}.jpg`;
+  const upload = await admin.storage
+    .from("assessment-images")
+    .upload(path, prepared.data, { contentType: "image/jpeg", upsert: false });
+  if (upload.error) return { ok: false, reason: "save_failed" };
+
+  const { data: id, error } = await admin.rpc("record_assessment", {
+    p_customer: customerId,
+    p_provider: engine.id,
+    p_model_version: engine.modelVersion,
+    p_capture_quality: {
+      ...capture,
+      server: { brightness: prepared.brightness, sharpness: prepared.sharpness, width: prepared.width, height: prepared.height },
+      location_data_removed: true,
+    },
+    p_image: { storage_path: path, width: prepared.width, height: prepared.height, sha256: prepared.sha256 },
+    p_provider_result: result.raw,
+    p_overall_score: clean.overall,
+    p_metrics: clean.metrics,
+    p_regions: clean.regions,
+  });
+  if (error || typeof id !== "string") {
+    await admin.storage.from("assessment-images").remove([path]);
+    return { ok: false, reason: failureFrom(error?.message ?? "") };
+  }
+  return { ok: true, id };
+}

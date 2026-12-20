@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Alert, Button, Card, Eyebrow, PageTitle } from "@/components/ui";
+import { Alert, Button, ButtonLink, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireCustomer } from "@/lib/auth";
 import { firstName, formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -80,6 +80,9 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
                 {latest.age_at_assessment}.
               </p>
               {latest.is_demo && <Alert tone="demo">DEMO DATA. This report was made by the test engine, not a real skin analysis.</Alert>}
+              <Link href={`/portal/assessments/${latest.id}`} className="inline-block text-action underline-offset-4 hover:underline">
+                View results
+              </Link>
             </div>
           ) : (
             <p className="text-muted">Your first skin analysis will appear here, with a summary of what it found.</p>
@@ -91,14 +94,20 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
             A guided photo with your phone or computer camera. Each analysis is saved as a new report and never
             replaces an older one.
           </p>
-          <Button type="button" disabled aria-describedby="scan-soon">
-            Start a new skin analysis
-          </Button>
-          <p id="scan-soon" className="text-sm text-muted">
-            {canScan
-              ? "Skin analysis is being connected and will open here soon."
-              : "Photo processing consent is switched off. Turn it on in your profile to analyse your skin."}
-          </p>
+          {canScan && customer.status === "active" ? (
+            <ButtonLink href="/portal/scan">Start a new skin analysis</ButtonLink>
+          ) : (
+            <>
+              <Button type="button" disabled aria-describedby="scan-off">
+                Start a new skin analysis
+              </Button>
+              <p id="scan-off" className="text-sm text-muted">
+                {customer.status !== "active"
+                  ? "Your account is being deleted, so new analyses can't be started."
+                  : "Photo processing consent is switched off. Turn it on in your profile to analyse your skin."}
+              </p>
+            </>
+          )}
         </Card>
       </div>
 
@@ -115,7 +124,15 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-4">
                 <div>
                   <p className="font-medium">
-                    Assessment {r.assessment_number} · {formatDate(r.assessed_at)}
+                    {r.status === "completed" ? (
+                      <Link href={`/portal/assessments/${r.id}`} className="text-action underline-offset-4 hover:underline">
+                        Assessment {r.assessment_number} · {formatDate(r.assessed_at)}
+                      </Link>
+                    ) : (
+                      <>
+                        Assessment {r.assessment_number} · {formatDate(r.assessed_at)}
+                      </>
+                    )}
                   </p>
                   <p className="data text-muted">
                     {r.report_number} · age {r.age_at_assessment}
