@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+/* AEVORO design tokens, from the brand kit (brand/tokens.json). */
+@theme {
+  --color-surface: #f5f8fc;
+  --color-raised: #ffffff;
+  --color-deep: #071426;
+  --color-midnight: #0b1b32;
+  --color-ink: #101c2c;
+  --color-muted: #56657a;
+  --color-action: #0b66d0;
+  --color-action-hover: #0956b0;
+  --color-electric: #168bff;
+  --color-ice: #8bd9ff;
+  --color-cyan: #35d9f5;
+  --color-titanium: #bfc9d4;
+  --color-chrome: #8493a3;
+  --color-line: rgba(16, 28, 44, 0.1);
+  --color-control: #7d8a9b;
+  --color-success: #0b7a5c;
+  --color-error: #b42318;
+  --color-demo: #8a4b00;
+
+  --font-display: var(--font-space-grotesk), "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 28px;
+
+  --shadow-card: 0 24px 64px rgba(16, 28, 44, 0.08);
+  --shadow-glow: 0 12px 36px rgba(22, 139, 255, 0.3);
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(139, 217, 255, 0.28), transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, rgba(22, 139, 255, 0.08), transparent 60%),
+    var(--color-surface);
+  background-repeat: no-repeat;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* One focus style everywhere: 2px ring, 4px offset. */
+:focus-visible {
+  outline: 2px solid var(--color-action);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-action);
+}
+
+.data {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

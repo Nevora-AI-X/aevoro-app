@@ -1,0 +1,156 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Alert, Button, Card, Eyebrow, PageTitle } from "@/components/ui";
+import { requireCustomer } from "@/lib/auth";
+import { firstName, formatDate } from "@/lib/format";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Dashboard" };
+
+type AssessmentRow = {
+  id: string;
+  assessment_number: number;
+  report_number: string;
+  assessed_at: string;
+  age_at_assessment: number;
+  status: "pending" | "completed" | "failed";
+  overall_score: number | null;
+  is_demo: boolean;
+};
+
+function Stat({ label, value, mono, className = "" }: { label: string; value: string; mono?: boolean; className?: string }) {
+  return (
+    <div className={`rounded-[var(--radius-md)] border border-line bg-white/80 p-5 ${className}`}>
+      <p className="text-sm text-muted">{label}</p>
+      <p className={`mt-2 text-xl ${mono ? "data !text-lg" : "font-display font-normal"}`}>{value}</p>
+    </div>
+  );
+}
+
+async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [{ customer, profile }, params] = await Promise.all([requireCustomer(), searchParams]);
+  const supabase = await createClient();
+  const [{ data: assessments }, { data: imageConsent }] = await Promise.all([
+    supabase
+      .from("skin_assessments")
+      .select("id, assessment_number, report_number, assessed_at, age_at_assessment, status, overall_score, is_demo")
+      .eq("customer_id", customer.id)
+      .order("assessed_at", { ascending: false }),
+    supabase
+      .from("current_consents")
+      .select("granted")
+      .eq("customer_id", customer.id)
+      .eq("consent_type", "image_processing")
+      .maybeSingle(),
+  ]);
+  const rows = (assessments ?? []) as AssessmentRow[];
+  const completed = rows.filter((r) => r.status === "completed");
+  const latest = completed[0];
+  const canScan = imageConsent?.granted === true;
+
+  return (
+    <div className="space-y-8">
+      {params.welcome === "1" && (
+        <Alert tone="success">
+          Your skin record is ready. Your AEVORO Customer ID is <span className="data">{customer.customer_code}</span>.
+        </Alert>
+      )}
+      {params.password === "updated" && <Alert tone="success">Your password has been updated.</Alert>}
+
+      <div className="space-y-3">
+        <Eyebrow>Your skin record</Eyebrow>
+        <PageTitle>Welcome, {firstName(profile.full_name)}</PageTitle>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Customer ID" value={customer.customer_code} mono className="col-span-2 lg:col-span-1" />
+        <Stat label="Age" value={`${profile.age_years}`} />
+        <Stat label="Latest skin analysis" value={latest ? formatDate(latest.assessed_at) : "None yet"} />
+        <Stat label="Skin reports" value={`${completed.length}`} />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+        <Card className="space-y-4">
+          <h2 className="font-display text-2xl font-light">Latest assessment</h2>
+          {latest ? (
+            <div className="space-y-2">
+              <p>
+                Report <span className="data">{latest.report_number}</span> from {formatDate(latest.assessed_at)}, at age{" "}
+                {latest.age_at_assessment}.
+              </p>
+              {latest.is_demo && <Alert tone="demo">DEMO DATA. This report was made by the test engine, not a real skin analysis.</Alert>}
+            </div>
+          ) : (
+            <p className="text-muted">Your first skin analysis will appear here, with a summary of what it found.</p>
+          )}
+        </Card>
+        <Card className="space-y-4">
+          <h2 className="font-display text-2xl font-light">New skin analysis</h2>
+          <p className="text-muted">
+            A guided photo with your phone or computer camera. Each analysis is saved as a new report and never
+            replaces an older one.
+          </p>
+          <Button type="button" disabled aria-describedby="scan-soon">
+            Start a new skin analysis
+          </Button>
+          <p id="scan-soon" className="text-sm text-muted">
+            {canScan
+              ? "Skin analysis is being connected and will open here soon."
+              : "Photo processing consent is switched off. Turn it on in your profile to analyse your skin."}
+          </p>
+        </Card>
+      </div>
+
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-2xl font-light">Report history</h2>
+          <p className="text-sm text-muted">Every report keeps your details from the day it was made.</p>
+        </div>
+        {rows.length === 0 ? (
+          <p className="text-muted">No reports yet.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {rows.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-4">
+                <div>
+                  <p className="font-medium">
+                    Assessment {r.assessment_number} · {formatDate(r.assessed_at)}
+                  </p>
+                  <p className="data text-muted">
+                    {r.report_number} · age {r.age_at_assessment}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 text-sm">
+                  {r.is_demo && <span className="rounded-full bg-[#fff6e5] px-3 py-1 text-demo">DEMO DATA</span>}
+                  <span className="rounded-full border border-line px-3 py-1 text-muted">
+                    {r.status === "completed" ? "Completed" : r.status === "failed" ? "Did not complete" : "In progress"}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="space-y-3">
+        <h2 className="font-display text-2xl font-light">Skin progress</h2>
+        <p className="text-muted">
+          Progress charts appear after your second analysis. We only compare scans taken in similar conditions with
+          the same analysis engine, so changes in lighting are never shown as changes in your skin.
+        </p>
+        <Link href="/portal/profile" className="inline-block text-sm text-action underline-offset-4 hover:underline">
+          Review your profile and consents
+        </Link>
+      </Card>
+    </div>
+  );
+}
+
+export default function DashboardPage(props: PageProps<"/portal">) {
+  return (
+    <Suspense fallback={<p className="text-muted">Loading your skin record…</p>}>
+      <Dashboard searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
