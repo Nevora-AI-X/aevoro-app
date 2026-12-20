@@ -88,6 +88,9 @@ export default function ReportsPage() {
         </p>
       </div>
       <Alert tone="info">Each PDF has a fingerprint, so anyone can check it hasn&apos;t been changed since it was made.</Alert>
+      <Link href="/portal/compare" className="inline-block text-action underline-offset-4 hover:underline">
+        Compare two analyses
+      </Link>
       <Suspense fallback={<p className="text-muted">Loading your reports…</p>}>
         <ReportList />
       </Suspense>

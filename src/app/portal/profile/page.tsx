@@ -4,6 +4,7 @@ import { Alert, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireCustomer } from "@/lib/auth";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { ClinicLink } from "./clinic-form";
 import { ConsentForm, type ConsentState } from "./consent-form";
 import { DeletionForm } from "./deletion-form";
 import { ProfileForm } from "./profile-form";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Profile" };
 async function ProfileContent() {
   const { customer, profile } = await requireCustomer();
   const supabase = await createClient();
-  const [{ data: versions }, { data: consentRows }, { data: deletions }, { data: setting }] = await Promise.all([
+  const [{ data: versions }, { data: consentRows }, { data: deletions }, { data: setting }, { data: link }] = await Promise.all([
     supabase
       .from("customer_profiles")
       .select("version, created_at, full_name, age_years")
@@ -29,7 +30,9 @@ async function ProfileContent() {
       .in("status", ["requested", "verified"])
       .limit(1),
     supabase.from("retention_settings").select("value").eq("key", "deletion_completion_days").maybeSingle(),
+    supabase.from("customers").select("clinic_id, clinics(name)").eq("id", customer.id).maybeSingle(),
   ]);
+  const clinic = (link?.clinics as unknown as { name: string } | null)?.name ?? null;
 
   const consents = Object.fromEntries((consentRows ?? []).map((c) => [c.consent_type, c.granted])) as ConsentState;
   const pendingDeletion = deletions?.[0];
@@ -89,6 +92,11 @@ async function ProfileContent() {
                 </li>
               ))}
             </ol>
+          </Card>
+
+          <Card id="clinic" className="scroll-mt-24 space-y-4">
+            <h2 className="font-display text-2xl font-light">Your clinic</h2>
+            <ClinicLink clinic={clinic} sharing={consents.clinic_sharing === true} />
           </Card>
 
           <Card className="space-y-4">

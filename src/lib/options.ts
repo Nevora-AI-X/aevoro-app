@@ -64,7 +64,7 @@ export const COUNTRIES = [
 
 // Version of the privacy notice and consent wording the customer agreed to.
 // Draft until reviewed by a Malaysian privacy lawyer; bump on every change.
-export const NOTICE_VERSION = "2026-12-draft-1";
+export const NOTICE_VERSION = "2026-12-draft-2";
 
 export const labelFor = (
   list: readonly { value: string; label: string }[],

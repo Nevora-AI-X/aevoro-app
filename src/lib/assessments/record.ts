@@ -6,6 +6,7 @@ import { EngineUnavailableError, type EngineResult, type SkinEngine } from "@/li
 import { METRIC_KEYS } from "@/lib/metrics";
 import { issueReport } from "@/lib/report/issue";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Timing } from "@/lib/treatments";
 import type { CaptureReport } from "./capture";
 
 export type ScanFailure =
@@ -17,7 +18,9 @@ export type ScanFailure =
   | "too_dark"
   | "too_bright"
   | "engine_unavailable"
-  | "save_failed";
+  | "save_failed"
+  | "visit_closed"
+  | "not_shared";
 
 export type ScanOutcome = { ok: true; id: string } | { ok: false; reason: ScanFailure };
 
@@ -68,6 +71,8 @@ function cleanResult(engine: SkinEngine, result: EngineResult) {
 }
 
 function failureFrom(message: string): ScanFailure {
+  if (/clinic sharing|not allowed/i.test(message)) return "not_shared";
+  if (/treatment record is not active/i.test(message)) return "visit_closed";
   if (/consent/i.test(message)) return "no_consent";
   if (/being deleted/i.test(message)) return "deleting";
   if (/limit/i.test(message)) return "limit";
@@ -81,7 +86,18 @@ function failureFrom(message: string): ScanFailure {
  * stored photo is removed and no assessment exists.
  */
 export async function recordScan(
-  { customerId, photo, capture }: { customerId: string; photo: Buffer; capture: CaptureReport },
+  {
+    customerId,
+    photo,
+    capture,
+    clinic,
+  }: {
+    customerId: string;
+    photo: Buffer;
+    capture: CaptureReport;
+    /** A photo taken by a clinic professional for a treatment visit. */
+    clinic?: { staffId: string; sessionId: string; timing: Timing };
+  },
   deps: { engine?: SkinEngine; admin?: ReturnType<typeof createAdminClient> } = {},
 ): Promise<ScanOutcome> {
   const engine = deps.engine ?? getEngine();
@@ -125,8 +141,7 @@ export async function recordScan(
     .upload(path, prepared.data, { contentType: "image/jpeg", upsert: false });
   if (upload.error) return { ok: false, reason: "save_failed" };
 
-  const { data: id, error } = await admin.rpc("record_assessment", {
-    p_customer: customerId,
+  const scan = {
     p_provider: engine.id,
     p_model_version: engine.modelVersion,
     p_capture_quality: {
@@ -139,7 +154,15 @@ export async function recordScan(
     p_overall_score: clean.overall,
     p_metrics: clean.metrics,
     p_regions: clean.regions,
-  });
+  };
+  const { data: id, error } = clinic
+    ? await admin.rpc("record_clinic_assessment", {
+        ...scan,
+        p_staff: clinic.staffId,
+        p_session: clinic.sessionId,
+        p_timing: clinic.timing,
+      })
+    : await admin.rpc("record_assessment", { ...scan, p_customer: customerId, p_created_by: customerId });
   if (error || typeof id !== "string") {
     await admin.storage.from("assessment-images").remove([path]);
     return { ok: false, reason: failureFrom(error?.message ?? "") };

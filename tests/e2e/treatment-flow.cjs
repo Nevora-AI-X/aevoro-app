@@ -1,0 +1,249 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- plain Node script; Playwright is the copy preinstalled on the test machine */
+// Phase 4 browser test: a customer links their clinic, a professional sets up two-step sign-in,
+// records treatment visits with before and after photos, and both see the comparison.
+// Needs the app running (npm run build && npm start), local Supabase, and portrait.jpg in FACES_DIR.
+const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
+const { execFileSync } = require("child_process");
+const { chromium } = require("playwright");
+const { createClient } = require("@supabase/supabase-js");
+const sharp = require("sharp");
+
+for (const line of fs.readFileSync(path.join(__dirname, "../../.env.local"), "utf8").split("\n")) {
+  const m = line.match(/^([A-Z_]+)=(.*)$/);
+  if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+}
+const BASE = "http://localhost:3000";
+const FACES = process.env.FACES_DIR || "/tmp/faces";
+const OUT = process.env.E2E_OUT || "test-results/e2e";
+const SHARE = process.env.E2E_SHARE || OUT;
+const DEMO_CLINIC = "00000000-0000-4000-8000-000000000001";
+fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(SHARE, { recursive: true });
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) throw new Error("Local Supabase only");
+const admin = createClient(url, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+
+const results = [];
+const ok = (name, cond, extra = "") => results.push(`${cond ? "PASS" : "FAIL"} ${name}${extra ? " — " + extra : ""}`);
+const seen = (p, text, timeout = 8000) => p.getByText(text).first().waitFor({ timeout }).then(() => true).catch(() => false);
+// Shared screenshots never show the test face.
+const BLUR = 'img[alt*="photo"],img[alt*="Photo"]{filter:blur(40px)}';
+
+function totp(secret) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const c of secret.replace(/=+$/, "").toUpperCase()) bits += alphabet.indexOf(c).toString(2).padStart(5, "0");
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000 / 30)));
+  const h = crypto.createHmac("sha1", key).update(counter).digest();
+  const o = h[h.length - 1] & 0xf;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, "0");
+}
+
+async function account(label) {
+  const email = `${label}.${Date.now()}@example.com`;
+  const password = "Aevoro-Test-2026";
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error) throw error;
+  return { id: data.user.id, email, password };
+}
+
+async function customer() {
+  const a = await account("treated");
+  const client = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  await client.auth.signInWithPassword({ email: a.email, password: a.password });
+  const reg = await client.rpc("register_customer", {
+    p_full_name: "Test Treatment Client", p_age_years: 38, p_mobile: "+60 12-345 6789", p_country: "MY",
+    p_main_concerns: ["pigmentation", "texture"], p_notice_version: "e2e", p_consent_privacy: true,
+    p_consent_image_processing: true, p_consent_report_storage: true, p_sensitivities: "None known",
+  });
+  if (reg.error) throw reg.error;
+  return { ...a, code: reg.data };
+}
+
+async function professional() {
+  const a = await account("pro");
+  const { error } = await admin.from("clinic_users").insert({ id: a.id, role: "clinic_professional", clinic_id: DEMO_CLINIC, full_name: "Dr Test Professional" });
+  if (error) throw error;
+  return a;
+}
+
+async function signIn(page, who) {
+  await page.goto(BASE + "/login");
+  await page.getByLabel("Email").fill(who.email);
+  await page.getByLabel("Password").fill(who.password);
+  await page.getByRole("button", { name: /sign in/i }).click();
+}
+
+async function clinicPhoto(page, sessionUrl, timing, file) {
+  await page.goto(`${sessionUrl}/photo?timing=${timing}`);
+  await page.getByRole("button", { name: "Choose a photo", exact: true }).and(page.locator(":enabled")).waitFor({ timeout: 30000 });
+  await page.getByTestId("photo-input").setInputFiles(path.join(FACES, file));
+  await page.getByRole("button", { name: "Use this photo" }).waitFor({ timeout: 15000 });
+  await page.getByRole("button", { name: "Use this photo" }).click();
+  await page.waitForURL(new RegExp(`/clinic/sessions/[0-9a-f-]+\\?photo=${timing}`), { timeout: 30000 });
+}
+
+(async () => {
+  // The after photo: same person and light, a slightly different shot.
+  await sharp(path.join(FACES, "portrait.jpg")).modulate({ brightness: 1.03 }).jpeg({ quality: 92 }).toFile(path.join(FACES, "portrait-after.jpg"));
+  const c = await customer();
+  const pro = await professional();
+  const browser = await chromium.launch();
+  const errors = [];
+  const watch = (p, tag) => {
+    p.on("pageerror", (e) => errors.push(`${tag} ${p.url()}: ${e.message}`));
+    p.on("console", (m) => m.type() === "error" && !/Failed to load resource|TensorFlow Lite XNNPACK|404/.test(m.text()) && errors.push(`${tag} ${p.url()}: ${m.text()}`));
+  };
+
+  // 1. The customer links the clinic with its code.
+  const cctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const cp = await cctx.newPage();
+  global.__page = cp;
+  watch(cp, "customer");
+  await signIn(cp, c);
+  await cp.waitForURL(/\/portal$/);
+  await cp.goto(BASE + "/portal/treatments");
+  ok("Customer sees no treatments yet", await seen(cp, "No treatments recorded yet."));
+  await cp.goto(BASE + "/portal/profile#clinic");
+  await cp.getByLabel("Clinic code").fill("nope99");
+  await cp.getByRole("button", { name: "Link my clinic" }).click();
+  ok("Unknown clinic code refused", await seen(cp, "We couldn't find a clinic with that code"));
+  await cp.getByLabel("Clinic code").fill("demo01");
+  await cp.getByRole("button", { name: "Link my clinic" }).click();
+  ok("Customer links the clinic by code", await seen(cp, "Your record is now shared with AEVORO Demo Clinic."));
+  ok("Profile shows the linked clinic", await seen(cp, "Linked to"));
+
+  // 2. The professional must turn on two-step sign-in before any record opens.
+  const sctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const sp = await sctx.newPage();
+  global.__page = sp;
+  watch(sp, "staff");
+  await signIn(sp, pro);
+  await sp.waitForURL("**/clinic/setup", { timeout: 15000 });
+  ok("Staff sign-in goes to the clinic area", true);
+  await sp.goto(`${BASE}/clinic/customers/${c.id}`);
+  await sp.waitForURL("**/clinic/setup", { timeout: 15000 });
+  ok("No client record opens without two-step sign-in", true);
+  await sp.getByRole("button", { name: "Set up two-step sign-in" }).click();
+  const secret = (await sp.locator(".data").first().innerText()).trim();
+  await sp.getByLabel("6-digit code").fill(totp(secret));
+  await sp.getByRole("button", { name: "Turn on" }).click();
+  await sp.waitForURL(/\/clinic$/, { timeout: 15000 });
+  ok("Two-step sign-in set up, then the client list opens", await seen(sp, "Test Treatment Client"));
+  ok("Client list shows the clinic code", await seen(sp, "DEMO01"));
+  await sp.getByPlaceholder("Search by name or Customer ID").fill(c.code);
+  await sp.getByRole("button", { name: "Search" }).click();
+  await sp.waitForURL(/q=/);
+  ok("Search by Customer ID finds the client", await seen(sp, "Test Treatment Client"));
+  await sp.screenshot({ path: `${SHARE}/clinic-clients-desktop.png`, fullPage: true });
+
+  // 3. Record the first Vyra visit.
+  await sp.getByRole("link", { name: "Test Treatment Client" }).click();
+  await sp.waitForURL(/\/clinic\/customers\//);
+  await seen(sp, "Record a treatment visit");
+  ok("Record shows the client's sensitivities", await seen(sp, "None known"));
+  await sp.getByLabel("Treatment").selectOption({ label: "Vyra" });
+  await sp.getByLabel("Forehead").check();
+  await sp.getByLabel("Left cheek").check();
+  await sp.getByLabel("Notes").fill("First Vyra session. Client comfortable throughout.");
+  await sp.screenshot({ path: `${SHARE}/clinic-record-desktop.png`, fullPage: true });
+  await sp.getByRole("button", { name: "Save visit" }).click();
+  await sp.waitForURL(/\/clinic\/sessions\/[0-9a-f-]+$/, { timeout: 15000 });
+  const session1 = sp.url();
+  ok("First visit is Vyra, session 1", await seen(sp, "Vyra, session 1"));
+
+  // 4. Before and after photos for the visit.
+  await clinicPhoto(sp, session1, "before", "portrait.jpg");
+  ok("Before photo saved and linked", await seen(sp, "Before treatment photo saved"));
+  await clinicPhoto(sp, session1, "after", "portrait-after.jpg");
+  ok("After photo saved and linked", await seen(sp, "After treatment photo saved"));
+  ok("Visit shows the before-and-after comparison", await seen(sp, "Before and after this visit"));
+  ok("Photos taken in similar conditions are comparable", await seen(sp, "Comparable photos."));
+  const changes = await sp.locator("tbody td:last-child").allInnerTexts();
+  ok("Comparison shows a change for every measurement", changes.length === 10 && changes.every((t) => /^(\+\d+|−\d+|0)$/.test(t.trim())), changes.join(" "));
+  ok("After photo carries the treatment caution", await seen(sp, "straight after a treatment"));
+  await sp.addStyleTag({ content: BLUR });
+  await sp.screenshot({ path: `${SHARE}/clinic-visit-desktop.png`, fullPage: true });
+
+  const { data: photos } = await admin.from("treatment_photos").select("assessment_id, timing, taken_by").order("created_at", { ascending: false }).limit(2);
+  ok("Database links both photos, taken by the professional", photos.length === 2 && photos.every((p) => p.taken_by === pro.id) && photos.map((p) => p.timing).sort().join() === "after,before");
+  const afterId = photos.find((p) => p.timing === "after").assessment_id;
+  const { data: afterRow } = await admin.from("skin_assessments").select("created_by, age_at_assessment").eq("id", afterId).single();
+  ok("Clinic photo stores who took it and the age that day", afterRow.created_by === pro.id && afterRow.age_at_assessment === 38);
+
+  // 5. A second visit is numbered 2; a mistaken one is marked, not deleted.
+  await sp.goto(`${BASE}/clinic/customers/${c.id}`);
+  await sp.getByLabel("Treatment").selectOption({ label: "Vyra" });
+  await sp.getByRole("button", { name: "Save visit" }).click();
+  await sp.waitForURL(/\/clinic\/sessions\/[0-9a-f-]+$/, { timeout: 15000 });
+  ok("Second visit is Vyra, session 2", await seen(sp, "Vyra, session 2"));
+  await sp.getByLabel("Why is this visit wrong?").fill("Recorded twice by mistake");
+  await sp.getByRole("button", { name: "Mark as entered in error" }).click();
+  ok("A wrong visit is marked as entered in error", await seen(sp, "marked as entered in error"));
+  const { count: sessions } = await admin.from("treatment_sessions").select("id", { count: "exact", head: true }).eq("customer_id", c.id);
+  ok("Nothing was deleted", sessions === 2);
+  const { count: views } = await admin.from("audit_logs").select("id", { count: "exact", head: true }).eq("actor_id", pro.id).eq("action", "view");
+  ok("Every record the professional opened is audited", views >= 4, `${views} views`);
+
+  // 6. The customer sees the visit, its photos and the comparison.
+  global.__page = cp;
+  await cp.goto(BASE + "/portal/treatments");
+  ok("Customer sees Vyra, session 1", await seen(cp, "Vyra, session 1"));
+  ok("Customer sees the clinic's notes", await seen(cp, "First Vyra session. Client comfortable throughout."));
+  ok("Customer sees the visit marked in error", await seen(cp, "marked this visit as entered in error"));
+  await cp.getByRole("link", { name: "Compare before and after" }).click();
+  await cp.waitForURL(/\/portal\/compare\?a=/);
+  ok("Customer comparison opens with both photos", await seen(cp, "Comparable photos."));
+  ok("Comparison labels the photos with the visit", await seen(cp, "Vyra, session 1 · after treatment"));
+
+  // 7. The PDF of the after photo names the visit on its cover.
+  await cp.goto(`${BASE}/portal/assessments/${afterId}`);
+  ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORO Demo Clinic"));
+  const [download] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download PDF" }).click()]);
+  fs.copyFileSync(await download.path(), `${OUT}/clinic-report.pdf`);
+  const pdfText = execFileSync("pdftotext", ["-layout", `${OUT}/clinic-report.pdf`, "-"]).toString();
+  ok("PDF cover names the clinic visit", /Clinic visit\s+Vyra, session 1, after treatment/.test(pdfText) && pdfText.includes("AEVORO Demo Clinic"));
+
+  // Phone sizes, faces blurred.
+  const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await cctx.storageState() });
+  const mp = await m.newPage();
+  watch(mp, "phone");
+  await mp.goto(BASE + "/portal/treatments");
+  await seen(mp, "Vyra, session 1");
+  ok("Treatments fit a phone screen", await mp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await mp.screenshot({ path: `${SHARE}/treatments-phone.png`, fullPage: true });
+  await mp.getByRole("link", { name: "Compare before and after" }).click();
+  await seen(mp, "Comparable photos.");
+  ok("Comparison fits a phone screen", await mp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  ok("Comparison table needs no sideways scrolling on a phone", await mp.locator("table").evaluate((t) => t.parentElement.scrollWidth <= t.parentElement.clientWidth + 1));
+  await mp.addStyleTag({ content: BLUR });
+  await mp.screenshot({ path: `${SHARE}/compare-phone.png`, fullPage: true });
+  await m.close();
+
+  // 8. Unlinking ends the clinic's access at once.
+  await cp.goto(BASE + "/portal/profile#clinic");
+  await cp.getByRole("button", { name: "Stop sharing with this clinic" }).click();
+  ok("Customer can stop sharing", await seen(cp, "Your clinic can no longer see your record."));
+  global.__page = sp;
+  await sp.goto(`${BASE}/clinic/customers/${c.id}`);
+  ok("Clinic loses access once the customer stops sharing", await seen(sp, "could not be found"));
+
+  ok("No browser errors", errors.length === 0, errors.slice(0, 4).join(" | "));
+  console.log(results.join("\n"));
+  await browser.close();
+  process.exit(results.some((r) => r.startsWith("FAIL")) ? 1 : 0);
+})().catch(async (e) => {
+  console.log(results.join("\n"));
+  console.error("CRASH", e.message.split("\n")[0]);
+  try {
+    const p = global.__page;
+    console.log("URL", p.url());
+    await p.screenshot({ path: `${OUT}/crash.png`, fullPage: true });
+    console.log("TEXT", (await p.locator("main").innerText()).slice(0, 600));
+  } catch {}
+  process.exit(2);
+});

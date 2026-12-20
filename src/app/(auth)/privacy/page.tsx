@@ -39,6 +39,10 @@ export default function PrivacyPage() {
           <li>Your name, age, email, mobile number and country.</li>
           <li>Optional details you choose to share: gender, skin type, skin concerns, routine, sensitivities and past treatments.</li>
           <li>The face photos you take for each skin analysis, and the results and reports made from them.</li>
+          <li>
+            If you link a clinic: the treatments it records for you (which treatment, the date, the areas treated and the
+            professional&apos;s notes), and the photos its professionals take before and after a treatment.
+          </li>
           <li>Records of your consents, sign-ins and changes to your account, kept for security.</li>
         </ul>
         <p>We do not ask for your identity card number, address or payment details for skin analysis.</p>
@@ -64,7 +68,11 @@ export default function PrivacyPage() {
       <Section title="Who can see it">
         <ul className="list-disc space-y-2 pl-5">
           <li>You, after signing in.</li>
-          <li>Professionals at your clinic, only if you switch on clinic sharing.</li>
+          <li>
+            Professionals at the clinic you link with its code, only while clinic sharing is on. Every time they open your
+            record, we log who opened it and when. You can stop sharing at any time in your profile; treatments they
+            already recorded stay in your history.
+          </li>
           <li>A small number of AEVORO administrators, for support and security. Their access is logged.</li>
           <li>
             Service providers who host the platform and run the skin analysis for us, under contracts that stop them using

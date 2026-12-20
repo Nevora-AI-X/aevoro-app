@@ -3,35 +3,20 @@
 import { refresh } from "next/cache";
 import { requireCustomer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { beginTotp, finishTotp, type Enrollment } from "@/lib/two-step";
 import { passwordSchema, type FormState } from "@/lib/validation";
 
-export type Enrollment = { factorId: string; qr: string; secret: string } | { error: string };
+export type { Enrollment };
 
 export async function startTotpEnrollment(): Promise<Enrollment> {
   await requireCustomer();
-  const supabase = await createClient();
-  // Clear any set-up that was started and never finished.
-  const { data: factors } = await supabase.auth.mfa.listFactors();
-  for (const f of factors?.all ?? []) {
-    if (f.factor_type === "totp" && f.status === "unverified") await supabase.auth.mfa.unenroll({ factorId: f.id });
-  }
-  const { data, error } = await supabase.auth.mfa.enroll({
-    factorType: "totp",
-    issuer: "AEVORO",
-    friendlyName: "Authenticator app",
-  });
-  if (error || !data) return { error: "We couldn't start the set-up. Please try again." };
-  return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+  return beginTotp();
 }
 
 export async function confirmTotpEnrollment(_prev: FormState, form: FormData): Promise<FormState> {
   await requireCustomer();
-  const factorId = String(form.get("factorId") ?? "");
-  const code = String(form.get("code") ?? "").replace(/\s/g, "");
-  if (!/^\d{6}$/.test(code)) return { errors: { code: ["Enter the 6-digit code from your authenticator app"] } };
-  const supabase = await createClient();
-  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
-  if (error) return { errors: { code: ["That code didn't work. Check the time on your phone and try again."] } };
+  const result = await finishTotp(form);
+  if (result.errors) return result;
   refresh();
   return { ok: true, message: "Two-step sign-in is on. You'll need a code from your app each time you sign in." };
 }

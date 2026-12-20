@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -95,7 +96,34 @@ export async function completeAssessment(id: string, score = 72) {
   return data
 }
 
-export async function newStaff(label: string, role: 'super_admin' | 'clinic_professional', clinicId?: string) {
+/** RFC 6238 code for an authenticator secret (base32), as an authenticator app would show it. */
+export function totp(secret: string, at = Date.now()) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  let bits = ''
+  for (const c of secret.replace(/=+$/, '').toUpperCase()) bits += alphabet.indexOf(c).toString(2).padStart(5, '0')
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)))
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / 30)))
+  const h = createHmac('sha1', key).update(counter).digest()
+  const o = h[h.length - 1] & 0xf
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0')
+}
+
+/** Turns on two-step sign-in for the user and upgrades their session to aal2. */
+export async function enableTwoStep(user: TestUser) {
+  const { data, error } = await user.client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Test app' })
+  if (error) throw error
+  const verified = await user.client.auth.mfa.challengeAndVerify({ factorId: data.id, code: totp(data.totp.secret) })
+  if (verified.error) throw verified.error
+}
+
+/** A staff account. Staff rights need two-step sign-in, so it is on unless twoStep is false. */
+export async function newStaff(
+  label: string,
+  role: 'super_admin' | 'clinic_professional',
+  clinicId?: string,
+  { twoStep = true }: { twoStep?: boolean } = {},
+) {
   const user = await newUser(label)
   const { error } = await admin.from('clinic_users').insert({
     id: user.id,
@@ -104,6 +132,7 @@ export async function newStaff(label: string, role: 'super_admin' | 'clinic_prof
     full_name: `Staff ${label}`,
   })
   if (error) throw error
+  if (twoStep) await enableTwoStep(user)
   return user
 }
 

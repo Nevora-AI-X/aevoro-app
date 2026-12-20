@@ -6,17 +6,40 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, Field } from "@/components/ui";
 import { CAPTURE_PROBLEMS, type CaptureProblem, type CaptureReport } from "@/lib/assessments/capture";
 import { checkFrame, loadFaceLandmarker } from "@/lib/capture/face-checks";
-import { submitScan } from "./actions";
+import type { ScanResult } from "@/lib/assessments/scan-result";
 
 type Step = "intro" | "camera" | "review" | "sending";
 type Shot = { canvas: HTMLCanvasElement; url: string; report: CaptureReport };
 
-const TIPS = [
-  "Take off glasses, and remove make-up if you can.",
-  "Tie your hair back so your forehead shows.",
-  "Face a window or a soft light, not a bright light behind you.",
-  "Don't use filters or beauty modes.",
-];
+const TIPS = {
+  customer: [
+    "Take off glasses, and remove make-up if you can.",
+    "Tie your hair back so your forehead shows.",
+    "Face a window or a soft light, not a bright light behind you.",
+    "Don't use filters or beauty modes.",
+  ],
+  clinic: [
+    "Ask the client to take off glasses and remove make-up if they can.",
+    "Tie the client's hair back so the forehead shows.",
+    "Use the same spot and the same light at every visit, so photos can be compared fairly.",
+    "Don't use filters or beauty modes.",
+  ],
+};
+
+const COPY = {
+  customer: {
+    ageLabel: "Your age today",
+    ageHint: "This report keeps your age on the day of the scan. Change it if it's not right.",
+    ageError: "Enter your age in whole years, 18 or over.",
+    fileLabel: "Choose a photo of your face",
+  },
+  clinic: {
+    ageLabel: "Client's age today",
+    ageHint: "Ask the client to confirm their age. The report keeps the age on the day of the scan.",
+    ageError: "Enter the client's age in whole years, 18 or over.",
+    fileLabel: "Choose a photo of the client's face",
+  },
+};
 
 const MAX_SIDE = 1600;
 
@@ -39,7 +62,19 @@ function cameraError(error: unknown) {
   return "We couldn't start the camera. Choose a photo instead.";
 }
 
-export function ScanFlow({ age: profileAge }: { age: number }) {
+export function ScanFlow({
+  age: profileAge,
+  submit,
+  audience = "customer",
+}: {
+  age: number;
+  /** Saves the photo as a new analysis. */
+  submit: (form: FormData) => Promise<ScanResult>;
+  /** Customers photograph themselves; clinic staff photograph a client with the back camera. */
+  audience?: "customer" | "clinic";
+}) {
+  const copy = COPY[audience];
+  const selfie = audience === "customer";
   const router = useRouter();
   const [step, setStep] = useState<Step>("intro");
   const [age, setAge] = useState(String(profileAge));
@@ -76,7 +111,7 @@ export function ScanFlow({ age: profileAge }: { age: number }) {
   function confirmedAge() {
     const n = Number(age);
     if (!Number.isInteger(n) || n < 18 || n > 120) {
-      setAgeError("Enter your age in whole years, 18 or over.");
+      setAgeError(copy.ageError);
       return null;
     }
     setAgeError(undefined);
@@ -92,7 +127,7 @@ export function ScanFlow({ age: profileAge }: { age: number }) {
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
+        video: { facingMode: selfie ? "user" : { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 960 } },
         audio: false,
       });
       streamRef.current = stream;
@@ -216,13 +251,12 @@ export function ScanFlow({ age: profileAge }: { age: number }) {
       form.set("photo", await toJpeg(shot.canvas), "scan.jpg");
       form.set("capture", JSON.stringify(shot.report));
       form.set("age", String(confirmed));
-      const result = await submitScan(form);
+      const result = await submit(form);
       if (result.ok) {
-        router.push(`/portal/assessments/${result.id}?new=1`);
+        router.push(result.href);
         return;
       }
-      const retry = result.reason === "engine_unavailable" || result.reason === "save_failed";
-      setMessage({ tone: retry ? "info" : "error", text: result.message, retry });
+      setMessage({ tone: result.retry ? "info" : "error", text: result.message, retry: result.retry });
       setStep("review");
     } catch {
       setMessage({ tone: "info", text: "The connection dropped. Nothing was saved. Please try again.", retry: true });
@@ -252,7 +286,7 @@ export function ScanFlow({ age: profileAge }: { age: number }) {
           <div className="space-y-4">
             <h2 className="font-display text-2xl font-light">Before you start</h2>
             <ul className="space-y-3">
-              {TIPS.map((tip) => (
+              {TIPS[audience].map((tip) => (
                 <li key={tip} className="flex gap-3">
                   <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-action" />
                   <span>{tip}</span>
@@ -262,7 +296,7 @@ export function ScanFlow({ age: profileAge }: { age: number }) {
           </div>
           <div className="space-y-5">
             <Field
-              label="Your age today"
+              label={copy.ageLabel}
               name="age"
               type="number"
               inputMode="numeric"
@@ -270,7 +304,7 @@ export function ScanFlow({ age: profileAge }: { age: number }) {
               max={120}
               value={age}
               onChange={(e) => setAge(e.target.value)}
-              hint="This report keeps your age on the day of the scan. Change it if it's not right."
+              hint={copy.ageHint}
               errors={ageError ? [ageError] : undefined}
             />
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -286,7 +320,7 @@ export function ScanFlow({ age: profileAge }: { age: number }) {
                 accept="image/jpeg,image/png,image/webp,image/heic"
                 className="sr-only"
                 tabIndex={-1}
-                aria-label="Choose a photo of your face"
+                aria-label={copy.fileLabel}
                 data-testid="photo-input"
                 disabled={!modelReady}
                 onChange={(e) => {
@@ -312,7 +346,7 @@ export function ScanFlow({ age: profileAge }: { age: number }) {
               playsInline
               muted
               aria-label="Camera preview"
-              className="absolute inset-0 size-full -scale-x-100 object-cover"
+              className={`absolute inset-0 size-full object-cover ${selfie ? "-scale-x-100" : ""}`}
             />
             <svg viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 size-full">
               <defs>
@@ -361,7 +395,7 @@ export function ScanFlow({ age: profileAge }: { age: number }) {
           <img
             src={shot.url}
             alt="The photo you just took"
-            className={`w-full rounded-[var(--radius-lg)] ${shot.report.source === "camera" ? "-scale-x-100" : ""}`}
+            className={`w-full rounded-[var(--radius-lg)] ${selfie && shot.report.source === "camera" ? "-scale-x-100" : ""}`}
           />
           <p className="text-center text-sm text-success">Photo checks passed: one face, centred, straight, sharp and well lit.</p>
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">

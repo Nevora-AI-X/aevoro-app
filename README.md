@@ -24,7 +24,7 @@ Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in 
 - Only measurements the engine really supports are stored or shown. Skin age stays off unless `NEXT_PUBLIC_SHOW_SKIN_AGE=true`. No overall score is shown unless the engine provides one.
 - Results page with the facial map.
 
-## Phase 3 (this version)
+## Phase 3
 
 - Every completed assessment gets exactly one PDF report (`src/lib/report`), made right after the scan from stored data only: cover, A overall, B facial map, C individual concerns, D recommendations, E Meet Vyra, F summary.
 - The report keeps the name, age and concerns from the day of the scan. Later profile edits never change it, and the stored PDF is never regenerated or replaced.
@@ -33,6 +33,16 @@ Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in 
 - PDFs are stored privately with a SHA-256 fingerprint. Downloads go through the app, which checks the customer's access and the fingerprint first.
 - Report history page (`/portal/reports`) and a Download PDF button on each result.
 - Fonts (Space Grotesk, Inter, IBM Plex Mono) are embedded from `assets/fonts` under the SIL Open Font Licence.
+
+## Phase 4 (this version): treatment records and comparisons
+
+- A customer links their clinic by entering the clinic's code in their profile, which turns on clinic sharing. They can stop sharing at any time.
+- Clinic professionals have their own area at `/clinic`. Two-step sign-in is required for every staff account, and the database itself refuses staff access to customer data without it. Every time a professional opens a client's record, an analysis or a PDF, the audit log records it.
+- A professional records each treatment visit: the treatment (Vyra or another treatment), date, areas and notes. The database numbers the visits of each treatment (session 1, 2, ...). Visits are never edited or deleted; a mistake is marked "entered in error" with a reason and stays in the history.
+- At a visit the professional takes a photo before and after the treatment. Each photo is a normal skin analysis with its own PDF, which names the visit on its cover. The client confirms their age at every photo.
+- Any two analyses can be compared side by side (`/portal/compare`, and from each visit). A change in score is shown only when both photos were read by the same engine version and taken in similar light and head position; otherwise the pair is marked not comparable. Photos chosen from a device or taken straight after a treatment carry a caution. Nothing calls a change an improvement.
+- Customers see every visit, its photos and its comparison under Treatments.
+- Staff accounts are created by AEVORO for now (an admin screen comes with the professional dashboard).
 
 ## Customer record rules enforced by the database
 
@@ -45,6 +55,8 @@ Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in 
 | Customers see only their own data | Row-level security on every table; writes go through checked functions |
 | Deletion and retention | Requests are recorded; deletion runs only through `execute_deletion`, which leaves an anonymous audit entry |
 | No unsupported claims | Metrics such as hydration, collagen and elastin are refused by a database constraint |
+| Treatment records are permanent | Insert-only; the only change allowed is marking a visit as entered in error, once |
+| Staff need two-step sign-in | Staff rights in row-level security require an aal2 session |
 
 ## Run locally
 
@@ -67,6 +79,7 @@ npm test                  # database rules and validation (local Supabase only)
 npm run build && npm start &
 npm run test:e2e          # sign-up to deletion request in a real browser, phone and desktop sizes
 node tests/e2e/scan-flow.cjs  # guided capture, refused photos, DEMO DATA results, PDF reports
+node tests/e2e/treatment-flow.cjs  # clinic link, staff two-step sign-in, visits, before/after photos, comparisons
 ```
 
 `scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg and a camera.y4m video). They are not committed. To rehearse an engine outage, start the app with `AEVORO_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.

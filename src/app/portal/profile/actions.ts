@@ -75,3 +75,24 @@ export async function requestAccountDeletion(_prev: FormState, form: FormData): 
   refresh();
   return { ok: true, message: "Your deletion request has been received." };
 }
+
+/** Links a clinic by its code, or stops sharing with the linked clinic (intent "unlink"). */
+export async function changeClinic(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireCustomer();
+  const supabase = await createClient();
+  if (form.get("intent") === "unlink") {
+    const { error } = await supabase.rpc("unlink_clinic", { p_notice_version: NOTICE_VERSION });
+    if (error) return { message: "We couldn't stop sharing. Please try again." };
+    refresh();
+    return { ok: true, message: "Your clinic can no longer see your record. Treatments they recorded stay in your history." };
+  }
+  const code = String(form.get("code") ?? "").trim().toUpperCase();
+  if (!/^[A-Z0-9]{4,12}$/.test(code)) return { errors: { code: ["Enter the code your clinic gave you, for example KL0001"] }, values: { code } };
+  const { data, error } = await supabase.rpc("link_clinic", { p_code: code, p_notice_version: NOTICE_VERSION });
+  if (error) {
+    if (/not found/.test(error.message)) return { errors: { code: ["We couldn't find a clinic with that code. Check it with your clinic."] }, values: { code } };
+    return { message: "We couldn't link the clinic. Please try again.", values: { code } };
+  }
+  refresh();
+  return { ok: true, message: `Your record is now shared with ${String(data)}.` };
+}

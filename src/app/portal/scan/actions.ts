@@ -2,10 +2,9 @@
 
 import { captureSchema } from "@/lib/assessments/capture";
 import { recordScan, type ScanFailure } from "@/lib/assessments/record";
+import type { ScanResult } from "@/lib/assessments/scan-result";
 import { requireCustomer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-
-export type ScanResult = { ok: true; id: string } | { ok: false; reason: ScanFailure | "age" | "capture"; message: string };
 
 const MESSAGES: Record<ScanFailure | "age" | "capture", string> = {
   no_consent: "Photo processing consent is switched off. Turn it on in your profile to analyse your skin.",
@@ -17,11 +16,18 @@ const MESSAGES: Record<ScanFailure | "age" | "capture", string> = {
   too_bright: "That photo has too much light. Move away from direct sun or strong lamps.",
   engine_unavailable: "The skin analysis isn't responding right now. Nothing was saved. Please try again in a few minutes.",
   save_failed: "We couldn't save your analysis. Nothing was saved. Please try again.",
+  visit_closed: "This treatment record is closed, so no photo can be added to it.",
+  not_shared: "This account doesn't share its record with a clinic.",
   age: "Enter your age in whole years, 18 or over.",
   capture: "The photo didn't pass the checks. Please take it again.",
 };
 
-const fail = (reason: keyof typeof MESSAGES): ScanResult => ({ ok: false, reason, message: MESSAGES[reason] });
+const fail = (reason: keyof typeof MESSAGES): ScanResult => ({
+  ok: false,
+  reason,
+  message: MESSAGES[reason],
+  retry: reason === "engine_unavailable" || reason === "save_failed",
+});
 
 export async function submitScan(form: FormData): Promise<ScanResult> {
   const { customer, profile } = await requireCustomer();
@@ -65,5 +71,5 @@ export async function submitScan(form: FormData): Promise<ScanResult> {
     photo: Buffer.from(await photo.arrayBuffer()),
     capture,
   });
-  return outcome.ok ? outcome : fail(outcome.reason);
+  return outcome.ok ? { ok: true, id: outcome.id, href: `/portal/assessments/${outcome.id}?new=1` } : fail(outcome.reason);
 }

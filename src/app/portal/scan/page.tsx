@@ -5,7 +5,8 @@ import { Alert, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireCustomer } from "@/lib/auth";
 import { getEngine } from "@/lib/engines";
 import { createClient } from "@/lib/supabase/server";
-import { ScanFlow } from "./scan-flow";
+import { ScanFlow } from "@/components/scan-flow";
+import { submitScan } from "./actions";
 
 export const metadata: Metadata = { title: "New skin analysis" };
 
@@ -34,7 +35,7 @@ async function ScanContent() {
   }
   return (
     <Card>
-      <ScanFlow age={profile.age_years} />
+      <ScanFlow age={profile.age_years} submit={submitScan} />
     </Card>
   );
 }

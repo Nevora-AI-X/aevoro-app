@@ -4,6 +4,7 @@ import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines";
 import { faceCrop, type Pt } from "@/lib/face-crop";
 import { isShowable, type MetricKey, type Zone } from "@/lib/metrics";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import type { Timing } from "@/lib/treatments";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -26,6 +27,8 @@ export type ReportData = {
   /** The face part of the photo, with zone outlines moved into its own coordinates (0 to 1). */
   face: { jpeg: Buffer; width: number; height: number; regions: { zone: Zone; outline: Pt[][] }[] } | null;
   notes: { note: string; createdAt: string }[];
+  /** Set when a clinic professional took the photo for a treatment visit. */
+  treatment: { name: string; session: number; timing: Timing; clinic: string } | null;
 };
 
 /** Everything the report shows, read only from what was stored for this assessment. */
@@ -34,7 +37,7 @@ export async function loadReportData(admin: Admin, assessmentId: string): Promis
   if (error || !a) throw new Error("Assessment not found");
   if (a.status !== "completed") throw new Error("Reports are only made for completed assessments");
 
-  const [{ data: customer }, { data: profile }, { data: metrics }, { data: regions }, { data: image }, { data: notes }] =
+  const [{ data: customer }, { data: profile }, { data: metrics }, { data: regions }, { data: image }, { data: notes }, { data: visit }] =
     await Promise.all([
       admin.from("customers").select("customer_code").eq("id", a.customer_id).single(),
       // The profile version that was in force at the scan, not today's.
@@ -43,7 +46,16 @@ export async function loadReportData(admin: Admin, assessmentId: string): Promis
       admin.from("facial_analysis_regions").select("zone, outline").eq("assessment_id", assessmentId),
       admin.from("assessment_images").select("storage_path").eq("assessment_id", assessmentId).eq("kind", "capture").maybeSingle(),
       admin.from("consultation_notes").select("note, created_at").eq("assessment_id", assessmentId).order("created_at"),
+      admin
+        .from("treatment_photos")
+        .select("timing, treatment_sessions(session_number, treatment_types(name), clinics(name))")
+        .eq("assessment_id", assessmentId)
+        .maybeSingle(),
     ]);
+  const link = visit as {
+    timing: Timing;
+    treatment_sessions: { session_number: number; treatment_types: { name: string } | null; clinics: { name: string } | null } | null;
+  } | null;
 
   const supported = ENGINE_SUPPORTED[a.provider] ?? [];
   const shown = (metrics ?? [])
@@ -97,5 +109,13 @@ export async function loadReportData(admin: Admin, assessmentId: string): Promis
     zoneMetrics: shown.filter((m) => m.zone !== "whole").map((m) => ({ zone: m.zone as Zone, key: m.key, score: m.score })),
     face,
     notes: (notes ?? []).map((n) => ({ note: n.note, createdAt: n.created_at })),
+    treatment: link?.treatment_sessions
+      ? {
+          name: link.treatment_sessions.treatment_types?.name ?? "Treatment",
+          session: link.treatment_sessions.session_number,
+          timing: link.timing,
+          clinic: link.treatment_sessions.clinics?.name ?? "Clinic",
+        }
+      : null,
   };
 }

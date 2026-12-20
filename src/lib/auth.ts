@@ -55,8 +55,54 @@ export async function getCustomer() {
 export async function requireCustomer() {
   await requireCompletedSignIn();
   const result = await getCustomer();
-  if (!result.customer || !result.profile) redirect("/register");
+  if (!result.customer || !result.profile) {
+    // Staff accounts have their own area and can never register as customers.
+    if (await getStaffRow(result.user.id)) redirect("/clinic");
+    redirect("/register");
+  }
   return result as { user: typeof result.user; customer: Customer; profile: Profile };
+}
+
+export type Staff = {
+  id: string;
+  role: "super_admin" | "clinic_professional";
+  clinic_id: string | null;
+  full_name: string;
+  active: boolean;
+};
+
+/** The signed-in person's own staff record, if they are staff. Row-level security shows only their own. */
+async function getStaffRow(userId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("clinic_users")
+    .select("id, role, clinic_id, full_name, active")
+    .eq("id", userId)
+    .maybeSingle();
+  return data as Staff | null;
+}
+
+/**
+ * For clinic pages: a staff account that has passed two-step sign-in. Two-step sign-in is
+ * required for staff, so an account without it is sent to set it up first.
+ */
+export async function requireStaff({ setup = false }: { setup?: boolean } = {}) {
+  const user = await requireUser();
+  const staff = await getStaffRow(user.id);
+  if (!staff) redirect("/portal");
+  if (!staff.active && !setup) redirect("/clinic/setup");
+  const supabase = await createClient();
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.currentLevel !== "aal2") {
+    if (aal?.nextLevel === "aal2") redirect("/login/verify?next=/clinic");
+    if (!setup) redirect("/clinic/setup");
+  }
+  let clinicName: string | null = null;
+  if (staff.clinic_id) {
+    const { data } = await supabase.from("clinics").select("name").eq("id", staff.clinic_id).maybeSingle();
+    clinicName = data?.name ?? null;
+  }
+  return { user, staff, clinicName, twoStepDone: aal?.currentLevel === "aal2" };
 }
 
 /** If the account has two-factor sign-in, the session must have passed it. */

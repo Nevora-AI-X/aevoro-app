@@ -18,9 +18,11 @@ import type { ReactNode } from "react";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { METRIC_INFO, scoreBand, ZONE_LABEL, type Zone } from "@/lib/metrics";
 import { CONCERNS, labelFor } from "@/lib/options";
+import { sessionLabel, TIMING_LABEL } from "@/lib/treatments";
 import type { ReportData } from "./data";
 
-export const TEMPLATE_VERSION = "aevoro-report-1";
+// Version 2 adds the clinic visit to the cover of photos taken at a treatment.
+export const TEMPLATE_VERSION = "aevoro-report-2";
 
 // Brand fonts, embedded in every PDF (SIL Open Font Licence; licences in assets/fonts).
 const fontDir = path.join(process.cwd(), "assets/fonts");
@@ -457,6 +459,15 @@ export function ReportDocument({ data }: { data: ReportData }) {
                 label="Assessment"
                 value={`Number ${data.assessmentNumber}`}
               />
+              {data.treatment && (
+                <>
+                  <Row
+                    label="Clinic visit"
+                    value={`${sessionLabel(data.treatment.name, data.treatment.session)}, ${TIMING_LABEL[data.treatment.timing].toLowerCase()}`}
+                  />
+                  <Row label="Clinic" value={data.treatment.clinic} />
+                </>
+              )}
             </View>
             {data.face && (
               <Image

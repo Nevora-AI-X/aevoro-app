@@ -5,10 +5,16 @@ import { Alert, Button, Field } from "@/components/ui";
 import type { FormState } from "@/lib/validation";
 import { confirmTotpEnrollment, removeTotp, startTotpEnrollment, type Enrollment } from "./actions";
 
-export function TwoStepSetup() {
+export function TwoStepSetup({
+  start = startTotpEnrollment,
+  confirm = confirmTotpEnrollment,
+}: {
+  start?: () => Promise<Enrollment>;
+  confirm?: (prev: FormState, form: FormData) => Promise<FormState>;
+}) {
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [starting, startTransition] = useTransition();
-  const [state, action, pending] = useActionState<FormState, FormData>(confirmTotpEnrollment, {});
+  const [state, action, pending] = useActionState<FormState, FormData>(confirm, {});
 
   if (state.ok) return <Alert tone="success">{state.message}</Alert>;
 
@@ -16,7 +22,7 @@ export function TwoStepSetup() {
     return (
       <div className="space-y-4">
         {enrollment && "error" in enrollment && <Alert tone="error">{enrollment.error}</Alert>}
-        <Button type="button" disabled={starting} onClick={() => startTransition(async () => setEnrollment(await startTotpEnrollment()))}>
+        <Button type="button" disabled={starting} onClick={() => startTransition(async () => setEnrollment(await start()))}>
           {starting ? "Preparing…" : "Set up two-step sign-in"}
         </Button>
       </div>
