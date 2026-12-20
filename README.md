@@ -4,7 +4,7 @@ Customer portal and skin record system for AEVORO. The public website (`public/i
 
 Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in the project.
 
-## Phase 1 (this version)
+## Phase 1
 
 - Sign-up with email confirmation, then registration with required age (18+) and separate consents.
 - Automatic, never-reused Customer ID (`AEVORO-000001`).
@@ -13,7 +13,7 @@ Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in 
 - Consent changes and account deletion requests.
 - Full database for later phases: assessments, photos, metrics, reports, recommendation rules, audit log, retention.
 
-## Phase 2 (this version)
+## Phase 2
 
 - Guided skin photo: front camera with an oval guide and live checks, or a chosen photo.
 - Photo checks in the browser with MediaPipe Face Landmarker: exactly one face, centred, straight, eyes open, sharp, and well lit. A poor photo is refused with a plain reason. These checks judge the photo only; they do not analyse skin.
@@ -22,7 +22,17 @@ Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in 
 - Skin engines sit behind one adapter (`src/lib/engines`). Only the DEMO DATA engine is connected; it makes test numbers, and every screen and record marks them DEMO DATA. Real engines are added once their accounts and contracts exist.
 - One scan becomes one complete assessment in a single database transaction (`record_assessment`), or nothing is saved. If the engine is down, the customer sees a calm retry and no record exists.
 - Only measurements the engine really supports are stored or shown. Skin age stays off unless `NEXT_PUBLIC_SHOW_SKIN_AGE=true`. No overall score is shown unless the engine provides one.
-- Results page with the facial map. The PDF report comes in Phase 3.
+- Results page with the facial map.
+
+## Phase 3 (this version)
+
+- Every completed assessment gets exactly one PDF report (`src/lib/report`), made right after the scan from stored data only: cover, A overall, B facial map, C individual concerns, D recommendations, E Meet Vyra, F summary.
+- The report keeps the name, age and concerns from the day of the scan. Later profile edits never change it, and the stored PDF is never regenerated or replaced.
+- Every page carries the engine name and version, the photo check result and "not a medical diagnosis". DEMO DATA reports are watermarked on every page.
+- An engine score is shown only if the engine gives one. Recommendations and care priorities stay empty until a qualified professional approves the rules. Section E only suggests talking to a clinic professional about Vyra; it never recommends a treatment or setting.
+- PDFs are stored privately with a SHA-256 fingerprint. Downloads go through the app, which checks the customer's access and the fingerprint first.
+- Report history page (`/portal/reports`) and a Download PDF button on each result.
+- Fonts (Space Grotesk, Inter, IBM Plex Mono) are embedded from `assets/fonts` under the SIL Open Font Licence.
 
 ## Customer record rules enforced by the database
 
@@ -56,7 +66,7 @@ Confirmation emails go to Mailpit at http://127.0.0.1:54324.
 npm test                  # database rules and validation (local Supabase only)
 npm run build && npm start &
 npm run test:e2e          # sign-up to deletion request in a real browser, phone and desktop sizes
-node tests/e2e/scan-flow.cjs  # guided capture, refused photos, DEMO DATA results
+node tests/e2e/scan-flow.cjs  # guided capture, refused photos, DEMO DATA results, PDF reports
 ```
 
 `scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg and a camera.y4m video). They are not committed. To rehearse an engine outage, start the app with `AEVORO_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
@@ -64,5 +74,6 @@ node tests/e2e/scan-flow.cjs  # guided capture, refused photos, DEMO DATA result
 ## Third-party components
 
 - MediaPipe Tasks Vision and the Face Landmarker model (Apache-2.0), served from this site, used only for photo checks in the browser.
+- React-pdf (MIT) for the PDF reports; Space Grotesk, Inter and IBM Plex Mono (SIL Open Font Licence, licences in `assets/fonts`).
 
 The database tests refuse to run against anything but the local stack.

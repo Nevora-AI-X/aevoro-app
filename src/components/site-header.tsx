@@ -3,6 +3,7 @@ import { Logo } from "@/components/logo";
 
 const NAV = [
   { href: "/portal", label: "Dashboard" },
+  { href: "/portal/reports", label: "Reports" },
   { href: "/portal/profile", label: "Profile" },
   { href: "/portal/security", label: "Security" },
 ];

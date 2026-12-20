@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FacialMap, type MapRegion, type ZoneMetric } from "@/components/facial-map";
-import { Alert, Button, Card, Eyebrow, PageTitle } from "@/components/ui";
+import { Alert, ButtonLink, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireCustomer } from "@/lib/auth";
 import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -32,10 +32,11 @@ async function AssessmentContent({ params, searchParams }: PageProps<"/portal/as
   const { data: a } = await supabase.from("skin_assessments").select("*").eq("id", id).maybeSingle();
   if (!a || a.customer_id !== customer.id) notFound();
 
-  const [{ data: metrics }, { data: regions }, { data: image }] = await Promise.all([
+  const [{ data: metrics }, { data: regions }, { data: image }, { data: report }] = await Promise.all([
     supabase.from("skin_metrics").select("metric_key, zone, score, estimate, category").eq("assessment_id", id),
     supabase.from("facial_analysis_regions").select("zone, outline").eq("assessment_id", id),
     supabase.from("assessment_images").select("storage_path, width, height").eq("assessment_id", id).eq("kind", "capture").maybeSingle(),
+    supabase.from("report_documents").select("sha256, generated_at").eq("assessment_id", id).order("version", { ascending: false }).limit(1).maybeSingle(),
   ]);
 
   let photoUrl: string | null = null;
@@ -140,10 +141,17 @@ async function AssessmentContent({ params, searchParams }: PageProps<"/portal/as
         </Card>
         <Card className="space-y-3">
           <h2 className="font-display text-2xl font-light">PDF report</h2>
-          <p className="text-muted">A downloadable AEVORO PDF of this analysis arrives in the next update.</p>
-          <Button type="button" variant="secondary" disabled>
+          <p className="text-muted">
+            Your AEVORO report for this analysis. It was made once, on the day of the scan, and is never changed.
+          </p>
+          <ButtonLink variant="secondary" href={`/portal/assessments/${a.id}/report`} download>
             Download PDF
-          </Button>
+          </ButtonLink>
+          {report && (
+            <p className="text-xs text-muted">
+              Fingerprint <span className="data break-all">{report.sha256.slice(0, 16)}</span>
+            </p>
+          )}
         </Card>
       </div>
 

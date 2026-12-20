@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "8mb" },
   },
   partialPrefetching: true,
+  // The PDF report reads its fonts from disk; ship them with every portal function that can make a report.
+  outputFileTracingIncludes: {
+    "/portal/**": ["./assets/fonts/**/*"],
+  },
   turbopack: {
     rules: {
       "*.css": {

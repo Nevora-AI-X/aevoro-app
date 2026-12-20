@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { getEngine } from "@/lib/engines";
 import { EngineUnavailableError, type EngineResult, type SkinEngine } from "@/lib/engines/types";
 import { METRIC_KEYS } from "@/lib/metrics";
+import { issueReport } from "@/lib/report/issue";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { CaptureReport } from "./capture";
 
@@ -142,6 +143,14 @@ export async function recordScan(
   if (error || typeof id !== "string") {
     await admin.storage.from("assessment-images").remove([path]);
     return { ok: false, reason: failureFrom(error?.message ?? "") };
+  }
+
+  // The PDF is issued as soon as the assessment is complete. If that fails, the
+  // assessment still stands and the PDF is issued the first time it is opened.
+  try {
+    await issueReport(admin, id);
+  } catch (pdfError) {
+    console.error("Report could not be issued yet", pdfError);
   }
   return { ok: true, id };
 }

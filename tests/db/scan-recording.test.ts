@@ -157,3 +157,57 @@ describe('Phase 2: one scan becomes one complete assessment, or nothing', () => 
     expect(profile.version).toBe(1)
   })
 })
+
+describe('Phase 3: one PDF report per assessment, never changed', () => {
+  it('issues exactly one PDF, and editing the profile leaves it byte for byte the same', async () => {
+    const { issueReport, readReport } = await import('@/lib/report/issue')
+    const { loadReportData } = await import('@/lib/report/data')
+    const c = await registeredCustomer('report', { p_full_name: 'Aisyah Rahman', p_age_years: 34 })
+    const outcome = await recordScan({ customerId: c.id, photo: await phonePhoto(), capture })
+    if (!outcome.ok) throw new Error(outcome.reason)
+
+    // Issued with the scan; asking again (even twice at once) returns the same single report.
+    const [r1, r2] = await Promise.all([issueReport(admin, outcome.id), issueReport(admin, outcome.id)])
+    expect(r1!.id).toBe(r2!.id)
+    const { data: rows } = await admin.from('report_documents').select('id, version').eq('assessment_id', outcome.id)
+    expect(rows).toHaveLength(1)
+    const files = await admin.storage.from('reports').list(`${c.id}/${outcome.id}`)
+    expect(files.data).toHaveLength(1)
+
+    const before = await readReport(admin, r1!)
+    expect(before.subarray(0, 5).toString()).toBe('%PDF-')
+
+    await c.client.rpc('update_profile', {
+      p_full_name: 'Aisyah binti Rahman', p_age_years: 35, p_mobile: '+60 12-345 6789', p_country: 'MY', p_main_concerns: ['lines'],
+    })
+    const again = await issueReport(admin, outcome.id)
+    const after = await readReport(admin, again!)
+    expect(after.equals(before)).toBe(true)
+
+    // Even rebuilt from scratch, the report data still comes from the day of the scan.
+    const data = await loadReportData(admin, outcome.id)
+    expect(data.fullName).toBe('Aisyah Rahman')
+    expect(data.age).toBe(34)
+    expect(data.mainConcerns).toEqual(['pores', 'redness'])
+
+    // The stored PDF can't be replaced or deleted outside the deletion process.
+    const edit = await admin.from('report_documents').update({ sha256: '0'.repeat(64) }).eq('id', r1!.id)
+    expect(edit.error).not.toBeNull()
+    // Customers can't fetch report files directly.
+    const direct = await c.client.storage.from('reports').download(r1!.storage_path)
+    expect(direct.error).not.toBeNull()
+  })
+
+  it('refuses a report for an assessment that is not complete', async () => {
+    const c = await registeredCustomer('report-pending')
+    const profile = await latestProfile(c.id)
+    const { data: a } = await admin.from('skin_assessments').insert({
+      customer_id: c.id, profile_id: profile.id, age_at_assessment: 34, provider: 'demo',
+      provider_model_version: 'demo-1', is_demo: true,
+    }).select().single()
+    const { error } = await admin.from('report_documents').insert({
+      assessment_id: a!.id, customer_id: c.id, version: 1, storage_path: `${c.id}/x.pdf`, sha256: 'a'.repeat(64), template_version: 't',
+    })
+    expect(error?.message).toMatch(/completed assessments/)
+  })
+})

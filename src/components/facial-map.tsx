@@ -1,23 +1,10 @@
+import { faceCrop } from "@/lib/face-crop";
 import { METRIC_INFO, ZONE_LABEL, type MetricKey, type Zone } from "@/lib/metrics";
 
 export type MapRegion = { zone: Zone; outline: [number, number][][] };
 export type ZoneMetric = { zone: Zone; key: MetricKey; score: number };
 
 const ORDER: Zone[] = ["forehead", "under_eyes", "nose", "right_cheek", "left_cheek", "chin"];
-const clamp = (v: number) => Math.min(1, Math.max(0, v));
-
-/** The part of the photo around the measured zones, so the map shows the face rather than the whole photo. */
-function faceCrop(regions: MapRegion[]) {
-  const pts = regions.flatMap((r) => r.outline.flat());
-  if (!pts.length) return { x0: 0, y0: 0, x1: 1, y1: 1 };
-  const xs = pts.map((p) => p[0]);
-  const ys = pts.map((p) => p[1]);
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const w = maxX - minX;
-  const h = maxY - minY;
-  return { x0: clamp(minX - w * 0.4), x1: clamp(maxX + w * 0.4), y0: clamp(minY - h * 0.45), y1: clamp(maxY + h * 0.3) };
-}
-
 /** The photo with the measured face zones drawn on it, plus the same information as a list. */
 export function FacialMap({
   src,
@@ -34,7 +21,7 @@ export function FacialMap({
 }) {
   // Drawing units: 1000 across the full photo, and the same scale down it.
   const vbH = (1000 * height) / width;
-  const crop = faceCrop(regions);
+  const crop = faceCrop(regions.flatMap((reg) => reg.outline));
   const cw = crop.x1 - crop.x0;
   const ch = crop.y1 - crop.y0;
   const viewBox = `${crop.x0 * 1000} ${crop.y0 * vbH} ${cw * 1000} ${ch * vbH}`;

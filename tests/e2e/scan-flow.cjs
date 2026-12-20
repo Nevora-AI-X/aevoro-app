@@ -122,10 +122,42 @@ async function upload(page, file) {
     ok("Photo loads through a private link", imgOk);
     await page.screenshot({ path: `${OUT}/results-desktop.png`, fullPage: true });
 
+    // The PDF report: one per assessment, made on the day, unchanged by later profile edits.
+    const pdfPath = async () => {
+      const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download PDF" }).click()]);
+      return download.path();
+    };
+    const pdf1 = fs.readFileSync(await pdfPath());
+    ok("PDF downloads", pdf1.subarray(0, 5).toString() === "%PDF-");
+    fs.writeFileSync(`${OUT}/report.pdf`, pdf1);
+    const text = require("child_process").execFileSync("pdftotext", ["-layout", `${OUT}/report.pdf`, "-"]).toString();
+    const pages = Number(/Pages:\s+(\d+)/.exec(require("child_process").execFileSync("pdfinfo", [`${OUT}/report.pdf`]).toString())[1]);
+    ok("PDF has the cover and sections A to F", /Personalised Skin Analysis Report/.test(text) && ["SECTION A", "SECTION B", "SECTION C", "SECTION D", "SECTION E", "SECTION F"].every((x) => text.includes(x)));
+    ok("PDF shows name, Customer ID, age and report number", text.includes("Test Scan Customer") && /AEVORO-\d{6}/.test(text) && /Age at assessment\s+35/.test(text) && /AEVORO-R-\d{4}-\d{6}/.test(text));
+    // Read each page on its own: the rotated watermark comes out as its own line in raw mode.
+    const pageText = (n) => require("child_process").execFileSync("pdftotext", ["-raw", "-f", String(n), "-l", String(n), `${OUT}/report.pdf`, "-"]).toString();
+    const perPage = Array.from({ length: pages }, (_, i) => pageText(i + 1));
+    ok("Every PDF page is watermarked DEMO DATA", pages > 0 && perPage.every((t) => t.split("\n").some((l) => l.trim() === "DEMO DATA")), `${pages} pages`);
+    ok("Every PDF page has the footer and page number", perPage.every((t, i) => t.includes("not a medical diagnosis") && t.includes(`· ${i + 1}/${pages}`)));
+    ok("PDF has no hidden measurements", !/hydration|moisture|collagen|elastin|firmness|skin age/i.test(text));
+    await page.goto(BASE + "/portal/profile");
+    await page.getByLabel("Full name").fill("Changed Name Later");
+    await page.getByLabel("Age", { exact: true }).fill("40");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await seen(page, "Profile saved.");
+    await page.goto(`${BASE}/portal/reports`);
+    await seen(page, "Skin analysis 1");
+    await page.getByRole("link", { name: "Skin analysis 1", exact: true }).click();
+    await seen(page, "What the photo shows");
+    const pdf2 = fs.readFileSync(await pdfPath());
+    ok("Old PDF unchanged byte for byte after profile edit", pdf2.equals(pdf1));
+    ok("Old report still shows the old name and age", (await page.locator("dt:has-text('Age at analysis') + dd").innerText()) === "35" && (await seen(page, "Test Scan Customer")));
+
     const { data: a } = await admin.from("skin_assessments").select("*").eq("customer_id", c.id).single();
     const { data: profiles } = await admin.from("customer_profiles").select("version, age_years").eq("customer_id", c.id).order("version");
     ok("Database stored age 35 with the assessment", a.age_at_assessment === 35 && a.status === "completed" && a.is_demo === true);
-    ok("Age change saved as a new profile version", profiles.length === 2 && profiles[1].age_years === 35);
+    // Versions: 1 from sign-up, 2 from the age confirmed at the scan, 3 from the later profile edit.
+    ok("Age changes saved as new profile versions", profiles.length === 3 && profiles[1].age_years === 35 && profiles[2].age_years === 40, JSON.stringify(profiles));
     const { data: img } = await admin.from("assessment_images").select("storage_path").eq("assessment_id", a.id).single();
     const file = await admin.storage.from("assessment-images").download(img.storage_path);
     const meta = await sharp(Buffer.from(await file.data.arrayBuffer())).metadata();
@@ -143,6 +175,10 @@ async function upload(page, file) {
     ok("Camera photo saved as assessment 2", await seen(page, "Skin analysis 2"));
     ok("Two assessments, none replaced", (await count(c.id)) === 2);
 
+    await page.goto(BASE + "/portal");
+    await page.goto(BASE + "/portal/reports");
+    await seen(page, "Skin analysis 2");
+    ok("Report history lists both reports with PDFs", (await page.getByRole("link", { name: /Download PDF for skin analysis/ }).count()) === 2);
     await page.goto(BASE + "/portal");
     ok("Dashboard counts 2 reports", await seen(page, "Report history") && (await page.locator("text=Skin reports").locator("..").innerText()).includes("2"));
     ok("History links to both analyses", (await page.locator('a[href^="/portal/assessments/"]').count()) >= 2);
