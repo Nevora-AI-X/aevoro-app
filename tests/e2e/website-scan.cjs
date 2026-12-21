@@ -50,7 +50,10 @@ const blur = (page) => page.addStyleTag({ content: "#sVid,#sImg{filter:blur(40px
   ok("Photo is analysed after the shutter", await a.page.locator("#sOut").waitFor({ state: "visible", timeout: 20000 }).then(() => true, () => false));
   ok("Report shows a score", /^\d+$/.test((await a.page.locator("#sScore").textContent()) || ""));
   const full = a.page.locator("#sFull");
-  ok("Result offers the full analysis, not the partner form", (await full.isVisible()) && (await full.getAttribute("href")) === "/signup");
+  ok("Result asks people to register free for the full report", (await a.page.locator("#sNext").isVisible()) && (await full.isVisible()) && (await full.getAttribute("href")) === "/signup" && /Register free/.test(await full.textContent()));
+  const login = a.page.locator("#sLogin");
+  ok("Result lets registered people sign in instead", (await login.isVisible()) && (await login.getAttribute("href")) === "/login");
+  await a.page.locator("#sReport").screenshot({ path: `${SHARE}/website-scan-register.png` });
 
   // Uploads are checked the same way before anything is analysed.
   await a.page.locator("#sAgain").click();
@@ -100,6 +103,33 @@ const blur = (page) => page.addStyleTag({ content: "#sVid,#sImg{filter:blur(40px
   await guideSays(c.page, "Looks good");
   ok("Scan fits a phone screen", await c.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await c.browser.close();
+
+  // Phone size: the report and the register step fit, with buttons big enough to tap.
+  const d = await open("camera.y4m", { width: 390, height: 844 });
+  await d.page.locator("#sFile").setInputFiles(path.join(FACES, "portrait.jpg"));
+  await d.page.locator("#sNext").waitFor({ state: "visible", timeout: 20000 });
+  ok("Register step fits a phone screen", await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  const tap = await d.page.evaluate(() => ["sFull", "sLogin", "sAgain"].map((id) => document.getElementById(id).getBoundingClientRect().height));
+  ok("Register, sign-in and scan-again are easy to tap on a phone", tap.every((h) => h >= 44), tap.join(","));
+  await d.page.locator("#sReport").screenshot({ path: `${SHARE}/website-scan-register-phone.png` });
+  await d.browser.close();
+
+  // The GitHub Pages copy of the website sends people to the app's own address.
+  const g = await chromium.launch();
+  const gctx = await g.newContext();
+  await gctx.route("https://nevora-ai-x.github.io/aevora-website/**", async (route) => {
+    const u = new URL(route.request().url());
+    const response = await route.fetch({ url: BASE + u.pathname.replace("/aevora-website", "") + u.search });
+    await route.fulfill({ response });
+  });
+  const gp = await gctx.newPage();
+  await gp.goto("https://nevora-ai-x.github.io/aevora-website/#skin");
+  ok(
+    "GitHub Pages copy links Register and Sign in to the app",
+    (await gp.locator("#sFull").getAttribute("href")) === "https://aevoro.netlify.app/signup" &&
+      (await gp.locator("#sLogin").getAttribute("href")) === "https://aevoro.netlify.app/login",
+  );
+  await g.close();
 
   ok("No browser errors", errors.length === 0, errors.slice(0, 4).join(" | "));
   console.log(results.join("\n"));

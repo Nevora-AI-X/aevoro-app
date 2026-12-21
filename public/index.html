@@ -95,6 +95,17 @@ a{color:inherit}
 .zones div{border:1px solid rgba(16,28,44,.1);border-radius:var(--r-s);padding:10px;text-align:center;font-size:13.5px;color:var(--ink2)}
 .zones b{display:block;font:400 22px var(--display);color:var(--ink)}
 @media(max-width:480px){.zones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.next{margin-top:var(--sp3);padding:clamp(18px,2.4vw,26px);border-radius:var(--r-m);background:linear-gradient(180deg,rgba(11,102,208,.07),rgba(11,102,208,.02));border:1px solid rgba(11,102,208,.22)}
+.next h3{margin:10px 0 6px}
+.next>p{color:var(--ink2);margin:0 0 var(--sp1)}
+.unlock{list-style:none;margin:0 0 var(--sp2);padding:0}
+.unlock li{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid rgba(16,28,44,.08);font-size:15px}
+.unlock li:first-child{border-top:0}
+.unlock svg{width:18px;height:18px;flex:none;color:var(--action)}
+.next .ctas{justify-content:flex-start;align-items:center;column-gap:22px}
+.signin{display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--action);text-decoration:none}
+.signin:hover{text-decoration:underline;text-underline-offset:4px}
+.next .note{margin:var(--sp2) 0 0}
 .center{text-align:center}.center h2,.center p{margin-inline:auto}.center h2{max-width:22ch}
 .mt{margin-top:var(--sp3)}
 .concept{display:inline-flex;align-items:center;gap:8px;font:500 11.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);border:1px dashed var(--chrome);border-radius:999px;padding:5px 12px}
@@ -413,8 +424,20 @@ dialog form{display:grid;gap:14px;padding:28px}
         <div id="sBars"></div>
         <div class="mono" style="margin-top:var(--sp3)">By zone · evenness</div>
         <div class="zones" id="sZones"></div>
-        <p class="note" style="margin-top:var(--sp2)">This preview measures colour and texture in your photo only. Lighting and camera change the results. It is not a medical diagnosis.<span id="sFullNote" hidden> The full AEVORA analysis gives you your own account, your history and a PDF report.</span></p>
-        <div class="ctas" style="justify-content:flex-start;margin-top:var(--sp2)"><a class="btn pri" id="sFull" href="/signup" hidden>Get the full analysis <span class="arrow" aria-hidden="true">→</span></a><button id="sAgain">Scan another photo</button></div>
+        <p class="note" style="margin-top:var(--sp2)">This preview measures colour and texture in your photo only. Lighting and camera change the results. It is not a medical diagnosis.</p>
+        <div class="next" id="sNext">
+          <div class="mono">Full report · free</div>
+          <h3>Continue to your full skin report</h3>
+          <p>Register free to unlock:</p>
+          <ul class="unlock">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>A face map with findings for each area</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>A PDF report to download or send</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Your saved history, to compare scans over time</li>
+          </ul>
+          <div class="ctas"><a class="btn pri" id="sFull" href="https://aevoro.netlify.app/signup">Register free <span class="arrow" aria-hidden="true">→</span></a><a class="signin" id="sLogin" href="https://aevoro.netlify.app/login">Already registered? Sign in</a></div>
+          <p class="note">This preview photo stays on your device and isn't saved. In your account you take a new photo, after you agree to how it is used.</p>
+        </div>
+        <div class="ctas" style="justify-content:flex-start;margin-top:var(--sp3)"><button id="sAgain">Scan another photo</button></div>
       </div>
     </div>
   </div>
@@ -597,9 +620,10 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-interest]'
 const fx=$('sFx'),cx=fx.getContext('2d'),img=$('sImg'),frame=$('sFrame');
 let running=false;
 const steps=['Reading your photo','Mapping skin zones','Measuring tone and texture','Building your report'];
-// The full analysis lives in the AEVORA app. On the GitHub Pages test copy there is no app yet, so the button stays hidden.
-const FULL=location.hostname.endsWith('github.io')?'':'/signup';
-if(FULL){$('sFull').href=FULL;$('sFull').hidden=false;$('sFullNote').hidden=false}
+// The full report lives in the AEVORA app. The GitHub Pages copy sends people to the app's own address;
+// the app's copy of this page links to its own pages.
+const APP=location.hostname.endsWith('github.io')?'https://aevoro.netlify.app':'';
+$('sFull').href=APP+'/signup';$('sLogin').href=APP+'/login';
 // Photo checks with MediaPipe's face and hand models, served from this site (no third-party CDN).
 // They only judge whether a photo is usable: the whole face inside the oval, nothing covering it,
 // one face, looking straight, eyes open, even light and a sharp photo. They do not analyse skin.
