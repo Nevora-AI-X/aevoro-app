@@ -30,7 +30,7 @@ export type EngineMetric = {
 export type EngineUsage = { model: string; inputTokens: number; outputTokens: number; costUsd: number };
 
 export type EngineResult = {
-  /** Only when the engine itself provides one. AEVORA never makes up an overall score. */
+  /** Only when the engine itself provides one. AEVORO never makes up an overall score. */
   overall: number | null;
   metrics: EngineMetric[];
   regions: { zone: Zone; outline: ZoneOutline }[];

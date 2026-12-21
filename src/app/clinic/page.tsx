@@ -63,7 +63,7 @@ async function ClientList({ searchParams }: { searchParams: PageProps<"/clinic">
         <Card className="space-y-2">
           <p>{q ? "No client matches that search." : "No clients have shared their record with your clinic yet."}</p>
           <p className="text-sm text-muted">
-            Clients link their record in their AEVORA profile with your clinic code. You only see clients who have done
+            Clients link their record in their AEVORO profile with your clinic code. You only see clients who have done
             that and agreed to share.
           </p>
         </Card>

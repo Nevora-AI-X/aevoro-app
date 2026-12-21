@@ -23,11 +23,11 @@ import type { ReportData } from "./data";
 import type { VyraAbout } from "./vyra";
 
 // Version 2 adds the clinic visit to the cover of photos taken at a treatment.
-// Version 3 uses the official AEVORA wordmark and name.
+// Version 3 uses the official AEVORO wordmark and name.
 // Version 4 shows AI observations as levels (few, some or more visible signs), with notes on the photo.
 // Version 5 puts the wordmark on every page, lists the sections on the cover and gives
-// "Meet VYRA" its own block, which carries AEVORA's approved description of VYRA once there is one.
-export const TEMPLATE_VERSION = "aevora-report-5";
+// "Meet VYRA" its own block, which carries AEVORO's approved description of VYRA once there is one.
+export const TEMPLATE_VERSION = "aevoro-report-6";
 
 // Brand fonts, embedded in every PDF (SIL Open Font Licence; licences in assets/fonts).
 const fontDir = path.join(process.cwd(), "assets/fonts");
@@ -200,11 +200,11 @@ const s = StyleSheet.create({
   },
 });
 
-/** The official AEVORA wordmark, from the company's logo files (letters span 1130 x 100). */
+/** The official AEVORO wordmark, from the company's logo files (letters span 1142 x 100). */
 function Wordmark({ height = 12 }: { height?: number }) {
   const ink = C.logo;
   return (
-    <Svg width={(height * 1130) / 100} height={height} viewBox="0 0 1130 100">
+    <Svg width={(height * 1142) / 100} height={height} viewBox="0 0 1142 100">
       <Polygon points="0,100 70,0 90,0 160,100 141,100 80,12.9 19,100" fill={ink} />
       <Rect x="200" y="0" width="130" height="16" fill={ink} />
       <Rect x="200" y="42" width="112" height="16" fill={ink} />
@@ -222,7 +222,11 @@ function Wordmark({ height = 12 }: { height?: number }) {
         d="M780,0 H891 A29,29 0 0 1 891,58 H780 Z M796,16 H891 A13,13 0 0 1 891,42 H796 Z"
       />
       <Polygon points="878,58 900,58 932,100 910,100" fill={ink} />
-      <Polygon points="970,100 1040,0 1060,0 1130,100 1111,100 1050,12.9 989,100" fill={ink} />
+      <Path
+        fillRule="evenodd"
+        fill={ink}
+        d="M1022,0 H1092 A50,50 0 0 1 1092,100 H1022 A50,50 0 0 1 1022,0 Z M1022,16 A34,34 0 0 0 1022,84 H1092 A34,34 0 0 0 1092,16 Z"
+      />
     </Svg>
   );
 }
@@ -436,7 +440,7 @@ function MeetVyra({ vyra }: { vyra: VyraAbout | null }) {
           }}
         >
           <View>
-            <Text style={onNavyLabel}>AEVORA&apos;s device</Text>
+            <Text style={onNavyLabel}>AEVORO&apos;s device</Text>
             <Text
               style={{
                 fontFamily: "Space Grotesk",
@@ -518,10 +522,10 @@ function MeetVyra({ vyra }: { vyra: VyraAbout | null }) {
       </View>
       {vyra ? (
         <Text style={[s.muted, { fontSize: 8, marginTop: 8 }]}>
-          {`General information about AEVORA's device, the same in every report. It is not based on your photo or results. ${suits}`}
+          {`General information about AEVORO's device, the same in every report. It is not based on your photo or results. ${suits}`}
         </Text>
       ) : (
-        <Text style={{ marginTop: 10 }}>{`VYRA is AEVORA's device. ${suits}`}</Text>
+        <Text style={{ marginTop: 10 }}>{`VYRA is AEVORO's device. ${suits}`}</Text>
       )}
     </View>
   );
@@ -532,7 +536,7 @@ export function ReportDocument({
   vyra = null,
 }: {
   data: ReportData;
-  /** AEVORA's approved description of VYRA (see vyra.ts). */
+  /** AEVORO's approved description of VYRA (see vyra.ts). */
   vyra?: VyraAbout | null;
 }) {
   registerFonts();
@@ -593,10 +597,10 @@ export function ReportDocument({
 
   return (
     <Document
-      title={`AEVORA skin analysis report ${data.reportNumber}`}
-      author="AEVORA"
-      creator="AEVORA AI Skin Intelligence"
-      producer="AEVORA"
+      title={`AEVORO skin analysis report ${data.reportNumber}`}
+      author="AEVORO"
+      creator="AEVORO AI Skin Intelligence"
+      producer="AEVORO"
       subject="Personalised skin analysis report"
       language="en-MY"
       creationDate={date}
@@ -625,7 +629,7 @@ export function ReportDocument({
               }}
             >
               <Text style={{ color: C.demo }}>
-                DEMO DATA. The numbers in this report come from AEVORA&apos;s
+                DEMO DATA. The numbers in this report come from AEVORO&apos;s
                 test engine. They are not an analysis of this person&apos;s skin
                 and must not be used for any decision.
               </Text>
@@ -727,12 +731,12 @@ export function ReportDocument({
             ) : (
               <Text>
                 {data.readings === "levels"
-                  ? "These are AI observations: how visible each sign is in this photo. There is no overall score, and AEVORA never makes one up."
-                  : `${data.engine.name} does not give an overall score, so this report does not show one. AEVORA never makes up a score an engine does not provide.`}
+                  ? "These are AI observations: how visible each sign is in this photo. There is no overall score, and AEVORO never makes one up."
+                  : `${data.engine.name} does not give an overall score, so this report does not show one. AEVORO never makes up a score an engine does not provide.`}
               </Text>
             )}
             <Text style={[s.muted, { marginTop: 6 }]}>
-              {`${data.metrics.length} visible ${data.readings === "levels" ? "signs were observed" : "features were measured"}. A summary sentence will appear here once a qualified professional has approved AEVORA's report rules.`}
+              {`${data.metrics.length} visible ${data.readings === "levels" ? "signs were observed" : "features were measured"}. A summary sentence will appear here once a qualified professional has approved AEVORO's report rules.`}
             </Text>
           </Section>
 
@@ -842,7 +846,7 @@ export function ReportDocument({
 
           <Section letter="D" title="Personalised recommendations">
             <Text>
-              AEVORA only gives recommendations from rules approved by a named,
+              AEVORO only gives recommendations from rules approved by a named,
               qualified professional. None are approved yet, so this report has
               no personal recommendations.
             </Text>

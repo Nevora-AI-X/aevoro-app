@@ -12,7 +12,7 @@ export async function beginTotp(): Promise<Enrollment> {
   }
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: "totp",
-    issuer: "AEVORA",
+    issuer: "AEVORO",
     friendlyName: "Authenticator app",
   });
   if (error || !data) return { error: "We couldn't start the set-up. Please try again." };

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* AEVORA design tokens, from the brand kit (brand/tokens.json). */
+/* AEVORO design tokens, from the brand kit (brand/tokens.json). */
 @theme {
   --color-surface: #f5f8fc;
   --color-raised: #ffffff;

@@ -1,7 +1,7 @@
 /**
- * What the PDF report says about VYRA, AEVORA's device, in section E "Meet VYRA".
+ * What the PDF report says about VYRA, AEVORO's device, in section E "Meet VYRA".
  *
- * Only AEVORA's own approved wording goes here, word for word. It is general information about
+ * Only AEVORO's own approved wording goes here, word for word. It is general information about
  * the device: the same in every report, never based on the client's photo or results, and with
  * no medical claims, no treatment settings and no promise of results.
  *
@@ -17,7 +17,7 @@ export type VyraAbout = {
   whatItDoes: string[];
   /** How a clinic uses VYRA in a treatment, and what a client can expect. */
   inTreatment: string;
-  /** Who at AEVORA approved this wording, and the date (YYYY-MM-DD). Kept as a record, not printed. */
+  /** Who at AEVORO approved this wording, and the date (YYYY-MM-DD). Kept as a record, not printed. */
   approvedBy: string;
   approvedOn: string;
   /** Marks made-up wording for a design preview. A real report is never issued with it. */
@@ -25,7 +25,7 @@ export type VyraAbout = {
 };
 
 /**
- * AEVORA's approved description of VYRA. Null until AEVORA supplies and approves it:
- * until then, section E only says that VYRA is AEVORA's device.
+ * AEVORO's approved description of VYRA. Null until AEVORO supplies and approves it:
+ * until then, section E only says that VYRA is AEVORO's device.
  */
 export const VYRA_ABOUT: VyraAbout | null = null;

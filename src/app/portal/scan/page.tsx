@@ -62,7 +62,7 @@ async function ScanContent() {
         </Alert>
       )}
       {engine.id === "claude" && (
-        <p className="text-sm text-muted">An AI model run for AEVORA by Anthropic describes what your photo shows.</p>
+        <p className="text-sm text-muted">An AI model run for AEVORO by Anthropic describes what your photo shows.</p>
       )}
       {left && (
         <p className="text-sm text-muted">

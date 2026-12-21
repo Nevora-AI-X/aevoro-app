@@ -54,25 +54,25 @@ export function RegistrationConsents({ errors = {}, values = {} }: { errors?: Fi
       <ConsentBox name="consentPrivacy" required defaultChecked={on("consentPrivacy")} errors={errors.consentPrivacy}>
         I have read the{" "}
         <Link href="/privacy" target="_blank" className="text-action underline underline-offset-4">
-          AEVORA privacy notice
+          AEVORO privacy notice
         </Link>
         .
       </ConsentBox>
       <ConsentBox name="consentImages" required defaultChecked={on("consentImages")} errors={errors.consentImages}>
-        AEVORA may take and process photos of my face to describe the visible appearance of my skin, using an AI model
-        run for AEVORA by Anthropic in the United States. I can withdraw this at any time.
+        AEVORO may take and process photos of my face to describe the visible appearance of my skin, using an AI model
+        run for AEVORO by Anthropic in the United States. I can withdraw this at any time.
       </ConsentBox>
       <ConsentBox name="consentReports" required defaultChecked={on("consentReports")} errors={errors.consentReports}>
-        AEVORA may store my skin reports and photos so I can see my history and compare reports over time.
+        AEVORO may store my skin reports and photos so I can see my history and compare reports over time.
       </ConsentBox>
       <ConsentBox name="consentClinic" defaultChecked={on("consentClinic")}>
-        Share my skin record with the AEVORA clinic professional I visit, so they can discuss it with me.
+        Share my skin record with the AEVORO clinic professional I visit, so they can discuss it with me.
       </ConsentBox>
       <ConsentBox name="consentMarketing" defaultChecked={on("consentMarketing")}>
-        Send me news and offers from AEVORA by email.
+        Send me news and offers from AEVORO by email.
       </ConsentBox>
       <p className="pt-2 text-sm text-muted">
-        AEVORA does not use your photos to train AI models, and Anthropic does not either under its terms.
+        AEVORO does not use your photos to train AI models, and Anthropic does not either under its terms.
       </p>
     </fieldset>
   );

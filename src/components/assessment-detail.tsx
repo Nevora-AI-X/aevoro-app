@@ -100,10 +100,10 @@ export async function AssessmentDetail({
   const reportDate = formatDate(a.assessed_at);
   const demoNote = a.is_demo ? " This is a DEMO DATA test report, not a real skin analysis." : "";
   const shareMessage =
-    `Hi ${firstName(profile?.full_name ?? a.full_name_at_assessment)}, your AEVORA skin analysis report from ${reportDate} ` +
-    `(${a.report_number}) is ready. Sign in to your AEVORA account to view and download it: ${origin}/portal/assessments/${a.id}` +
+    `Hi ${firstName(profile?.full_name ?? a.full_name_at_assessment)}, your AEVORO skin analysis report from ${reportDate} ` +
+    `(${a.report_number}) is ready. Sign in to your AEVORO account to view and download it: ${origin}/portal/assessments/${a.id}` +
     demoNote;
-  const shareSubject = `${a.is_demo ? "[DEMO DATA] " : ""}Your AEVORA skin analysis report, ${reportDate}`;
+  const shareSubject = `${a.is_demo ? "[DEMO DATA] " : ""}Your AEVORO skin analysis report, ${reportDate}`;
 
   return (
     <div className="space-y-8">
@@ -214,14 +214,14 @@ export async function AssessmentDetail({
         <Card className="space-y-3">
           <h2 className="font-display text-2xl font-light">Recommendations</h2>
           <p className="text-muted">
-            Recommendations appear once a qualified professional has approved AEVORA&apos;s recommendation rules.
+            Recommendations appear once a qualified professional has approved AEVORO&apos;s recommendation rules.
             {staff ? "" : " For advice now, book a consultation with a skin professional."}
           </p>
         </Card>
         <Card className="space-y-3">
           <h2 className="font-display text-2xl font-light">PDF report</h2>
           <p className="text-muted">
-            {staff ? "The client's" : "Your"} AEVORA report for this analysis. It was made once, on the day of the scan,
+            {staff ? "The client's" : "Your"} AEVORO report for this analysis. It was made once, on the day of the scan,
             and is never changed.
           </p>
           <ButtonLink variant="secondary" href={pdfHref} download>

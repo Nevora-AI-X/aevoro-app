@@ -41,7 +41,7 @@ export async function downloadReport(id: string, onAllowed?: (customerId: string
     bytes = await readReport(admin, report);
   } catch (error) {
     console.error("Report integrity check failed", error);
-    return new Response("We couldn't verify this report. Please contact AEVORA.", { status: 500 });
+    return new Response("We couldn't verify this report. Please contact AEVORO.", { status: 500 });
   }
 
   return new Response(new Uint8Array(bytes), {

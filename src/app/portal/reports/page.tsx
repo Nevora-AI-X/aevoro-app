@@ -57,7 +57,7 @@ async function ReportList({ searchParams }: { searchParams: PageProps<"/portal/r
       {shown.length === 0 ? (
         <Card>
           <p className="text-muted">
-            No report matches “{q}”. Try a name, a report number such as AEVORA-R-2026-000001, or a date such as
+            No report matches “{q}”. Try a name, a report number such as AEVORO-R-2026-000001, or a date such as
             20/12/2026.
           </p>
         </Card>

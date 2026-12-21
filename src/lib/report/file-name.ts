@@ -1,5 +1,5 @@
 /**
- * "AEVORA report - Siti Aishah - 2026-12-20 - AEVORA-R-2026-000001.pdf": the client's name on the day
+ * "AEVORO report - Siti Aishah - 2026-12-20 - AEVORO-R-2026-000001.pdf": the client's name on the day
  * of the scan, the date (Malaysia time) and the report number, so saved files are easy to find.
  */
 export function reportFileName(r: { full_name_at_assessment: string; assessed_at: string; report_number: string }) {
@@ -9,7 +9,7 @@ export function reportFileName(r: { full_name_at_assessment: string; assessed_at
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 80);
-  return `AEVORA report - ${name || "client"} - ${date} - ${r.report_number}.pdf`;
+  return `AEVORO report - ${name || "client"} - ${date} - ${r.report_number}.pdf`;
 }
 
 /** A download header that keeps the name as written (RFC 5987), with a plain-letters copy for older browsers. */

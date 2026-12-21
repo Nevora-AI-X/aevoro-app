@@ -1,13 +1,13 @@
-# AEVORA AI Skin Intelligence
+# AEVORO AI Skin Intelligence
 
-Customer portal and skin record system for AEVORA. The public website (`public/index.html`, `stage.js`, `lib/`) is served unchanged at `/`. The portal lives under `/signup`, `/login`, `/register` and `/portal`.
+Customer portal and skin record system for AEVORO. The public website (`public/index.html`, `stage.js`, `lib/`) is served unchanged at `/`. The portal lives under `/signup`, `/login`, `/register` and `/portal`.
 
-Plan and decisions: see the AEVORA AI Skin Intelligence plan document shared in the project.
+Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in the project.
 
 ## Phase 1
 
 - Sign-up with email confirmation, then registration with required age (18+) and separate consents.
-- Automatic, never-reused Customer ID (`AEVORA-000001`).
+- Automatic, never-reused Customer ID (`AEVORO-000001`).
 - Login with optional two-step sign-in (authenticator app).
 - Profile editing saved as new versions; older reports keep the details from the day they were made.
 - Consent changes and account deletion requests.
@@ -45,7 +45,7 @@ Plan and decisions: see the AEVORA AI Skin Intelligence plan document shared in 
 - At a visit the professional takes a photo before and after the treatment. Each photo is a normal skin analysis with its own PDF, which names the visit on its cover. The client confirms their age at every photo.
 - Any two analyses can be compared side by side (`/portal/compare`, and from each visit). A change (in score, or between levels) is shown only when both photos were read by the same engine version and taken in similar light and head position, and the AI saw no heavy make-up or filter; otherwise the pair is marked not comparable. Photos chosen from a device or taken straight after a treatment carry a caution. Nothing calls a change an improvement.
 - Customers see every visit, its photos and its comparison under Treatments.
-- Staff accounts are created by AEVORA for now (an admin screen comes with the professional dashboard).
+- Staff accounts are created by AEVORO for now (an admin screen comes with the professional dashboard).
 
 ## Customer record rules enforced by the database
 
@@ -89,7 +89,7 @@ SKIN_ENGINE=claude ANTHROPIC_API_KEY=test-key-not-real ANTHROPIC_BASE_URL=http:/
 node tests/e2e/ai-scan.cjs    # AI observations as levels, photo notes, PDF, comparison, monthly limit
 ```
 
-`scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, hands.jpg, and camera.y4m and hands.y4m videos). hands.jpg is MediaPipe's public hand sample photo (`woman_hands.jpg`), and hands.y4m is a camera video made from it. `website-scan.cjs` tests the marketing website's simple scan at `/` and also needs far.y4m (the face small in the picture) and side.y4m (the face off to one side). They are not committed. To rehearse an engine outage, start the app with `AEVORA_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
+`scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, hands.jpg, and camera.y4m and hands.y4m videos). hands.jpg is MediaPipe's public hand sample photo (`woman_hands.jpg`), and hands.y4m is a camera video made from it. `website-scan.cjs` tests the marketing website's simple scan at `/` and also needs far.y4m (the face small in the picture) and side.y4m (the face off to one side). They are not committed. To rehearse an engine outage, start the app with `AEVORO_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
 
 ## Third-party components
 
