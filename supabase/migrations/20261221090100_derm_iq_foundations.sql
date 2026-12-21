@@ -513,7 +513,7 @@ begin
     new.quote_number := prev.quote_number;
     new.version := (select max(q.version) + 1 from public.quotations q where q.quote_number = prev.quote_number);
   else
-    new.quote_number := 'AEVORA-Q-' || lpad(nextval('public.quote_number_seq')::text, 6, '0');
+    new.quote_number := 'AEVORO-Q-' || lpad(nextval('public.quote_number_seq')::text, 6, '0');
     new.version := 1;
   end if;
   new.status := 'draft';

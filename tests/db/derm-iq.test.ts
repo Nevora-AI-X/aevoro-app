@@ -217,7 +217,7 @@ describe('Quotations', () => {
 
   it('is numbered, refused without a price or confirmed suitability, and frozen once issued', async () => {
     const { c, pro, price, q } = await setup('quote')
-    expect(q.quote_number).toMatch(/^AEVORA-Q-\d{6}$/)
+    expect(q.quote_number).toMatch(/^AEVORO-Q-\d{6}$/)
     expect(q.status).toBe('draft')
 
     // The customer doesn't see drafts.
