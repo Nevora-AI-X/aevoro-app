@@ -1,6 +1,6 @@
 import type { EvidenceLevel, Statement, StatementKind } from "../types";
 
-type Extra = Pick<Statement, "when" | "topic" | "slot">;
+type Extra = Pick<Statement, "when" | "topic" | "slot" | "sign">;
 
 /** A wording block the client may read. */
 export const client = (key: string, kind: StatementKind, body: string, evidence: EvidenceLevel, refs: string[], extra: Extra = {}): Statement => ({

@@ -94,6 +94,8 @@ export type Statement = {
   };
   topic?: FactorTopic;
   slot?: DaySlot;
+  /** In a module with several signs, the sign this block is about ({where} then names only its regions). */
+  sign?: RegionSign;
 };
 
 export type KnowledgeModule = {
