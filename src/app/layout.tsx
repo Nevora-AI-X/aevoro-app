@@ -26,6 +26,18 @@ export const metadata: Metadata = {
   },
   description: "Your personal AEVORO skin record, reports and progress.",
   robots: { index: false, follow: false },
+  // PNG icons first: Safari ignores SVG tab icons and keeps an old /favicon.ico for a long
+  // time, so the ?v= query gives it new addresses to fetch.
+  icons: {
+    icon: [
+      { url: "/favicon-32.png?v=3", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16.png?v=3", sizes: "16x16", type: "image/png" },
+      { url: "/favicon.svg?v=3", type: "image/svg+xml" },
+    ],
+    shortcut: "/favicon.ico?v=3",
+    apple: "/apple-touch-icon.png?v=3",
+  },
+  manifest: "/site.webmanifest",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

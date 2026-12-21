@@ -16,6 +16,17 @@ export default function CheckEmailPage() {
           We&apos;ve sent a confirmation link to your email. Open it on this device to continue to your profile.
         </p>
         <p className="text-sm text-muted">
+          Already have an AEVORO account with this email? Then no new email is sent.{" "}
+          <Link href="/login" className="text-action underline-offset-4 hover:underline">
+            Sign in
+          </Link>{" "}
+          instead, or{" "}
+          <Link href="/forgot-password" className="text-action underline-offset-4 hover:underline">
+            reset your password
+          </Link>
+          .
+        </p>
+        <p className="text-sm text-muted">
           No email after a few minutes? Check your spam folder, or{" "}
           <Link href="/signup" className="text-action underline-offset-4 hover:underline">
             try again
