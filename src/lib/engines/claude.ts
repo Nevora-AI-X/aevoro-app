@@ -21,7 +21,7 @@ import {
  * The model looks at a crop of the face and answers in a fixed format: for each sign, how
  * visible it is in this photo (few, some or more visible signs), or "unclear". There is no
  * free text, so it cannot name conditions, diagnose or suggest treatments, and every word the
- * customer reads is AEVORA's own. It never sees the customer's name, age or any other detail.
+ * customer reads is AEVORO's own. It never sees the customer's name, age or any other detail.
  * Its levels are observations, not measurements, so they are shown as levels, never as scores.
  */
 
@@ -83,7 +83,7 @@ export const Observations = z.object({
 export type ObservationsAnswer = z.infer<typeof Observations>;
 export type PhotoNotes = ObservationsAnswer["photo"];
 
-const SYSTEM = `You describe the visible appearance of facial skin in one photo for AEVORA, a skincare company. Your answer is shown to the person as "AI observations" next to a map of their face.
+const SYSTEM = `You describe the visible appearance of facial skin in one photo for AEVORO, a skincare company. Your answer is shown to the person as "AI observations" next to a map of their face.
 
 Rules:
 - Describe only what is visible in this photo. This is not a medical assessment: there is no place in the format for diagnoses, conditions or treatments.

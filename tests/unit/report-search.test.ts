@@ -5,9 +5,9 @@ import { cleanQuery, clientMatches, reportMatches } from '@/lib/report-search'
 // 20 December 2026, 14:05 in Kuala Lumpur
 const report = {
   full_name_at_assessment: 'Siti Aishah binti Ahmad',
-  report_number: 'AEVORA-R-2026-000012',
+  report_number: 'AEVORO-R-2026-000012',
   assessed_at: '2026-12-20T06:05:00Z',
-  customer_code: 'AEVORA-000007',
+  customer_code: 'AEVORO-000007',
 }
 
 describe('report search', () => {
@@ -23,14 +23,14 @@ describe('report search', () => {
   })
 
   it('finds a report by report number or part of it, and by Customer ID', () => {
-    expect(reportMatches(report, 'AEVORA-R-2026-000012')).toBe(true)
+    expect(reportMatches(report, 'AEVORO-R-2026-000012')).toBe(true)
     expect(reportMatches(report, '000012')).toBe(true)
-    expect(reportMatches(report, 'aevora-000007')).toBe(true)
+    expect(reportMatches(report, 'aevoro-000007')).toBe(true)
     expect(reportMatches(report, '000013')).toBe(false)
   })
 
-  it('still finds reports issued with the old AEVORO prefix', () => {
-    expect(reportMatches({ ...report, report_number: 'AEVORO-R-2026-000001' }, 'AEVORO-R-2026-000001')).toBe(true)
+  it('still finds reports issued with the earlier AEVORA prefix', () => {
+    expect(reportMatches({ ...report, report_number: 'AEVORA-R-2026-000001' }, 'AEVORA-R-2026-000001')).toBe(true)
   })
 
   it('finds a report by its date in Malaysia time, in the forms people type', () => {
@@ -48,7 +48,7 @@ describe('report search', () => {
 
   it('finds clients by name or Customer ID', () => {
     expect(clientMatches({ full_name: 'Siti Aishah', customer_code: 'AEVORO-000001' }, 'aishah')).toBe(true)
-    expect(clientMatches({ full_name: 'Siti Aishah', customer_code: 'AEVORO-000001' }, 'aevoro-000001')).toBe(true)
+    expect(clientMatches({ full_name: 'Siti Aishah', customer_code: 'AEVORA-000001' }, 'aevora-000001')).toBe(true)
     expect(clientMatches({ full_name: 'Siti Aishah', customer_code: 'AEVORO-000001' }, 'lim')).toBe(false)
   })
 
@@ -61,19 +61,19 @@ describe('report search', () => {
 
 describe('PDF file name', () => {
   it('has the name, the Malaysian date and the report number', () => {
-    expect(reportFileName(report)).toBe('AEVORA report - Siti Aishah binti Ahmad - 2026-12-20 - AEVORA-R-2026-000012.pdf')
+    expect(reportFileName(report)).toBe('AEVORO report - Siti Aishah binti Ahmad - 2026-12-20 - AEVORO-R-2026-000012.pdf')
   })
 
   it('drops characters that are not allowed in file names', () => {
     expect(reportFileName({ ...report, full_name_at_assessment: 'A/B: "C"' })).toBe(
-      'AEVORA report - A B C - 2026-12-20 - AEVORA-R-2026-000012.pdf',
+      'AEVORO report - A B C - 2026-12-20 - AEVORO-R-2026-000012.pdf',
     )
   })
 
   it('keeps names as written for modern browsers, with a plain copy for old ones', () => {
     const header = attachmentHeader(reportFileName({ ...report, full_name_at_assessment: "Nur'ain Zoë 陈美玲" }))
-    expect(header).toContain('filename="AEVORA report - Nur\'ain Zoe ___ - 2026-12-20 - AEVORA-R-2026-000012.pdf"')
-    expect(header).toContain("filename*=UTF-8''AEVORA%20report%20-%20Nur%27ain%20Zo%C3%AB%20%E9%99%88%E7%BE%8E%E7%8E%B2%20-")
+    expect(header).toContain('filename="AEVORO report - Nur\'ain Zoe ___ - 2026-12-20 - AEVORO-R-2026-000012.pdf"')
+    expect(header).toContain("filename*=UTF-8''AEVORO%20report%20-%20Nur%27ain%20Zo%C3%AB%20%E9%99%88%E7%BE%8E%E7%8E%B2%20-")
     expect(header).not.toMatch(/[^\x20-\x7e]/)
   })
 })

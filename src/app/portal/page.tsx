@@ -58,7 +58,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
     <div className="space-y-8">
       {params.welcome === "1" && (
         <Alert tone="success">
-          Your skin record is ready. Your AEVORA Customer ID is <span className="data">{customer.customer_code}</span>.
+          Your skin record is ready. Your AEVORO Customer ID is <span className="data">{customer.customer_code}</span>.
         </Alert>
       )}
       {params.password === "updated" && <Alert tone="success">Your password has been updated.</Alert>}
@@ -134,7 +134,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
           <p className="text-muted">No reports yet.</p>
         ) : shown.length === 0 ? (
           <p className="text-muted">
-            No report matches “{q}”. Try a name, a report number such as AEVORA-R-2026-000001, or a date such as
+            No report matches “{q}”. Try a name, a report number such as AEVORO-R-2026-000001, or a date such as
             20/12/2026.
           </p>
         ) : (

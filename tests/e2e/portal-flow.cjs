@@ -54,7 +54,7 @@ async function noOverflow(page) {
 
   // Website still served at "/"
   await page.goto(BASE + "/");
-  ok("Website home page loads at /", (await page.title()).includes("AEVORA"), await page.title());
+  ok("Website home page loads at /", (await page.title()).includes("AEVORO"), await page.title());
 
   // Signed-out portal goes to login
   await page.goto(BASE + "/portal");
@@ -104,7 +104,7 @@ async function noOverflow(page) {
   await page.getByRole("button", { name: "Create my skin record" }).click();
   await page.waitForURL("**/portal?welcome=1");
   const welcome = await page.getByRole("status").first().innerText();
-  const code = (welcome.match(/AEVORA-\d{6}/) || [])[0];
+  const code = (welcome.match(/AEVORO-\d{6}/) || [])[0];
   ok("Customer ID created", Boolean(code), code);
   ok("Dashboard shows name and age", (await page.getByRole("heading", { level: 1 }).innerText()).includes("Aisyah") && (await seen(page, "34", { exact: true })));
   ok("Dashboard shows no reports yet", await seen(page, "No reports yet."));

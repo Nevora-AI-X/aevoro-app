@@ -3,7 +3,7 @@
 // Needs the app running (npm run build && npm start), local Supabase, and test photos in
 // FACES_DIR: portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, camera.y4m, and hands.jpg / hands.y4m
 // (MediaPipe's public hand sample photo, and a camera video made from it). Not committed.
-// Run with ENGINE_DOWN=1 against a server started with AEVORA_DEMO_ENGINE=down to test an outage.
+// Run with ENGINE_DOWN=1 against a server started with AEVORO_DEMO_ENGINE=down to test an outage.
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
@@ -148,13 +148,13 @@ async function upload(page, file) {
     };
     const pdf1 = fs.readFileSync(await pdfPath());
     ok("PDF downloads", pdf1.subarray(0, 5).toString() === "%PDF-");
-    ok("PDF file is named with the client's name, date and report number", /^AEVORA report - Test Scan Customer - \d{4}-\d{2}-\d{2} - AEVORA-R-\d{4}-\d{6}\.pdf$/.test(pdfName), pdfName);
-    ok("PDF cover has the AEVORA wordmark, not the old name", !/AEVORO/.test(require("child_process").execFileSync("pdftotext", ["-", "-"], { input: pdf1 }).toString()));
+    ok("PDF file is named with the client's name, date and report number", /^AEVORO report - Test Scan Customer - \d{4}-\d{2}-\d{2} - AEVORO-R-\d{4}-\d{6}\.pdf$/.test(pdfName), pdfName);
+    ok("PDF cover has the AEVORO wordmark, not the old name", !/AEVORA/.test(require("child_process").execFileSync("pdftotext", ["-", "-"], { input: pdf1 }).toString()));
     fs.writeFileSync(`${OUT}/report.pdf`, pdf1);
     const text = require("child_process").execFileSync("pdftotext", ["-layout", `${OUT}/report.pdf`, "-"]).toString();
     const pages = Number(/Pages:\s+(\d+)/.exec(require("child_process").execFileSync("pdfinfo", [`${OUT}/report.pdf`]).toString())[1]);
     ok("PDF has the cover and sections A to F", /Personalised Skin Analysis Report/.test(text) && ["SECTION A", "SECTION B", "SECTION C", "SECTION D", "SECTION E", "SECTION F"].every((x) => text.includes(x)));
-    ok("PDF shows name, Customer ID, age and report number", text.includes("Test Scan Customer") && /AEVORA-\d{6}/.test(text) && /Age at assessment\s+35/.test(text) && /AEVORA-R-\d{4}-\d{6}/.test(text));
+    ok("PDF shows name, Customer ID, age and report number", text.includes("Test Scan Customer") && /AEVORO-\d{6}/.test(text) && /Age at assessment\s+35/.test(text) && /AEVORO-R-\d{4}-\d{6}/.test(text));
     // Read each page on its own: the rotated watermark comes out as its own line in raw mode.
     const pageText = (n) => require("child_process").execFileSync("pdftotext", ["-raw", "-f", String(n), "-l", String(n), `${OUT}/report.pdf`, "-"]).toString();
     const perPage = Array.from({ length: pages }, (_, i) => pageText(i + 1));
@@ -170,7 +170,7 @@ async function upload(page, file) {
     await seen(page, "Skin analysis 1");
     ok("Report history shows the name from the day of the scan", await seen(page, "Test Scan Customer · Skin analysis 1"));
     // Search by name, report number and date.
-    const reportNo = (await page.locator(".data").filter({ hasText: /AEVORA-R-/ }).first().innerText()).split(" ")[0];
+    const reportNo = (await page.locator(".data").filter({ hasText: /AEVORO-R-/ }).first().innerText()).split(" ")[0];
     const { data: first } = await admin.from("skin_assessments").select("assessed_at").eq("customer_id", c.id).single();
     const today = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(first.assessed_at));
     for (const [q, want] of [["test scan", 1], [reportNo, 1], [today, 1], ["nobody here", 0]]) {

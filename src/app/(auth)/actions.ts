@@ -79,7 +79,7 @@ export async function sendPasswordReset(_prev: FormState, form: FormData): Promi
     redirectTo: `${await origin()}/auth/callback?next=/reset-password`,
   });
   // Same answer whether or not the address has an account.
-  return { ok: true, message: "If that email has an AEVORA account, a reset link is on its way." };
+  return { ok: true, message: "If that email has an AEVORO account, a reset link is on its way." };
 }
 
 export async function setNewPassword(_prev: FormState, form: FormData): Promise<FormState> {

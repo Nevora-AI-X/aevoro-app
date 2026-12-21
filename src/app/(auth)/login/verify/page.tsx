@@ -11,7 +11,7 @@ export default function VerifyPage() {
       <div className="space-y-3">
         <Eyebrow>Two-factor sign-in</Eyebrow>
         <PageTitle>Enter your 6-digit code</PageTitle>
-        <p className="text-muted">Open your authenticator app and enter the code shown for AEVORA.</p>
+        <p className="text-muted">Open your authenticator app and enter the code shown for AEVORO.</p>
       </div>
       <Card>
         <Suspense>

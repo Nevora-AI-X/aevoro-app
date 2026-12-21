@@ -25,7 +25,7 @@ export const profileSchema = z.object({
     z.coerce
       .number({ message: "Enter your age in years" })
       .int("Enter your age in whole years")
-      .min(18, "AEVORA Skin Intelligence is for people aged 18 and over")
+      .min(18, "AEVORO Skin Intelligence is for people aged 18 and over")
       .max(120, "Enter your age in years"),
   ),
   gender: optionalChoice(values(GENDERS)),

@@ -7,7 +7,7 @@ import type { Zone } from "@/lib/metrics";
 
 let loading: Promise<FaceLandmarker> | null = null;
 
-/** Loads the face model from AEVORA's own site (no third-party CDN). Cached after the first call. */
+/** Loads the face model from AEVORO's own site (no third-party CDN). Cached after the first call. */
 export function loadFaceLandmarker() {
   loading ??= (async () => {
     const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");

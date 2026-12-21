@@ -43,7 +43,7 @@ async function VisitContent({ params, searchParams }: PageProps<"/clinic/session
     <div className="space-y-8">
       {saved && (
         <Alert tone="success">
-          {TIMING_LABEL[saved]} photo saved. It has its own report, and the client can see it in their AEVORA account.
+          {TIMING_LABEL[saved]} photo saved. It has its own report, and the client can see it in their AEVORO account.
         </Alert>
       )}
       <div className="space-y-3">

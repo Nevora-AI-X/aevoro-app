@@ -22,7 +22,7 @@ const MESSAGES: Record<ScanFailure | "age" | "capture" | "visit", string> = {
     "The analysis couldn't see one clear, real face in this photo. Nothing was saved. Please take a new photo of the client's face only, in even light.",
   monthly_limit: "This client has used their skin analyses for this month.",
   ai_paused:
-    "New skin analyses are paused because this month's AI spending cap is reached. Nothing was saved. The AEVORA administrator can raise the cap.",
+    "New skin analyses are paused because this month's AI spending cap is reached. Nothing was saved. The AEVORO administrator can raise the cap.",
   save_failed: "We couldn't save the analysis. Nothing was saved. Please try again.",
   visit_closed: "This visit is marked as entered in error, so no photo can be added to it.",
   not_shared: "The client has stopped sharing their record with your clinic.",

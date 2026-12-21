@@ -115,7 +115,7 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Unknown clinic code refused", await seen(cp, "We couldn't find a clinic with that code"));
   await cp.getByLabel("Clinic code").fill("demo01");
   await cp.getByRole("button", { name: "Link my clinic" }).click();
-  ok("Customer links the clinic by code", await seen(cp, "Your record is now shared with AEVORA Demo Clinic."));
+  ok("Customer links the clinic by code", await seen(cp, "Your record is now shared with AEVORO Demo Clinic."));
   ok("Profile shows the linked clinic", await seen(cp, "Linked to"));
 
   // 2. The professional must turn on two-step sign-in before any record opens.
@@ -191,7 +191,7 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Staff report page offers sending to the client", await seen(sp, "Send to the client"));
   const wa = await sp.getByRole("link", { name: "WhatsApp" }).getAttribute("href");
   const waText = decodeURIComponent(wa.split("?text=")[1] || "");
-  ok("WhatsApp opens the client's number with a ready message and secure link", wa.startsWith("https://wa.me/60123456789?text=") && waText.startsWith("Hi Test, your AEVORA skin analysis report") && waText.includes(afterReport.report_number) && waText.includes(`/portal/assessments/${afterId}`), waText);
+  ok("WhatsApp opens the client's number with a ready message and secure link", wa.startsWith("https://wa.me/60123456789?text=") && waText.startsWith("Hi Test, your AEVORO skin analysis report") && waText.includes(afterReport.report_number) && waText.includes(`/portal/assessments/${afterId}`), waText);
   const mail = await sp.getByRole("link", { name: "Email" }).getAttribute("href");
   ok("Email opens a message to the client's email", mail.startsWith(`mailto:${c.email}?subject=`), mail.slice(0, 90));
   await sp.addStyleTag({ content: BLUR });
@@ -224,12 +224,12 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
 
   // 7. The PDF of the after photo names the visit on its cover.
   await cp.goto(`${BASE}/portal/assessments/${afterId}`);
-  ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORA Demo Clinic"));
+  ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORO Demo Clinic"));
   const [download] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download PDF" }).click()]);
   fs.copyFileSync(await download.path(), `${OUT}/clinic-report.pdf`);
-  ok("PDF file is named with the client's name, date and report number", /^AEVORA report - Test Treatment Client - \d{4}-\d{2}-\d{2} - AEVORA-R-\d{4}-\d{6}\.pdf$/.test(download.suggestedFilename()), download.suggestedFilename());
+  ok("PDF file is named with the client's name, date and report number", /^AEVORO report - Test Treatment Client - \d{4}-\d{2}-\d{2} - AEVORO-R-\d{4}-\d{6}\.pdf$/.test(download.suggestedFilename()), download.suggestedFilename());
   const pdfText = execFileSync("pdftotext", ["-layout", `${OUT}/clinic-report.pdf`, "-"]).toString();
-  ok("PDF cover names the clinic visit", /Clinic visit\s+VYRA, session 1, after treatment/.test(pdfText) && pdfText.includes("AEVORA Demo Clinic"));
+  ok("PDF cover names the clinic visit", /Clinic visit\s+VYRA, session 1, after treatment/.test(pdfText) && pdfText.includes("AEVORO Demo Clinic"));
 
   // Phone sizes, faces blurred.
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await cctx.storageState() });

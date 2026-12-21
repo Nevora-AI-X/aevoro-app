@@ -40,7 +40,7 @@ export async function issueReport(admin: Admin, assessmentId: string): Promise<I
   if (withdrawn) return null;
 
   // Sample wording is for design previews only and must never be sealed into a client's report.
-  if (VYRA_ABOUT?.sample) throw new Error("The VYRA text in vyra.ts is sample text, not AEVORA's approved wording");
+  if (VYRA_ABOUT?.sample) throw new Error("The VYRA text in vyra.ts is sample text, not AEVORO's approved wording");
 
   const data = await loadReportData(admin, assessmentId);
   const pdf = Buffer.from(await renderToBuffer(<ReportDocument data={data} vyra={VYRA_ABOUT} />));

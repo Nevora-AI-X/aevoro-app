@@ -122,7 +122,7 @@ describe('Claude engine: AI observations, monthly limit and spending cap', () =>
     expect(body.output_config).toMatchObject({ effort: 'low', format: { type: 'json_schema' } })
     expect(body.fallbacks).toBeUndefined()
     const sent = JSON.stringify(body, (k, v) => (k === 'data' ? '[photo]' : v))
-    expect(sent).not.toMatch(/Siti|Privacy Check|\b29\b|example\.com|\+60|AEVORA-\d/)
+    expect(sent).not.toMatch(/Siti|Privacy Check|\b29\b|example\.com|\+60|AEVOR[AO]-\d/)
     const content = (body.messages as { content: { type: string; source?: { data: string; media_type: string } }[] }[])[0].content
     const image = Buffer.from(content.find((x) => x.type === 'image')!.source!.data, 'base64')
     const meta = await sharp(image).metadata()

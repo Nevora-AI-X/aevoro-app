@@ -14,10 +14,10 @@ import {
 
 // Phase 1 gate: the eight customer record rules hold in the database itself.
 
-describe('Rule 1: every customer gets a unique AEVORA Customer ID', () => {
-  it('issues an ID in the AEVORA-000000 format on registration', async () => {
+describe('Rule 1: every customer gets a unique AEVORO Customer ID', () => {
+  it('issues an ID in the AEVORO-000000 format on registration', async () => {
     const c = await registeredCustomer('id-format')
-    expect(c.code).toMatch(/^AEVORA-\d{6}$/)
+    expect(c.code).toMatch(/^AEVORO-\d{6}$/)
     const { data } = await c.client.from('customers').select('customer_code').single()
     expect(data?.customer_code).toBe(c.code)
   })
@@ -136,7 +136,7 @@ describe('Rules 2 and 3: assessments are permanent and keep the age at assessmen
     const second = await startAssessment(c.id)
     expect(first.assessment_number).toBe(1)
     expect(second.assessment_number).toBe(2)
-    expect(first.report_number).toMatch(/^AEVORA-R-\d{4}-\d{6}$/)
+    expect(first.report_number).toMatch(/^AEVORO-R-\d{4}-\d{6}$/)
     expect(first.report_number).not.toBe(second.report_number)
     expect(first.age_at_assessment).toBe(34)
     expect(first.full_name_at_assessment).toBe('Test Customer')

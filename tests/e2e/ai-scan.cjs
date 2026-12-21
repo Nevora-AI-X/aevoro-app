@@ -74,7 +74,7 @@ async function scan(page) {
 
   await page.goto(BASE + "/portal/scan");
   ok("Scan page has no DEMO DATA notice", !(await seen(page, "DEMO DATA.", 3000)));
-  ok("Scan page names the AI provider", await seen(page, "An AI model run for AEVORA by Anthropic"));
+  ok("Scan page names the AI provider", await seen(page, "An AI model run for AEVORO by Anthropic"));
   ok("Scan page shows the analyses left this month", await seen(page, "You have 5 of 5 skin analyses left this month."));
 
   const first = await scan(page);

@@ -29,7 +29,7 @@ export async function createVisit(customerId: string, _prev: FormState, form: Fo
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: raw };
 
   const supabase = await createClient();
-  // Clinics using AEVORA are in Malaysia or Singapore, both UTC+8.
+  // Clinics using AEVORO are in Malaysia or Singapore, both UTC+8.
   const { data: id, error } = await supabase.rpc("create_treatment_session", {
     p_customer: customerId,
     p_treatment_type: parsed.data.treatmentType,
