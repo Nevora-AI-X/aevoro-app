@@ -13,6 +13,8 @@ export const metadata: Metadata = { title: "New skin analysis" };
 
 async function ScanContent() {
   const { customer, profile } = await requireCustomer();
+  // Read per request, after sign-in: a shell built before the engine was switched on would show the wrong engine.
+  const engine = getEngine();
   const supabase = await createClient();
   const { data: consent } = await supabase
     .from("current_consents")
@@ -36,7 +38,7 @@ async function ScanContent() {
   }
   // AI analyses are free for clients, within a monthly limit each.
   let left: { left: number; limit: number } | null = null;
-  if (getEngine().metered) {
+  if (engine.metered) {
     const allowance = await aiAllowance(customer.id);
     if (allowance.paused) {
       return <Alert tone="info">New skin analyses are paused for the moment. Please try again later.</Alert>;
@@ -53,6 +55,15 @@ async function ScanContent() {
   }
   return (
     <div className="space-y-4">
+      {engine.isDemo && (
+        <Alert tone="demo">
+          DEMO DATA. The skin analysis engine is not connected yet, so results are made-up test numbers, not an analysis
+          of your skin.
+        </Alert>
+      )}
+      {engine.id === "claude" && (
+        <p className="text-sm text-muted">An AI model run for AEVORA by Anthropic describes what your photo shows.</p>
+      )}
       {left && (
         <p className="text-sm text-muted">
           You have {left.left} of {left.limit} skin analyses left this month.
@@ -72,15 +83,8 @@ export default function ScanPage() {
         <p className="max-w-2xl text-muted">
           Each analysis is saved as a new report and never replaces an older one. Your photo is stored privately and is
           never used to train AI.
-          {getEngine().id === "claude" ? " An AI model run for AEVORA by Anthropic describes what it shows." : ""}
         </p>
       </div>
-      {getEngine().isDemo && (
-        <Alert tone="demo">
-          DEMO DATA. The skin analysis engine is not connected yet, so results are made-up test numbers, not an analysis
-          of your skin.
-        </Alert>
-      )}
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <ScanContent />
       </Suspense>
