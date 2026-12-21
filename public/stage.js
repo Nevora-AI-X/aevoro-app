@@ -175,69 +175,104 @@ function setOpacity(root, a) {
 // A slow, transparent double helix in the brand blues. The side turned away from the camera
 // and both ends fade out, a soft highlight travels up the strands, and phones get fewer
 // segments and a lighter tint. With reduced motion it is drawn once and stays still.
+// DNA double helix drawn as particle dust: two strands, base pairs and a few drifting motes.
+// Depth of field: points away from the focal depth grow larger, softer and fainter, so the
+// strand facing the viewer stays crisp while the far one dissolves into bokeh.
 function dnaHelix() {
-  const R = .72, L = 9.6, TURN = 2.8, twist = Math.PI * 2 / TURN;
-  const SEG = small ? 240 : 460, RAD = 6, PAIRS = small ? 44 : 80, LIGHT = small ? .7 : 1;
-  const blue = new THREE.Color(C.blue), ice = new THREE.Color(C.ice);
-  const group = new THREE.Group(), spin = new THREE.Group(); group.add(spin);
-  const ends = y => clamp01((L / 2 - Math.abs(y)) / 1.4);
-  class Helix extends THREE.Curve {
-    constructor(phase) { super(); this.phase = phase; }
-    getPoint(u, v = new THREE.Vector3()) { const y = -L / 2 + L * u, a = y * twist + this.phase; return v.set(R * Math.cos(a), y, R * Math.sin(a)); }
+  const R = .8, L = 10.4, TURN = 3.1, twist = Math.PI * 2 / TURN;
+  const NS = small ? 4200 : 11000, PAIRS = small ? 46 : 70, PER = small ? 26 : 54, MOTES = small ? 240 : 650, HAZE = small ? 260 : 640;
+  const n = NS * 2 + PAIRS * PER + MOTES + HAZE * 2;
+  const pos = new Float32Array(n * 3), seed = new Float32Array(n), kind = new Float32Array(n);
+  const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
+  let i = 0;
+  const put = (x, y, z, k) => { pos.set([x, y, z], i * 3); seed[i] = Math.random(); kind[i] = k; i++; };
+  for (const phase of [0, Math.PI]) for (let j = 0; j < NS; j++) {       // strands: a dense core with a few strays
+    const y = -L / 2 + L * (j + Math.random()) / NS, a = y * twist + phase, s = Math.random() < .1 ? .12 : .04;
+    put(R * Math.cos(a) + gauss() * s, y + gauss() * s * .6, R * Math.sin(a) + gauss() * s, 0);
   }
-  const strands = [0, Math.PI].map(phase => {
-    const g = new THREE.TubeGeometry(new Helix(phase), SEG, small ? .011 : .008, RAD, false);
-    const n = g.attributes.position.count, col = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) col.set([blue.r, blue.g, blue.b, 0], i * 4);
-    g.setAttribute('color', new THREE.BufferAttribute(col, 4));
-    spin.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })));
-    return { g, col, phase };
+  for (let j = 0; j < PAIRS; j++) {                                        // base pairs: a fine line of dust across
+    const y = -L / 2 + L * (j + .5) / PAIRS, a = y * twist;
+    for (let k = 0; k < PER; k++) {
+      const v = 1 - 2 * (.08 + .84 * Math.random());
+      put(R * Math.cos(a) * v + gauss() * .01, y + gauss() * .01, R * Math.sin(a) * v + gauss() * .01, 1);
+    }
+  }
+  for (let j = 0; j < MOTES; j++) {                                        // motes drifting around the helix
+    const r = R * (1.25 + Math.random() * 1.8), a = Math.random() * Math.PI * 2;
+    put(r * Math.cos(a), -L / 2 + L * Math.random(), r * Math.sin(a), 2);
+  }
+  for (const phase of [0, Math.PI]) for (let j = 0; j < HAZE; j++) {     // a soft glow along each strand
+    const y = -L / 2 + L * (j + Math.random()) / HAZE, a = y * twist + phase;
+    put(R * Math.cos(a) + gauss() * .04, y, R * Math.sin(a) + gauss() * .04, 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  g.setAttribute('aKind', new THREE.BufferAttribute(kind, 1));
+  const U = {
+    uTime: { value: 0 }, uFade: { value: 0 }, uPulse: { value: 1e9 }, uScale: { value: 1 }, uFocus: { value: 12 }, uRange: { value: R * 1.5 },
+    uHalfL: { value: L / 2 }, uMotion: { value: reduce ? 0 : 1 }, uLight: { value: small ? .95 : 1 },
+    uNear: { value: new THREE.Color('#1D6FE0') }, uMid: { value: new THREE.Color('#5BB0FF') }, uFar: { value: new THREE.Color('#CDE8FF') }, uGlint: { value: new THREE.Color('#FFFFFF') },
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false, toneMapped: false,
+    vertexShader: `
+      uniform float uTime, uFade, uPulse, uScale, uFocus, uRange, uHalfL, uMotion, uLight;
+      uniform vec3 uNear, uMid, uFar, uGlint;
+      attribute float aSeed, aKind;
+      varying float vAlpha, vBlur; varying vec3 vColor;
+      void main() {
+        vec3 p = position;
+        if (aKind > 1.5) {                       // motes drift upwards and wrap around
+          p.y = mod(p.y + uHalfL + uTime * (.04 + .07 * aSeed) * uMotion, 2. * uHalfL) - uHalfL;
+          p.x += sin(uTime * .35 + aSeed * 40.) * .06 * uMotion;
+        }
+        vec4 mv = modelViewMatrix * vec4(p, 1.);
+        float depth = -mv.z;
+        float blur = clamp(abs(depth - uFocus) / uRange, 0., 1.);
+        float ends = clamp((uHalfL - abs(p.y)) / 1.5, 0., 1.);
+        float glow = exp(-pow(p.y - uPulse, 2.) / .3);
+        float glint = aSeed > .975 ? pow(max(0., sin(uTime * (.6 + aSeed) * uMotion + aSeed * 500.)), 14.) : 0.;
+        float tw = .75 + .25 * sin(uTime * (1. + 2. * aSeed) * uMotion + aSeed * 90.);
+        float base = aKind < .5 ? .7 : (aKind < 1.5 ? .6 : (aKind < 2.5 ? .32 : .055));
+        vAlpha = uFade * uLight * ends * (base * tw * (1. - .7 * blur) + (glow * .35 + glint * .9) * step(aKind, 1.5));
+        vBlur = aKind > 2.5 ? 1. : blur;
+        float size = (aKind < .5 ? 1. : (aKind < 1.5 ? .7 : (aKind < 2.5 ? .85 : 6.))) * (.55 + .9 * aSeed * aSeed) * (1. + 2.6 * blur) * (1. + 1.6 * glint);
+        gl_PointSize = uScale * size / depth;
+        vColor = blur < .5 ? mix(uNear, uMid, blur * 2.) : mix(uMid, uFar, blur * 2. - 1.);
+        vColor = mix(vColor, uGlint, glint);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      varying float vAlpha, vBlur; varying vec3 vColor;
+      void main() {
+        float d = length(gl_PointCoord - .5) * 2.;
+        if (d > 1.) discard;
+        float crisp = 1. - smoothstep(.45, 1., d);
+        float soft = exp(-d * d * 2.6) * (1. - d * d);
+        gl_FragColor = vec4(vColor, mix(crisp, soft * .75, vBlur) * vAlpha);
+        #include <colorspace_fragment>
+      }`,
   });
-  // base pairs: a rung between the strands, with a bead at each end
-  const rp = new Float32Array(PAIRS * 6), rc = new Float32Array(PAIRS * 8), ra = new Float32Array(PAIRS * 2), ry = new Float32Array(PAIRS);
-  for (let j = 0; j < PAIRS; j++) {
-    const y = -L / 2 + L * (j + .5) / PAIRS, a = y * twist; ry[j] = y;
-    ra[j * 2] = a; ra[j * 2 + 1] = a + Math.PI;
-    rp.set([R * Math.cos(a), y, R * Math.sin(a), R * Math.cos(a + Math.PI), y, R * Math.sin(a + Math.PI)], j * 6);
-    rc.set([ice.r, ice.g, ice.b, 0, ice.r, ice.g, ice.b, 0], j * 8);
-  }
-  const rg = new THREE.BufferGeometry();
-  rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('color', new THREE.BufferAttribute(rc, 4));
-  spin.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })));
-  const bc = new Float32Array(PAIRS * 8);
-  for (let i = 0; i < PAIRS * 2; i++) bc.set([blue.r, blue.g, blue.b, 0], i * 4);
-  const bg = new THREE.BufferGeometry();
-  bg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); bg.setAttribute('color', new THREE.BufferAttribute(bc, 4));
-  spin.add(new THREE.Points(bg, new THREE.PointsMaterial({ map: DOT, size: small ? .07 : .055, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })));
+  const points = new THREE.Points(g, mat); points.frustumCulled = false;
+  const group = new THREE.Group(), spin = new THREE.Group(); spin.add(points); group.add(spin);
   group.traverse(o => { o.renderOrder = -1; });
 
+  const v = new THREE.Vector3();
+  // Call after the camera or canvas size changes. h: drawing-buffer height in pixels.
+  function resize(cam, h) {
+    cam.updateMatrixWorld(); group.updateMatrixWorld(true);
+    group.getWorldPosition(v).applyMatrix4(cam.matrixWorldInverse);
+    U.uFocus.value = -v.z - R * .55;                                  // focus on the strand nearest the viewer
+    U.uScale.value = (small ? .025 : .019) * h / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2));
+  }
   // Called every frame. fade: 0..1 entrance; t: seconds since load.
   function update(t, fade) {
-    const rot = reduce ? .5 : t * .2;
-    spin.rotation.y = rot;
-    const pulse = reduce ? 1e9 : ((t * .8) % (L + 4)) - L / 2 - 2;          // a highlight travelling upwards
-    const near = a => (Math.sin(a - rot) + 1) / 2;                          // 1 = side facing the camera
-    for (const s of strands) {
-      const rings = SEG + 1, per = RAD + 1;
-      for (let i = 0; i < rings; i++) {
-        const y = -L / 2 + L * i / SEG, d = near(y * twist + s.phase);
-        const glow = Math.exp(-((y - pulse) ** 2) / .25) * .35 * d;
-        const alpha = fade * LIGHT * ends(y) * (.08 + .42 * d * d + glow);
-        for (let j = 0; j < per; j++) s.col[(i * per + j) * 4 + 3] = alpha;
-      }
-      s.g.attributes.color.needsUpdate = true;
-    }
-    for (let j = 0; j < PAIRS; j++) {
-      const e = fade * LIGHT * ends(ry[j]);
-      for (let k = 0; k < 2; k++) {
-        const d = near(ra[j * 2 + k]);
-        rc[(j * 2 + k) * 4 + 3] = e * (.06 + .36 * d);
-        bc[(j * 2 + k) * 4 + 3] = e * (.1 + .7 * d * d * d);
-      }
-    }
-    rg.attributes.color.needsUpdate = true; bg.attributes.color.needsUpdate = true;
+    spin.rotation.y = reduce ? .5 : t * .18;
+    U.uTime.value = t; U.uFade.value = clamp01(fade);
+    U.uPulse.value = reduce ? 1e9 : ((t * .8) % (L + 4)) - L / 2 - 2;   // a highlight travelling upwards
   }
-  return { group, update };
+  return { group, update, resize };
 }
 
 // ---------- HERO ----------
@@ -281,7 +316,7 @@ function hero() {
   dna.group.position.set(small ? .1 : .35, -.15, -2.9); dna.group.rotation.z = -.38; scene.add(dna.group);
 
   const cam = new THREE.PerspectiveCamera(28, 1, .1, 50);
-  const fit = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.set(0, .45, 9.6 / Math.min(1, cam.aspect)); cam.lookAt(0, -.05, 0); cam.updateProjectionMatrix(); };
+  const fit = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.set(0, .45, 9.6 / Math.min(1, cam.aspect)); cam.lookAt(0, -.05, 0); cam.updateProjectionMatrix(); dna.resize(cam, renderer.getDrawingBufferSize(new THREE.Vector2()).y); };
   fit(); const ro = new ResizeObserver(fit); ro.observe(box);
 
   let mx = 0, my = 0, tx = 0, ty = 0;
