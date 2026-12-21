@@ -247,7 +247,8 @@ create table public.knowledge_statements (
   audience text not null check (audience in ('client', 'staff')),
   kind text not null check (kind in (
     'definition', 'mechanism', 'visible_features', 'factors', 'differentials', 'questions',
-    'treatment_considerations', 'safety', 'referral', 'over_time', 'home_care'
+    'treatment_considerations', 'safety', 'referral', 'over_time', 'home_care',
+    'daily_impact', 'routine_step', 'lifestyle', 'coach_answer', 'progress'
   )),
   body text not null check (char_length(body) between 10 and 2000),
   evidence_level text not null check (evidence_level in (
