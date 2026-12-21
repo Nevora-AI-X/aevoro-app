@@ -20,11 +20,14 @@ import { LEVEL_LABEL, LEVELS, METRIC_INFO, readingBand, ZONE_LABEL, type Level, 
 import { CONCERNS, labelFor } from "@/lib/options";
 import { sessionLabel, TIMING_LABEL } from "@/lib/treatments";
 import type { ReportData } from "./data";
+import type { VyraAbout } from "./vyra";
 
 // Version 2 adds the clinic visit to the cover of photos taken at a treatment.
 // Version 3 uses the official AEVORA wordmark and name.
 // Version 4 shows AI observations as levels (few, some or more visible signs), with notes on the photo.
-export const TEMPLATE_VERSION = "aevora-report-4";
+// Version 5 puts the wordmark on every page, lists the sections on the cover and gives
+// "Meet VYRA" its own block, which carries AEVORA's approved description of VYRA once there is one.
+export const TEMPLATE_VERSION = "aevora-report-5";
 
 // Brand fonts, embedded in every PDF (SIL Open Font Licence; licences in assets/fonts).
 const fontDir = path.join(process.cwd(), "assets/fonts");
@@ -140,6 +143,22 @@ const s = StyleSheet.create({
   mono: { fontFamily: "IBM Plex Mono" },
   card: { borderWidth: 1, borderColor: C.line, borderRadius: 8, padding: 12 },
   section: { marginBottom: 22 },
+  header: {
+    position: "absolute",
+    top: 22,
+    left: 48,
+    right: 48,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  headerText: {
+    fontFamily: "IBM Plex Mono",
+    fontSize: 6.5,
+    letterSpacing: 1.2,
+    color: C.muted,
+    textTransform: "uppercase",
+  },
   footerRule: {
     position: "absolute",
     left: 48,
@@ -389,7 +408,133 @@ function Row({
   );
 }
 
-export function ReportDocument({ data }: { data: ReportData }) {
+/** Label on the navy VYRA block (eyebrows on navy use the light cyan, as on the website). */
+const onNavyLabel = {
+  fontFamily: "IBM Plex Mono",
+  fontSize: 7,
+  letterSpacing: 1.4,
+  color: "#8BD9FF",
+  textTransform: "uppercase" as const,
+};
+const onNavyText = "#C9D6E6";
+
+/**
+ * Section E: general information about VYRA, the same in every report.
+ * Nothing in it comes from the client's photo or results, and it recommends nothing.
+ */
+function MeetVyra({ vyra }: { vyra: VyraAbout | null }) {
+  const suits =
+    "Whether VYRA suits you can only be decided by a clinic professional after an in-person assessment. This report does not recommend VYRA, any treatment or any device setting.";
+  return (
+    <View wrap={false}>
+      <View style={{ backgroundColor: C.deep, borderRadius: 10, padding: 20 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+          }}
+        >
+          <View>
+            <Text style={onNavyLabel}>AEVORA&apos;s device</Text>
+            <Text
+              style={{
+                fontFamily: "Space Grotesk",
+                fontWeight: 300,
+                fontSize: 36,
+                letterSpacing: 9,
+                lineHeight: 1.1,
+                color: "#FFFFFF",
+                marginTop: 6,
+              }}
+            >
+              VYRA
+            </Text>
+            {vyra && (
+              <Text
+                style={{
+                  fontFamily: "Space Grotesk",
+                  fontWeight: 300,
+                  fontSize: 12,
+                  color: "#FFFFFF",
+                  marginTop: 4,
+                }}
+              >
+                {vyra.tagline}
+              </Text>
+            )}
+          </View>
+          {vyra?.sample && (
+            <Text
+              style={{
+                fontFamily: "IBM Plex Mono",
+                fontSize: 7,
+                letterSpacing: 1,
+                color: C.demo,
+                backgroundColor: C.demoBg,
+                borderRadius: 4,
+                paddingVertical: 4,
+                paddingHorizontal: 7,
+              }}
+            >
+              SAMPLE TEXT · PREVIEW ONLY
+            </Text>
+          )}
+        </View>
+        {vyra && (
+          <>
+            <Text style={{ color: "#FFFFFF", fontSize: 10.5, marginTop: 14 }}>
+              {vyra.whatItIs}
+            </Text>
+            <View style={{ flexDirection: "row", gap: 20, marginTop: 16 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={onNavyLabel}>What VYRA does</Text>
+                {vyra.whatItDoes.map((point) => (
+                  <View
+                    key={point}
+                    style={{ flexDirection: "row", alignItems: "flex-start", marginTop: 5 }}
+                  >
+                    <View
+                      style={{
+                        width: 4,
+                        height: 4,
+                        borderRadius: 2,
+                        backgroundColor: C.cyan,
+                        marginTop: 5,
+                        marginRight: 7,
+                      }}
+                    />
+                    <Text style={{ color: onNavyText, flex: 1 }}>{point}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={onNavyLabel}>How VYRA fits into a treatment</Text>
+                <Text style={{ color: onNavyText, marginTop: 5 }}>{vyra.inTreatment}</Text>
+              </View>
+            </View>
+          </>
+        )}
+      </View>
+      {vyra ? (
+        <Text style={[s.muted, { fontSize: 8, marginTop: 8 }]}>
+          {`General information about AEVORA's device, the same in every report. It is not based on your photo or results. ${suits}`}
+        </Text>
+      ) : (
+        <Text style={{ marginTop: 10 }}>{`VYRA is AEVORA's device. ${suits}`}</Text>
+      )}
+    </View>
+  );
+}
+
+export function ReportDocument({
+  data,
+  vyra = null,
+}: {
+  data: ReportData;
+  /** AEVORA's approved description of VYRA (see vyra.ts). */
+  vyra?: VyraAbout | null;
+}) {
   registerFonts();
   const zones = data.face
     ? ORDER.filter((z) => data.face!.regions.some((r) => r.zone === z))
@@ -426,6 +571,25 @@ export function ReportDocument({ data }: { data: ReportData }) {
       />
     </>
   );
+
+  // The wordmark on every page after the cover, which has its own.
+  const header = (
+    <View style={s.header} fixed>
+      <Wordmark height={7} />
+      <Text style={s.headerText}>Personalised skin analysis report</Text>
+    </View>
+  );
+
+  // The cover lists the sections, in two columns.
+  const contents: [string, string][] = [
+    ["A", "Overall skin assessment"],
+    ...(data.face ? ([["B", "Facial analysis map"]] as [string, string][]) : []),
+    ["C", "Individual concerns"],
+    ["D", "Personalised recommendations"],
+    ["E", "Meet VYRA"],
+    ["F", "Summary"],
+  ];
+  const half = Math.ceil(contents.length / 2);
 
   return (
     <Document
@@ -505,12 +669,44 @@ export function ReportDocument({ data }: { data: ReportData }) {
               data.assessedAt,
             )}. Light, camera, angle and make-up all affect what a photo shows. It is not a medical diagnosis and does not recommend any treatment.`}
           </Text>
+          <View style={{ marginTop: 30 }}>
+            <Text style={s.eyebrow}>In this report</Text>
+            <View
+              style={{
+                flexDirection: "row",
+                gap: 28,
+                marginTop: 6,
+                borderTopWidth: 1,
+                borderTopColor: C.line,
+              }}
+            >
+              {[contents.slice(0, half), contents.slice(half)].map((column, i) => (
+                <View key={i} style={{ flex: 1 }}>
+                  {column.map(([letter, title]) => (
+                    <View
+                      key={letter}
+                      style={{
+                        flexDirection: "row",
+                        paddingVertical: 6,
+                        borderBottomWidth: 1,
+                        borderBottomColor: C.line,
+                      }}
+                    >
+                      <Text style={[s.mono, { color: C.action, width: 18 }]}>{letter}</Text>
+                      <Text>{title}</Text>
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </View>
+          </View>
         </View>
       </Page>
 
       {/* Sections A to F */}
       <Page size="A4" style={s.page}>
         {chrome}
+        {header}
         <View style={s.body}>
           <Section letter="A" title="Overall skin assessment">
             {data.overall !== null ? (
@@ -661,12 +857,7 @@ export function ReportDocument({ data }: { data: ReportData }) {
           </Section>
 
           <Section letter="E" title="Meet VYRA">
-            <Text>
-              VYRA is AEVORA&apos;s device. Whether VYRA suits you can only be
-              decided by a clinic professional after an in-person assessment.
-              This report does not recommend VYRA, any treatment or any device
-              setting.
-            </Text>
+            <MeetVyra vyra={vyra} />
           </Section>
 
           <Section letter="F" title="Summary">

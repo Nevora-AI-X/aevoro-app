@@ -52,14 +52,14 @@ async function ScanContent() {
     left = allowance;
   }
   return (
-    <Card className="space-y-4">
+    <div className="space-y-4">
       {left && (
         <p className="text-sm text-muted">
           You have {left.left} of {left.limit} skin analyses left this month.
         </p>
       )}
       <ScanFlow age={profile.age_years} submit={submitScan} />
-    </Card>
+    </div>
   );
 }
 

@@ -80,7 +80,8 @@ async function signIn(page, who) {
 
 async function clinicPhoto(page, sessionUrl, timing, file) {
   await page.goto(`${sessionUrl}/photo?timing=${timing}`);
-  await page.getByRole("button", { name: "Choose a photo", exact: true }).and(page.locator(":enabled")).waitFor({ timeout: 30000 });
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Choose photo", exact: true }).and(page.locator(":enabled")).waitFor({ timeout: 30000 });
   await page.getByTestId("photo-input").setInputFiles(path.join(FACES, file));
   await page.getByRole("button", { name: "Use this photo" }).waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "Use this photo" }).click();

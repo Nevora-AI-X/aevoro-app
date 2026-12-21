@@ -47,8 +47,9 @@ async function customer() {
 
 async function scan(page) {
   await page.goto(BASE + "/portal/scan");
-  await page.getByRole("button", { name: "Choose a photo", exact: true }).and(page.locator(":enabled")).waitFor({ timeout: 30000 });
   await page.getByLabel("Your age today").fill("31");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Choose photo", exact: true }).and(page.locator(":enabled")).waitFor({ timeout: 30000 });
   await page.getByTestId("photo-input").setInputFiles(path.join(FACES, "portrait.jpg"));
   await page.getByRole("button", { name: "Use this photo" }).waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "Use this photo" }).click();

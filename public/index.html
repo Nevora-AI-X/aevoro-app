@@ -52,34 +52,94 @@ a{color:inherit}
 .ticks{list-style:none;padding:0;margin:0 0 var(--sp2)}.ticks li{position:relative;padding:8px 0 8px 26px;border-top:1px solid rgba(16,28,44,.08)}.ticks li::before{content:"";position:absolute;left:0;top:19px;width:12px;height:1.5px;background:var(--action)}
 @media(max-width:900px){.feature{grid-template-columns:minmax(0,1fr)}}
 .scan{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);margin-top:clamp(32px,5vw,64px);align-items:start}
-@media(max-width:900px){.scan{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.scan{grid-template-columns:minmax(0,1fr);max-width:600px;margin-inline:auto}}
 .frame{position:relative;aspect-ratio:4/5;border-radius:var(--r-l);overflow:hidden;background:linear-gradient(rgba(16,28,44,.05) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(16,28,44,.05) 1px,transparent 1px) 0 0/28px 28px,radial-gradient(60% 50% at 50% 45%,rgba(139,217,255,.35),transparent 70%),#EEF3F9;box-shadow:0 0 0 1px rgba(16,28,44,.1),0 30px 80px rgba(16,28,44,.08)}
 .frame.over{box-shadow:0 0 0 2px var(--action),0 30px 80px rgba(16,28,44,.12)}
 .frame img,.frame canvas,.frame .oval{position:absolute;inset:0;width:100%;height:100%}
 .frame img{object-fit:cover}
-.frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-.frame video.back{transform:none}
-.camctl{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;align-items:center;gap:22px;z-index:3}
-.camctl button:not(.shutter){min-height:44px;padding:0 16px;color:#fff;border-color:rgba(255,255,255,.7);background:rgba(7,20,38,.5);backdrop-filter:blur(8px)}
-.shutter{width:72px;height:72px;min-height:72px;padding:0;border-radius:50%;border:3px solid #fff!important;background:rgba(255,255,255,.25)}
-.shutter i{display:block;width:54px;height:54px;border-radius:50%;background:#fff;transition:transform .2s var(--spring)}
+.shutter{width:76px;height:76px;min-height:76px;padding:0;border-radius:50%;border:4px solid #fff!important;background:transparent}
+.shutter i{display:block;width:58px;height:58px;border-radius:50%;background:#fff;transition:transform .2s var(--spring)}
 .shutter:active i{transform:scale(.88)}
-.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:flash .5s var(--ease)}
-.guide{position:absolute;left:14px;right:14px;top:14px;z-index:3;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:rgba(7,20,38,.74);color:#fff;font:500 13.5px/1.35 var(--text);backdrop-filter:blur(10px)}
-.guide::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#FFB547}
-.guide.ok::before{background:#2BD47D}
-.frame.warn .oval ellipse{stroke:#FFB547}
-.frame.ready .oval ellipse{stroke:#2BD47D;stroke-dasharray:none;stroke-width:3}
 .shutter:disabled{opacity:.4;cursor:not-allowed}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:flash .5s var(--ease)}
 @keyframes flash{0%{opacity:.9}100%{opacity:0}}
-.frame .oval{pointer-events:none}
-.drop{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
-.drop p{margin:0;color:var(--ink2)}
-.drop .camnote{max-width:34ch;padding:10px 14px;border-radius:var(--r-s);background:rgba(11,102,208,.08);border:1px solid rgba(11,102,208,.3);color:var(--ink);font-size:14px}
+.frame .oval{pointer-events:none;display:none}
+.frame.has .oval{display:block}
+.frame.review .oval ellipse{stroke:#2BD47D;stroke-dasharray:none;stroke-width:4}
+/* photo step, as in the AEVORA app: ready, dragging, checking and error states */
+.pcol{display:grid;gap:14px}
+.drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px}
+.drop::before{content:"";position:absolute;inset:14px;border:1.5px dashed rgba(16,28,44,.24);border-radius:20px;pointer-events:none;transition:border-color .2s,background .2s}
+.frame.over .drop::before{border-color:var(--action);background:rgba(11,102,208,.05)}
+.dz{position:relative;display:grid;justify-items:center;gap:14px;max-width:36ch}
+.dz p{margin:0;color:var(--ink2)}
+.dz strong{display:block;font:500 17px/1.35 var(--text);color:var(--ink)}
+.dz .face{display:grid;place-items:center;width:86px;height:108px;border-radius:50%;background:rgba(255,255,255,.75);border:1px solid rgba(11,102,208,.28);color:#7D8A9B}
+.dz .face svg{width:34px;height:34px}
+.dz .ctas{gap:10px}
+.dz .ctas button{min-height:48px;padding:0 20px;gap:10px}
+.dz .ctas svg{width:18px;height:18px;flex:none}
+.dz .types{font-size:13px}
+.dz .bar{width:min(240px,60vw);height:6px;border-radius:3px;background:rgba(16,28,44,.1);overflow:hidden}
+.dz .bar i{display:block;width:40%;height:100%;border-radius:3px;background:var(--action);animation:bar 1.2s var(--ease) infinite}
+@keyframes bar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+.dz .alert{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:rgba(180,35,24,.08);color:#B42318}
+.dz .alert svg{width:24px;height:24px}
+.dz.err strong{color:#B42318}
+.dz .quiet{min-height:44px;padding:0 10px;border:0;background:none;color:var(--action)}
+@media(pointer:coarse){.fine{display:none!important}}
+@media not all and (pointer:coarse){.coarse{display:none!important}}
+.camnote{margin:0;padding:10px 14px;border-radius:var(--r-s);background:rgba(11,102,208,.08);border:1px solid rgba(11,102,208,.3);color:var(--ink);font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .sstat{position:absolute;left:14px;right:14px;bottom:14px;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:999px;background:rgba(7,20,38,.78);color:#fff;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;backdrop-filter:blur(10px)}
 .sstat b{color:var(--cyan);font-weight:500}
 .report{padding:clamp(24px,3vw,36px)}
-.howto{margin:var(--sp2) 0 var(--sp3);padding-left:22px;color:var(--ink2)}.howto li{padding:6px 0}.howto b{color:var(--ink)}
+.tips{list-style:none;margin:var(--sp2) 0 0;padding:0;display:grid;gap:18px}
+.tips li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start}
+.tips .ti{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:rgba(11,102,208,.08);color:var(--action)}
+.tips .ti svg{width:20px;height:20px}
+.tips b{display:block;font-weight:500;color:var(--ink)}
+.tips .tx{display:block;color:var(--ink2);font-size:15px;line-height:1.5}
+.checks{list-style:none;margin:var(--sp2) 0 var(--sp3);padding:0 18px;border:1px solid rgba(16,28,44,.1);border-radius:var(--r-m);background:#fff}
+.checks li{display:flex;gap:14px;align-items:center;padding:14px 0;border-top:1px solid rgba(16,28,44,.08)}
+.checks li:first-child{border-top:0}
+.checks .ci{position:relative;display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;background:rgba(43,212,125,.14);color:#13804B}
+.checks .ci.soft{background:#FFF4D6;color:#8A4B00}
+.checks .ci svg{width:16px;height:16px}
+.checks b{display:block;font-weight:500}
+.checks small{display:block;color:var(--ink2);font-size:14px;line-height:1.45}
+#sReview .ctas{justify-content:flex-start}
+/* the camera: full screen on every device, as in the AEVORA app */
+html.camopen{overflow:hidden}
+.cam{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 25%,#14274A 0%,#071426 70%);color:#fff;overscroll-behavior:contain}
+.camtop{width:100%;max-width:640px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.camtop h3{font:500 17px/1.3 var(--text);letter-spacing:0}
+.cam .round{width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff}
+.cam .round:hover{background:rgba(255,255,255,.18)}
+.cam .round svg{width:22px;height:22px}
+.guide{display:inline-flex;align-items:center;gap:10px;max-width:min(92vw,480px);padding:10px 18px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font:500 14.5px/1.35 var(--text);backdrop-filter:blur(10px)}
+.guide .gi{display:grid;flex:none;color:#FFC861}
+.guide .gi svg{display:none;width:18px;height:18px}
+.guide[data-kind=ok] .gi{color:#34D399}
+.guide[data-kind=ok] .k-ok,.guide[data-kind=light] .k-light,.guide[data-kind=face] .k-face{display:block}
+.stage{flex:1;min-height:0;width:100%;display:grid;place-items:center;container-type:size}
+.box{position:relative;width:min(100cqw,80cqh);aspect-ratio:4/5;border-radius:28px;overflow:hidden;background:#0B1B32;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.box video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.box video.back{transform:none}
+.box svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ring{fill:none;stroke:rgba(255,255,255,.9);stroke-width:2.5;stroke-dasharray:7 9;vector-effect:non-scaling-stroke;transition:stroke .2s}
+.box.ready .ring{stroke:#34D399;stroke-dasharray:none;stroke-width:4}
+.camhint{margin:0;max-width:40ch;text-align:center;font-size:14.5px;color:#C9D6E6}
+.camctl{width:100%;max-width:640px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.tool{justify-self:start;display:grid;justify-items:center;gap:6px;min-height:0;padding:0;border:0;border-radius:0;background:none;color:#fff;font:500 13px var(--text);letter-spacing:0;text-transform:none}
+.tool:hover{border:0}
+.tool span{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.1)}
+.tool svg{width:24px;height:24px}
+#sFlip{justify-self:end}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;padding:28px 24px max(24px,env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#fff;color:var(--ink);box-shadow:0 -20px 60px rgba(0,0,0,.3)}
+.sheet h3{font:500 20px/1.3 var(--text);letter-spacing:0}
+.sheet .pri{width:100%;margin-top:var(--sp3)}
+@media(min-width:700px){.sheet{left:50%;right:auto;bottom:24px;width:min(560px,92vw);transform:translateX(-50%);border-radius:28px}}
 .consent{display:flex;gap:12px;align-items:flex-start;font-weight:400;color:var(--ink)}
 .consent input{width:22px;height:22px;min-height:0;margin-top:2px;accent-color:var(--action);flex:none}
 .overall{display:flex;gap:20px;align-items:center;margin:var(--sp2) 0 var(--sp3)}
@@ -389,33 +449,55 @@ dialog form{display:grid;gap:14px;padding:28px}
   <div class="center">
     <div class="mono">Online skin scan</div>
     <h2 class="mt">Scan your skin in seconds.</h2>
-    <p class="lead">Upload a clear, front-facing photo. Our scanner maps your skin into zones and reads tone, redness, brightness and texture, then builds a short report.</p>
+    <p class="lead">Take or choose a clear, front-facing photo. Our scanner maps your skin into zones and reads tone, redness, brightness and texture, then builds a short report. Your photo stays in your browser.</p>
   </div>
   <div class="scan">
+    <div class="pcol">
     <div class="frame" id="sFrame">
-      <img id="sImg" alt="Your uploaded photo" hidden>
-      <video id="sVid" playsinline muted hidden></video>
+      <img id="sImg" alt="Your photo" hidden>
       <canvas id="sFx" aria-hidden="true"></canvas>
       <svg class="oval" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="200" cy="240" rx="128" ry="170" fill="none" stroke="#168BFF" stroke-width="2" stroke-dasharray="6 8"/></svg>
-      <div class="guide" id="sGuide" role="status" aria-live="polite" hidden></div>
       <div class="drop" id="sDrop">
-        <svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="#101C2C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h7M32 6h7a3 3 0 0 1 3 3v7M42 32v7a3 3 0 0 1-3 3h-7M16 42H9a3 3 0 0 1-3-3v-7"/><circle cx="24" cy="22" r="7" stroke="#168BFF"/><path d="M14 36c2-5 6-7 10-7s8 2 10 7"/></svg>
-        <p><strong>Take a photo now</strong><br>or choose or drop one from your device.</p>
-        <div class="ctas"><button class="pri" id="sCam" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg>Camera</button>
-        <label class="btn" for="sFile" style="font:500 13.5px var(--text);letter-spacing:.08em;text-transform:uppercase">Choose photo</label></div>
-        <p class="camnote" id="sCamNote" role="status" hidden></p>
-        <input id="sFile" type="file" accept="image/*" hidden>
-        <input id="sCamFile" type="file" accept="image/*" capture="user" hidden>
+        <div class="dz" id="sIdle">
+          <span class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 21c1.4-3.9 4.2-6 7.5-6s6.1 2.1 7.5 6"/></svg></span>
+          <p><strong class="fine">Drag a photo here</strong><span class="fine">or use one of these options</span><strong class="coarse">Take a photo, or choose one</strong></p>
+          <div class="ctas"><button class="pri" id="sChoose" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Choose photo</button><button id="sCam" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg>Use camera</button></div>
+          <p class="types">JPG, PNG or HEIC · up to 20 MB</p>
+        </div>
+        <div class="dz" id="sOver" hidden>
+          <span class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span>
+          <p><strong>Drop your photo to check it</strong></p>
+        </div>
+        <div class="dz" id="sChecking" role="status" hidden>
+          <span class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M9 9.5h.01M15 9.5h.01M9.5 15a3.5 3.5 0 0 0 5 0"/></svg></span>
+          <p><strong>Checking the photo on this device…</strong>It stays here. Nothing is uploaded.</p>
+          <div class="bar"><i></i></div>
+          <button class="quiet" id="sStop" type="button">Cancel</button>
+        </div>
+        <div class="dz err" id="sErr" role="alert" hidden>
+          <span class="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg></span>
+          <p><strong id="sErrT">That photo can't be used</strong><span id="sMsg"></span></p>
+          <div class="ctas"><button class="pri" id="sChoose2" type="button">Choose another</button><button id="sCam2" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg>Use camera</button></div>
+        </div>
       </div>
-      <div class="camctl" id="sCamCtl" hidden><button type="button" id="sCancel">Cancel</button><button type="button" class="shutter" id="sShoot" aria-label="Take photo" disabled><i></i></button><button type="button" id="sFlip">Flip</button></div>
       <div class="sstat" id="sStat" hidden><span id="sStep">Reading your photo</span><b id="sPct">0%</b></div>
+    </div>
+    <p class="camnote" id="sCamNote" role="status" hidden></p>
+    <label class="consent"><input type="checkbox" id="sConsent"> <span>I agree to my photo being checked and analysed in this browser. It is never uploaded.</span></label>
+    <input id="sFile" type="file" accept="image/*" hidden>
+    <input id="sCamFile" type="file" accept="image/*" capture="user" hidden>
     </div>
     <div class="report glass" id="sReport">
       <div id="sIntro">
-        <div class="mono">How it works</div>
-        <ol class="howto"><li><b>Face the camera</b> in soft, even light, with no glasses, make-up or filters.</li><li><b>Fit your whole face</b> inside the oval, with nothing covering it.</li><li><b>Get your report</b> with scores for each zone.</li></ol>
-        <label class="consent"><input type="checkbox" id="sConsent"> <span>I agree to my photo being analysed. It stays in this browser and is never uploaded.</span></label>
-        <p class="note" id="sMsg" role="status"></p>
+        <div class="mono">For the best result</div>
+        <ul class="tips" id="sTips"><li><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span><b>Face soft, even light</b><span class="tx">Stand facing a window or a soft lamp. Avoid harsh shadows and bright light behind you.</span></span></li><li><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span><b>Look straight ahead</b><span class="tx">Keep a relaxed expression, with your whole face inside the oval.</span></span></li><li><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M9 9.5h.01M15 9.5h.01M9.5 15a3.5 3.5 0 0 0 5 0"/></svg></span><span><b>Show your whole face</b><span class="tx">Take off glasses and hats, tie back your hair, and remove make-up if you can.</span></span></li><li><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span><span><b>Keep it sharp and natural</b><span class="tx">Hold still. Use the original photo, with no filters or beauty mode.</span></span></li></ul>
+      </div>
+      <div id="sReview" hidden>
+        <div class="mono">Photo check</div>
+        <h3 id="sRevH" tabindex="-1" style="margin-top:var(--sp1)">Check your photo</h3>
+        <ul class="checks" id="sChecks"></ul>
+        <div class="ctas"><button class="pri" id="sGo" type="button">Analyse this photo</button><button id="sRetake" type="button">Retake</button></div>
+        <p class="note" style="margin-top:var(--sp2)">Nothing leaves this device. The analysis runs in your browser.</p>
       </div>
       <div id="sWait" hidden><div class="mono">Scanning</div><h3 style="margin:var(--sp2) 0 var(--sp1)">Analysing your photo…</h3><p class="note">This takes a few seconds and happens entirely in your browser.</p></div>
       <div id="sOut" hidden>
@@ -440,6 +522,14 @@ dialog form{display:grid;gap:14px;padding:28px}
         <div class="ctas" style="justify-content:flex-start;margin-top:var(--sp3)"><button id="sAgain">Scan another photo</button></div>
       </div>
     </div>
+  </div>
+  <div class="cam" id="sCamBox" role="dialog" aria-modal="true" aria-labelledby="sCamTitle" hidden>
+    <div class="camtop"><button type="button" class="round" id="sCancel" aria-label="Close the camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h3 id="sCamTitle">Face photo</h3><button type="button" class="round" id="sTipsBtn" aria-label="Photo tips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button></div>
+    <div class="guide" id="sGuide" role="status" aria-live="polite" data-kind="face" hidden><span class="gi"><svg class="k-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="k-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="k-face" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M9 9.5h.01M15 9.5h.01M9.5 15a3.5 3.5 0 0 0 5 0"/></svg></span><span id="sGuideT"></span></div>
+    <div class="stage"><div class="box" id="sBox"><video id="sVid" playsinline muted></video><svg viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><defs><mask id="sHole"><rect width="400" height="500" fill="#fff"/><ellipse cx="200" cy="240" rx="128" ry="170" fill="#000"/></mask></defs><rect width="400" height="500" fill="#071426" fill-opacity=".5" mask="url(#sHole)"/><ellipse class="ring" cx="200" cy="240" rx="128" ry="170"/></svg></div></div>
+    <p class="camhint">Fit your face inside the oval. It turns green when you can take the photo.</p>
+    <div class="camctl"><button type="button" class="tool" id="sGallery"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg></span>Gallery</button><button type="button" class="shutter" id="sShoot" aria-label="Take photo" disabled><i></i></button><button type="button" class="tool" id="sFlip" hidden><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/></svg></span>Flip</button></div>
+    <div class="sheet" id="sSheet" role="dialog" aria-labelledby="sSheetT" hidden><h3 id="sSheetT">For the best result</h3><ul class="tips"><li><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span><b>Face soft, even light</b><span class="tx">Stand facing a window or a soft lamp. Avoid harsh shadows and bright light behind you.</span></span></li><li><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span><b>Look straight ahead</b><span class="tx">Keep a relaxed expression, with your whole face inside the oval.</span></span></li><li><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M9 9.5h.01M15 9.5h.01M9.5 15a3.5 3.5 0 0 0 5 0"/></svg></span><span><b>Show your whole face</b><span class="tx">Take off glasses and hats, tie back your hair, and remove make-up if you can.</span></span></li><li><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span><span><b>Keep it sharp and natural</b><span class="tx">Hold still. Use the original photo, with no filters or beauty mode.</span></span></li></ul><button type="button" class="pri" id="sSheetOk">Got it</button></div>
   </div>
 </div></section>
 
@@ -706,36 +796,84 @@ function check(k,src,mode,toFrame){
   if(m.bright>215||m.clipped>.2)return{...out,problem:'tooBright'};
   if(m.balance>.35)return{...out,problem:'uneven'};
   if(mode!=='live'&&m.sharp<25)return{...out,problem:'blurry'};
-  return out;
+  return{...out,m};
 }
-function show(url){img.onload=()=>{img.hidden=false;$('sDrop').hidden=true;run()};img.src=url}
+// ----- the photo step, as in the AEVORA app: drop zone states, a photo review and a full-screen camera -----
+const zones={idle:$('sIdle'),over:$('sOver'),checking:$('sChecking'),error:$('sErr')};
+let zone='idle',before='idle',job=0,shot=null;
+function setZone(z){zone=z;for(const k in zones)zones[k].hidden=k!==z;$('sDrop').hidden=false}
+const coarse=()=>matchMedia('(pointer:coarse)').matches;
+const camNote=t=>{$('sCamNote').textContent=t;$('sCamNote').hidden=!t};
+function needConsent(){camNote('Please tick the box below first, to agree to the photo check.');$('sConsent').focus()}
+$('sConsent').addEventListener('change',e=>{if(e.target.checked)camNote('')});
+// Back to an empty frame, with the tips on the right.
+function resetView(){
+  stopCam();points=null;shot=null;img.hidden=true;img.removeAttribute('src');frame.classList.remove('has','review');
+  $('sIntro').hidden=false;$('sReview').hidden=true;$('sOut').hidden=true;$('sWait').hidden=true;$('sStat').hidden=true;cx.clearRect(0,0,fx.width,fx.height);
+}
+function fail(title,text){setZone('error');$('sErrT').textContent=title;$('sMsg').textContent=text}
 async function pick(file){
-  const say=t=>{$('sMsg').textContent=t};
-  if(!file||!/^image\//.test(file.type)){say('Please choose an image file.');return}
-  if(!$('sConsent').checked){say('Please tick the consent box first, then choose your photo again.');$('sConsent').focus();return}
-  say(SAY.loading);
+  if(!file||running)return;
+  camNote('');
+  if(!$('sConsent').checked){needConsent();return}
+  resetView();
+  const heic=/hei[cf]/i.test(file.type+' '+file.name);
+  if(file.size>20*1024*1024)return fail('That photo is too large','Photos can be up to 20 MB. Choose a smaller one, or take a new photo with the camera.');
+  if(!/^image\//.test(file.type)&&!heic)return fail("That file isn't a photo",'Choose a JPG, PNG or HEIC photo, or take a new photo with the camera.');
+  const my=++job;setZone('checking');
   let k,bmp;
-  try{k=await loadCheckers()}catch(e){say(SAY.failed);return}
-  try{bmp=await createImageBitmap(file)}catch(e){say('We could not open that photo. Try a JPEG or PNG photo, or use the camera.');return}
+  try{k=await loadCheckers()}catch(e){if(my===job)fail("The photo check couldn't start",SAY.failed);return}
+  try{bmp=await createImageBitmap(file)}catch(e){if(my===job)fail("We couldn't open that photo",heic?"This browser can't open HEIC photos. Choose a JPG or PNG, or take a new photo with the camera.":'Choose a JPG or PNG photo, or take a new photo with the camera.');return}
+  if(my!==job){bmp.close&&bmp.close();return}
   const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
   c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
-  if(Math.min(c.width,c.height)<400){say('That photo is too small. Use the camera or a larger photo.');return}
+  if(Math.min(c.width,c.height)<400)return fail('That photo is too small','Choose a larger photo, or take a new photo with the camera.');
   const r=check(k,c,'upload',null);
-  if(r.problem){say("That photo can't be used. "+SAY[r.problem]);return}
+  if(r.problem)return fail("That photo can't be used",SAY[r.problem]);
   // Crop to the 4:5 frame so the whole face sits inside the oval.
   const cb=boxOf(CONTOUR.map(i=>r.lm[i])),fh=(cb.y1-cb.y0)*c.height/(.78*2*OVAL.ry),fw=fh*.8;
   const sx=(cb.x0+cb.x1)/2*c.width-fw/2,sy=(cb.y0+cb.y1)/2*c.height-OVAL.cy*fh,o=document.createElement('canvas'),z=Math.min(1,1000/fh);
   o.width=Math.round(fw*z);o.height=Math.round(fh*z);const g=o.getContext('2d');g.fillStyle='#E9EEF4';g.fillRect(0,0,o.width,o.height);g.drawImage(c,sx,sy,fw,fh,0,0,o.width,o.height);
   points=r.lm.map(p=>({x:(p.x*c.width-sx)/fw,y:(p.y*c.height-sy)/fh}));
-  say('');show(o.toDataURL('image/jpeg',.92));
+  review(o.toDataURL('image/jpeg',.92),'upload',r.m);
 }
+const chooser=()=>{camNote('');if(!$('sConsent').checked)return needConsent();$('sFile').click()};
+$('sChoose').addEventListener('click',chooser);$('sChoose2').addEventListener('click',chooser);
+$('sStop').addEventListener('click',()=>{job++;setZone('idle')});
 $('sFile').addEventListener('change',e=>{pick(e.target.files[0]);e.target.value=''});
 $('sCamFile').addEventListener('change',e=>{pick(e.target.files[0]);e.target.value=''});
-// live camera: works on the live website (HTTPS); falls back to the phone camera app where blocked
-const vid=$('sVid');let stream=null,facing='user';
-const stopCam=()=>{clearInterval(loop);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.hidden=true;$('sCamCtl').hidden=true;guide('')};
-function guide(t,ok){const g=$('sGuide');g.textContent=t;g.hidden=!t;g.classList.toggle('ok',!!ok);frame.classList.toggle('ready',!!ok);frame.classList.toggle('warn',!!t&&!ok)}
-// The part of the camera picture that shows in the 4:5 frame (the video fills it with object-fit: cover).
+// What the photo check found, in the words the AEVORA app uses.
+const tick='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  bang='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg>';
+function photoChecks(source,m){
+  return[
+    source==='camera'?[1,'Face centred','Your whole face is inside the oval, looking straight ahead.']:[1,'Whole face in view','One face, looking straight at the camera.'],
+    m.sharp<40?[0,'Focus a little soft','Usable, but holding still gives a sharper photo.']:[1,'In focus','Sharp enough to analyse.'],
+    m.bright<95?[0,'Lighting a little low','Usable, but a brighter spot gives better results.']:m.bright>195?[0,'Lighting quite bright','Usable, but softer light gives better results.']:[1,'Good light','Bright and even enough to analyse.']
+  ];
+}
+function review(url,source,m){
+  shot={source};
+  img.onload=()=>{
+    img.onload=null;img.hidden=false;$('sDrop').hidden=true;frame.classList.add('has','review');
+    const fl=document.createElement('div');fl.className='flash';frame.appendChild(fl);setTimeout(()=>fl.remove(),600);
+    $('sIntro').hidden=true;$('sOut').hidden=true;$('sWait').hidden=true;$('sReview').hidden=false;
+    $('sChecks').innerHTML=photoChecks(source,m).map(([ok,t,x])=>`<li><span class="ci${ok?'':' soft'}">${ok?tick:bang}<span class="sr">${ok?'Passed:':'Note:'}</span></span><span><b>${t}</b><small>${x}</small></span></li>`).join('');
+    $('sRetake').textContent=source==='camera'?'Retake':'Choose another';
+    if(innerWidth<900)frame.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+    $('sRevH').focus({preventScroll:true});
+  };
+  img.src=url;
+}
+$('sGo').addEventListener('click',()=>{if(running)return;frame.classList.remove('review');$('sReview').hidden=true;run()});
+$('sRetake').addEventListener('click',()=>{if(shot&&shot.source==='camera')openCam();else chooser()});
+// The live camera: full screen, with the oval, live guidance, Gallery, shutter and Flip.
+// It works on the live website (HTTPS) and falls back to the phone's camera app where it is blocked.
+const vid=$('sVid'),box=$('sBox'),camBox=$('sCamBox'),LIGHT=new Set(['tooDark','tooBright','uneven']);
+let stream=null,facing='user',lastFocus=null;
+function guide(t,ok,kind){const g=$('sGuide');$('sGuideT').textContent=t;g.hidden=!t;g.dataset.kind=ok?'ok':kind||'face';box.classList.toggle('ready',!!ok)}
+const stopCam=()=>{clearInterval(loop);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null;$('sShoot').disabled=true;guide('')};
+// The part of the camera picture that shows in the 4:5 box (the video fills it with object-fit: cover).
 function coverMap(vw,vh){
   const va=vw/vh;
   if(va>.8){const w=.8/va,x0=(1-w)/2;return{sx:x0*vw,sy:0,sw:w*vw,sh:vh,to:(x,y)=>[(x-x0)/w,y]}}
@@ -750,55 +888,71 @@ async function watch(){
     if(!stream||vid.readyState<2)return;
     const r=check(k,vid,'live',coverMap(vid.videoWidth,vid.videoHeight).to);
     const c=r.box?[(r.box.x0+r.box.x1)/2,(r.box.y0+r.box.y1)/2]:null,moved=!!(c&&lastC&&Math.hypot(c[0]-lastC[0],c[1]-lastC[1])>.02);lastC=c;
-    let ok=false,t;
-    if(r.problem){readySince=0;t=SAY[r.problem]}
+    let ok=false,t,kind='face';
+    if(r.problem){readySince=0;t=SAY[r.problem];if(LIGHT.has(r.problem))kind='light'}
     else if(moved){readySince=0;t=SAY.hold}
     else{readySince=readySince||performance.now();ok=performance.now()-readySince>=600;t=ok?SAY.ready:SAY.hold}
     $('sShoot').disabled=!ok;
-    if(performance.now()>quietUntil)guide(t,ok);
+    if(performance.now()>quietUntil)guide(t,ok,kind);
   },150);
 }
 const camAllowed=()=>{try{const pp=document.permissionsPolicy||document.featurePolicy;return !pp||pp.allowsFeature('camera')}catch(e){return true}};
-const camNote=t=>{$('sCamNote').textContent=t;$('sCamNote').hidden=!t};
-async function startCam(){
+function openCam(){
   camNote('');
-  if(!camAllowed()){
-    if(matchMedia('(pointer:coarse)').matches){$('sCamFile').click();return}
-    camNote('The live camera is switched off in this preview. It will work on your live website. For now, choose a photo instead.');return;
-  }
+  if(!$('sConsent').checked)return needConsent();
+  if(running)return;
+  if(!camAllowed()){if(coarse())return $('sCamFile').click();return camNote('The live camera is switched off in this preview. It will work on your live website. For now, choose a photo instead.')}
+  if(!navigator.mediaDevices?.getUserMedia)return $('sCamFile').click();
+  lastFocus=document.activeElement;camBox.hidden=false;$('sSheet').hidden=true;document.documentElement.classList.add('camopen');$('sCancel').focus();startCam();
+}
+function closeCam(){
+  stopCam();camBox.hidden=true;$('sSheet').hidden=true;document.documentElement.classList.remove('camopen');
+  if(lastFocus&&document.contains(lastFocus)&&!lastFocus.closest('[hidden]'))lastFocus.focus({preventScroll:true});lastFocus=null;
+}
+async function startCam(){
   try{
-    stopCam();
-    stream=await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:1600}},audio:false}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),15000))]);
-    vid.srcObject=stream;vid.classList.toggle('back',facing!=='user');await vid.play();
-    vid.hidden=false;$('sDrop').hidden=true;$('sCamCtl').hidden=false;$('sMsg').textContent='';watch();
+    stopCam();guide('Starting the camera…',false,'face');
+    const s=await Promise.race([navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:1600}},audio:false}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),15000))]);
+    if(camBox.hidden){s.getTracks().forEach(t=>t.stop());return}
+    stream=s;vid.srcObject=stream;vid.classList.toggle('back',facing!=='user');await vid.play();
+    navigator.mediaDevices.enumerateDevices().then(d=>{$('sFlip').hidden=d.filter(x=>x.kind==='videoinput').length<2}).catch(()=>{});
+    watch();
   }catch(err){
-    stopCam();
-    if(matchMedia('(pointer:coarse)').matches){$('sCamFile').click()}
-    else camNote(err&&err.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for this site in your browser settings, or choose a photo instead.':'No camera could be opened here. Choose a photo instead.')
+    closeCam();
+    if(coarse())$('sCamFile').click();
+    else camNote(err&&err.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for this site in your browser settings, or choose a photo instead.':'No camera could be opened here. Choose a photo instead.');
   }
 }
-$('sCam').addEventListener('click',()=>{
-  if(!$('sConsent').checked){camNote('Please tick the consent box on the right first.');$('sConsent').focus();return}
-  if(navigator.mediaDevices?.getUserMedia)startCam();else $('sCamFile').click();
-});
-$('sCancel').addEventListener('click',()=>{stopCam();$('sDrop').hidden=false});
+$('sCam').addEventListener('click',openCam);$('sCam2').addEventListener('click',openCam);
+$('sCancel').addEventListener('click',closeCam);
 $('sFlip').addEventListener('click',()=>{facing=facing==='user'?'environment':'user';startCam()});
+$('sGallery').addEventListener('click',()=>{closeCam();chooser()});
+$('sTipsBtn').addEventListener('click',()=>{$('sSheet').hidden=false;$('sSheetOk').focus()});
+$('sSheetOk').addEventListener('click',()=>{$('sSheet').hidden=true;$('sTipsBtn').focus()});
+camBox.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();if(!$('sSheet').hidden){$('sSheet').hidden=true;$('sTipsBtn').focus()}else closeCam();return}
+  if(e.key!=='Tab')return;
+  // Keep the keyboard inside the camera while it is open.
+  const f=[...camBox.querySelectorAll('button')].filter(b=>!b.disabled&&b.getClientRects().length);
+  if(!f.length)return;
+  const i=f.indexOf(document.activeElement);e.preventDefault();
+  f[e.shiftKey?(i<=0?f.length-1:i-1):(i<0||i===f.length-1?0:i+1)].focus();
+});
 $('sShoot').addEventListener('click',async()=>{
   if(!stream||$('sShoot').disabled)return;
-  // Keep exactly what the frame shows, then check that still photo once more, including sharpness.
+  // Keep exactly what the box shows, then check that still photo once more, including sharpness.
   const m=coverMap(vid.videoWidth,vid.videoHeight),c=document.createElement('canvas');c.width=Math.round(m.sw);c.height=Math.round(m.sh);const g=c.getContext('2d');
   if(facing==='user'){g.translate(c.width,0);g.scale(-1,1)}
   g.drawImage(vid,m.sx,m.sy,m.sw,m.sh,0,0,c.width,c.height);
   const r=check(await loadCheckers(),c,'still',(x,y)=>[x,y]);
-  if(r.problem){readySince=0;$('sShoot').disabled=true;quietUntil=performance.now()+2500;guide("That photo can't be used. "+SAY[r.problem]);return}
-  stopCam();
-  const fl=document.createElement('div');fl.className='flash';frame.appendChild(fl);setTimeout(()=>fl.remove(),600);
-  points=r.lm;show(c.toDataURL('image/jpeg',.92));
+  if(r.problem){readySince=0;$('sShoot').disabled=true;quietUntil=performance.now()+2500;guide("That photo can't be used. "+SAY[r.problem],false,LIGHT.has(r.problem)?'light':'face');return}
+  closeCam();resetView();points=r.lm;review(c.toDataURL('image/jpeg',.92),'camera',r.m);
 });
-frame.addEventListener('dragover',e=>{e.preventDefault();frame.classList.add('over')});
-frame.addEventListener('dragleave',()=>frame.classList.remove('over'));
-frame.addEventListener('drop',e=>{e.preventDefault();frame.classList.remove('over');pick(e.dataTransfer.files[0])});
-$('sAgain').addEventListener('click',()=>{stopCam();points=null;img.hidden=true;$('sDrop').hidden=false;$('sOut').hidden=true;$('sIntro').hidden=false;$('sStat').hidden=true;cx.clearRect(0,0,fx.width,fx.height)});
+// Drag a photo onto the frame.
+frame.addEventListener('dragover',e=>{e.preventDefault();if(running)return;frame.classList.add('over');if(img.hidden&&zone!=='over'&&zone!=='checking'){before=zone;setZone('over')}});
+frame.addEventListener('dragleave',e=>{if(frame.contains(e.relatedTarget))return;frame.classList.remove('over');if(zone==='over')setZone(before)});
+frame.addEventListener('drop',e=>{e.preventDefault();frame.classList.remove('over');if(zone==='over')setZone(before);pick(e.dataTransfer.files[0])});
+$('sAgain').addEventListener('click',()=>{resetView();setZone('idle')});
 
 function measure(){
   // draw the photo as shown (object-fit: cover) into a small buffer
