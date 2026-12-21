@@ -4,6 +4,7 @@
 import type { FaceLandmarker, FaceLandmarkerResult, HandLandmarker, NormalizedLandmark } from "@mediapipe/tasks-vision";
 import type { CaptureProblem, CaptureReport } from "@/lib/assessments/capture";
 import type { Zone } from "@/lib/metrics";
+import { AREA_GEOMETRY, areasFrom } from "@/lib/face-areas";
 
 let loading: Promise<FaceLandmarker> | null = null;
 
@@ -258,6 +259,7 @@ export function checkFrame(
         faceWidth: Math.round(faceWidth * 1000) / 1000,
       },
       zones: zonesFrom(lm, w, h),
+      areas: { geometry: AREA_GEOMETRY, shapes: areasFrom(lm, w, h) },
     },
   };
 }
