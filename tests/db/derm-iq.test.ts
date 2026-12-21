@@ -34,7 +34,7 @@ async function reference(key = `ref_${crypto.randomUUID().slice(0, 8)}`) {
 }
 
 describe('DERM IQ face areas are stored with each new assessment', () => {
-  it('copies the eight areas from the photo checks, and they can never change', async () => {
+  it('copies the twelve regions from the photo checks, and they can never change', async () => {
     const c = await registeredCustomer('areas')
     const profile = await latestProfile(c.id)
     const { data: a, error } = await admin
@@ -55,7 +55,8 @@ describe('DERM IQ face areas are stored with each new assessment', () => {
     const { data: rows } = await c.client.from('face_areas').select('area, geometry, outline').eq('assessment_id', a!.id)
     expect(rows!.map((r) => r.area).sort()).toEqual(Object.keys(shapes).sort())
     expect(rows!.every((r) => r.geometry === AREA_GEOMETRY)).toBe(true)
-    expect(rows!.find((r) => r.area === 'periocular')!.outline).toHaveLength(2)
+    expect(rows).toHaveLength(12)
+    expect(rows!.find((r) => r.area === 'jawline')!.outline).toHaveLength(2)
 
     const edit = await admin.from('face_areas').update({ geometry: 'landmarks-v9' }).eq('assessment_id', a!.id)
     expect(edit.error?.message).toMatch(/permanent/)
@@ -89,6 +90,52 @@ describe('DERM IQ face areas are stored with each new assessment', () => {
     expect((await c.client.from('area_findings').insert({ ...row, concern: 'redness', grade: 1 })).error).not.toBeNull()
     const { data } = await c.client.from('area_findings').select('grade').eq('assessment_id', a.id)
     expect(data).toEqual([{ grade: 2 }])
+    // A sign that isn't visible has no spread.
+    expect((await admin.from('area_findings').insert({ ...row, concern: 'pores', grade: 0, spread: 'scattered' })).error).not.toBeNull()
+  })
+
+  it('copies region findings and referral flags from the engine result, skipping anything off-scale', async () => {
+    const c = await registeredCustomer('region-findings')
+    const profile = await latestProfile(c.id)
+    const f = (area: string, concern: string, grade: number | null, extra: Record<string, unknown> = {}) => ({
+      area, concern, grade, spread: grade ? 'scattered' : 'none', features: grade ? ['diffuse'] : [], visibility: 'full', confidence: grade === null ? 'low' : 'high', ...extra,
+    })
+    const { data: a } = await admin
+      .from('skin_assessments')
+      .insert({ customer_id: c.id, profile_id: profile.id, age_at_assessment: profile.age_years, provider: 'claude', provider_model_version: 'claude-haiku-5-5', is_demo: false })
+      .select()
+      .single()
+    const { error } = await admin
+      .from('skin_assessments')
+      .update({
+        status: 'completed',
+        provider_result: {
+          region_findings: [
+            f('right_cheek', 'redness', 3),
+            f('left_temple', 'lines', 2, { features: ['fanning'] }),
+            f('jawline', 'breakouts', 0),
+            f('left_under_eye', 'dark_circles', null),
+            // Skipped: grade off the scale, unknown region, spread on an unseen sign, unclear but sure.
+            f('nose', 'pores', 7),
+            f('ear', 'redness', 2),
+            f('chin', 'texture', 0, { spread: 'widespread' }),
+            f('forehead', 'lines', null, { confidence: 'high' }),
+          ],
+          referrals: [{ area: 'left_cheek', reason: 'mark_unlike_others' }, { area: 'nose', reason: 'melanoma' }],
+        },
+      })
+      .eq('id', a!.id)
+    expect(error).toBeNull()
+
+    const { data: rows } = await c.client.from('area_findings').select('area, concern, grade, spread, features, visibility, confidence, is_demo, engine').eq('assessment_id', a!.id).order('area')
+    expect(rows!.map((r) => `${r.area}:${r.concern}:${r.grade}`)).toEqual(['jawline:breakouts:0', 'left_temple:lines:2', 'left_under_eye:dark_circles:null', 'right_cheek:redness:3'])
+    expect(rows!.find((r) => r.area === 'right_cheek')).toMatchObject({ spread: 'scattered', features: ['diffuse'], confidence: 'high', is_demo: false, engine: 'claude' })
+    const { data: flags } = await c.client.from('referral_flags').select('area, reason, is_demo').eq('assessment_id', a!.id)
+    expect(flags).toEqual([{ area: 'left_cheek', reason: 'mark_unlike_others', is_demo: false }])
+    expect((await admin.from('referral_flags').delete().eq('assessment_id', a!.id)).error?.message).toMatch(/deletion request/)
+
+    const other = await registeredCustomer('region-findings-other')
+    expect((await other.client.from('referral_flags').select('id').eq('assessment_id', a!.id)).data).toEqual([])
   })
 })
 
@@ -285,13 +332,14 @@ describe('Account deletion still removes everything', () => {
     const profile = await latestProfile(c.id)
     const { data: a } = await admin.from('skin_assessments').insert({ customer_id: c.id, profile_id: profile.id, age_at_assessment: profile.age_years, provider: 'demo', provider_model_version: 'demo-1', is_demo: true, capture_quality: { areas: { geometry: AREA_GEOMETRY, shapes } } }).select().single()
     await admin.from('area_findings').insert({ assessment_id: a!.id, customer_id: c.id, area: 'chin', concern: 'texture', grade: 1, confidence: 'high', is_demo: true, engine: 'demo', engine_version: 'demo-1' })
+    await admin.from('referral_flags').insert({ assessment_id: a!.id, customer_id: c.id, area: 'chin', reason: 'open_or_sore_skin', is_demo: true })
     const { data: consult } = await c.client.from('consultations').insert({ customer_id: c.id, form_version: 'consult-v1', started_by: c.id }).select().single()
     await c.client.from('consultation_answers').insert({ consultation_id: consult!.id, customer_id: c.id, answered_by: c.id, question_key: 'skin_goal', answer: { text: 'Glow' }, is_health: false })
 
     const { data: requestId } = await c.client.rpc('request_deletion', { p_scope: 'account' })
     const run = await admin.rpc('execute_deletion', { p_request: requestId })
     expect(run.error).toBeNull()
-    for (const table of ['face_areas', 'area_findings', 'consultations', 'consultation_answers', 'quotations']) {
+    for (const table of ['face_areas', 'area_findings', 'referral_flags', 'consultations', 'consultation_answers', 'quotations']) {
       const { data } = await admin.from(table).select('id').eq('customer_id', c.id)
       expect(data, table).toEqual([])
     }

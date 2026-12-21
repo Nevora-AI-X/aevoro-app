@@ -1,3 +1,4 @@
+import type { AreaOutline, DermArea } from "@/lib/face-areas";
 import type { MetricKey, Zone } from "@/lib/metrics";
 
 /** A point in the photo, as fractions of its width and height (0 to 1). */
@@ -13,6 +14,8 @@ export type EngineInput = {
   sha256: string;
   /** Face zones found by the capture checks, used by engines that don't return their own map. */
   zones: Partial<Record<Zone, ZoneOutline>>;
+  /** The twelve DERM IQ regions from the photo checks, when the capture sent them. */
+  areas?: Partial<Record<DermArea, AreaOutline>>;
 };
 
 export type EngineMetric = {

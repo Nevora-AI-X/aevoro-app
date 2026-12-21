@@ -3,7 +3,7 @@
 -- New records only. Existing assessments, metrics, regions, recommendations and sealed
 -- reports are not changed by this migration.
 --
---   face_areas            the eight DERM IQ face areas of each new assessment (geometry only)
+--   face_areas            the twelve DERM IQ face regions of each new assessment (geometry only)
 --   area_findings         what the AI saw in each area (phase 2 writes these)
 --   consultations,
 --   consultation_answers  the client's consultation answers; health answers need their own consent
@@ -67,7 +67,8 @@ create table public.face_areas (
   assessment_id uuid not null references public.skin_assessments (id) on delete cascade,
   customer_id uuid not null references public.customers (id) on delete cascade,
   area text not null check (area in (
-    'forehead', 'glabella', 'periocular', 'nose', 'right_cheek', 'left_cheek', 'perioral', 'chin'
+    'forehead', 'glabella', 'right_temple', 'left_temple', 'right_under_eye', 'left_under_eye',
+    'nose', 'right_cheek', 'left_cheek', 'perioral', 'chin', 'jawline'
   )),
   geometry text not null check (geometry ~ '^landmarks-v[0-9]+$'),
   outline jsonb not null check (jsonb_typeof(outline) = 'array' and jsonb_array_length(outline) between 1 and 2),
@@ -98,7 +99,8 @@ begin
   insert into public.face_areas (assessment_id, customer_id, area, geometry, outline)
   select new.id, new.customer_id, s.key, v_areas ->> 'geometry', s.value
   from jsonb_each(v_areas -> 'shapes') s
-  where s.key in ('forehead', 'glabella', 'periocular', 'nose', 'right_cheek', 'left_cheek', 'perioral', 'chin');
+  where s.key in ('forehead', 'glabella', 'right_temple', 'left_temple', 'right_under_eye', 'left_under_eye',
+    'nose', 'right_cheek', 'left_cheek', 'perioral', 'chin', 'jawline');
   return null;
 end;
 $$;
@@ -115,7 +117,8 @@ create table public.area_findings (
   assessment_id uuid not null references public.skin_assessments (id) on delete cascade,
   customer_id uuid not null references public.customers (id) on delete cascade,
   area text not null check (area in (
-    'forehead', 'glabella', 'periocular', 'nose', 'right_cheek', 'left_cheek', 'perioral', 'chin'
+    'forehead', 'glabella', 'right_temple', 'left_temple', 'right_under_eye', 'left_under_eye',
+    'nose', 'right_cheek', 'left_cheek', 'perioral', 'chin', 'jawline'
   )),
   concern text not null check (concern ~ '^[a-z][a-z_]{2,40}$'),
   -- 0 = not seen, 4 = most visible. Null when the photo could not show it.

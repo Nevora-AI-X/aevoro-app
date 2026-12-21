@@ -137,7 +137,13 @@ async function upload(page, file) {
     ok("Facial map lists 6 zones", (await page.locator("ol > li").count()) === 6);
     const assessmentId = page.url().match(/assessments\/([0-9a-f-]+)/)[1];
     const { data: areaRows } = await admin.from("face_areas").select("area, geometry").eq("assessment_id", assessmentId);
-    ok("DERM IQ: all 8 face areas saved with the scan", (areaRows || []).length === 8 && areaRows.every((r) => r.geometry === "landmarks-v1"), String((areaRows || []).length));
+    ok("DERM IQ: all 12 face regions saved with the scan", (areaRows || []).length === 12 && areaRows.every((r) => r.geometry === "landmarks-v1"), String((areaRows || []).length));
+    const { data: findingRows } = await admin.from("area_findings").select("area, grade, is_demo, engine").eq("assessment_id", assessmentId);
+    ok(
+      "DERM IQ: region findings saved for all 12 regions, marked DEMO DATA",
+      new Set((findingRows || []).map((r) => r.area)).size === 12 && findingRows.every((r) => r.is_demo && r.engine === "demo"),
+      String((findingRows || []).length),
+    );
     const imgOk = await page.locator('img[alt="Your scan photo"]').evaluate((i) => i.complete && i.naturalWidth > 0).catch(() => false);
     ok("Photo loads through a private link", imgOk);
     await page.screenshot({ path: `${OUT}/results-desktop.png`, fullPage: true });

@@ -159,7 +159,7 @@ export async function recordScan(
   let result: EngineResult;
   try {
     result = await engine.analyze(
-      { image: prepared.data, width: prepared.width, height: prepared.height, sha256: prepared.sha256, zones: capture.zones },
+      { image: prepared.data, width: prepared.width, height: prepared.height, sha256: prepared.sha256, zones: capture.zones, areas: capture.areas?.shapes },
       AbortSignal.timeout(ENGINE_TIMEOUT_MS),
     );
   } catch (error) {

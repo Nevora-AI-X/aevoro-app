@@ -13,7 +13,7 @@ type Pt = [number, number]
 const centre = (s: Pt[]): Pt => [s.reduce((a, p) => a + p[0], 0) / s.length, s.reduce((a, p) => a + p[1], 0) / s.length]
 
 describe('DERM IQ face areas', () => {
-  it('draws all eight areas, each with a real size, inside the photo', () => {
+  it('draws all twelve regions, each with a real size, inside the photo', () => {
     expect(Object.keys(areas).sort()).toEqual([...DERM_AREAS].sort())
     for (const area of DERM_AREAS) {
       for (const shape of areas[area]) {
@@ -26,7 +26,7 @@ describe('DERM IQ face areas', () => {
         }
       }
     }
-    expect(areas.periocular).toHaveLength(2)
+    expect(areas.jawline).toHaveLength(2)
   })
 
   it('puts areas in the right order down the face', () => {
@@ -35,6 +35,18 @@ describe('DERM IQ face areas', () => {
     expect(y('glabella')).toBeLessThan(y('nose'))
     expect(y('nose')).toBeLessThan(y('perioral'))
     expect(y('perioral')).toBeLessThan(y('chin'))
+    expect(y('right_temple')).toBeLessThan(y('right_under_eye'))
+    expect(y('right_under_eye')).toBeLessThan(y('right_cheek'))
+    expect(y('perioral')).toBeLessThan(centre(areas.jawline[0])[1])
+  })
+
+  it("keeps each side's regions on that side", () => {
+    for (const side of ['temple', 'under_eye', 'cheek'] as const) {
+      expect(centre(areas[`right_${side}`][0])[0], side).toBeLessThan(0.5)
+      expect(centre(areas[`left_${side}`][0])[0], side).toBeGreaterThan(0.5)
+    }
+    expect(centre(areas.jawline[0])[0]).toBeLessThan(0.5)
+    expect(centre(areas.jawline[1])[0]).toBeGreaterThan(0.5)
   })
 
   it("puts the customer's right cheek on the left of an unmirrored photo", () => {
@@ -54,10 +66,10 @@ describe('DERM IQ face areas', () => {
     }
   })
 
-  it('keeps eye areas the same size when the eyes squint', () => {
+  it('keeps under-eye areas the same size when the eyes squint', () => {
     const squint = canon.map((p, i) => ([159, 145, 386, 374].includes(i) ? { ...p, y: (p.y + canon[i === 159 || i === 145 ? 33 : 263].y) / 2 } : p))
-    const a = polygonArea(areas.periocular[0])
-    const b = polygonArea(areasFrom(squint, 800, 800).periocular[0])
+    const a = polygonArea(areas.right_under_eye[0])
+    const b = polygonArea(areasFrom(squint, 800, 800).right_under_eye[0])
     expect(Math.abs(a - b) / a).toBeLessThan(0.1)
   })
 
