@@ -4,6 +4,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { loadReportData } from "./data";
 import { ReportDocument, TEMPLATE_VERSION } from "./document";
+import { VYRA_ABOUT } from "./vyra";
 
 type Admin = ReturnType<typeof createAdminClient>;
 export type IssuedReport = { id: string; storage_path: string; sha256: string; version: number };
@@ -38,8 +39,11 @@ export async function issueReport(admin: Admin, assessmentId: string): Promise<I
     .neq("status", "cancelled");
   if (withdrawn) return null;
 
+  // Sample wording is for design previews only and must never be sealed into a client's report.
+  if (VYRA_ABOUT?.sample) throw new Error("The VYRA text in vyra.ts is sample text, not AEVORA's approved wording");
+
   const data = await loadReportData(admin, assessmentId);
-  const pdf = Buffer.from(await renderToBuffer(<ReportDocument data={data} />));
+  const pdf = Buffer.from(await renderToBuffer(<ReportDocument data={data} vyra={VYRA_ABOUT} />));
   const fingerprint = sha256(pdf);
   const path = `${data.customerId}/${assessmentId}/report-v1.pdf`;
 

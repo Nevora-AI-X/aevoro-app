@@ -77,8 +77,17 @@ async function upload(page, file) {
   await page.waitForURL("**/portal/scan");
   ok("Dashboard opens the scan", true);
   ok("Scan page says DEMO DATA", await seen(page, "DEMO DATA."));
-  await page.getByRole("button", { name: "Choose a photo", exact: true }).and(page.locator(":enabled")).waitFor({ timeout: 30000 });
-  ok("Photo checks load", true);
+  ok("Step 1 asks to confirm the age", await seen(page, "Step 1 of 3") && (await page.getByLabel("Your age today").inputValue()) === "34");
+  await page.screenshot({ path: `${OUT}/scan-age-desktop.png`, fullPage: true });
+  // The age is confirmed for this scan before any photo: 17 is refused, 35 goes on to the photo step.
+  await page.getByLabel("Your age today").fill("17");
+  await page.getByRole("button", { name: "Continue" }).click();
+  ok("Age under 18 refused", (await seen(page, "18 or over")) && (await seen(page, "Step 1 of 3")));
+  await page.getByLabel("Your age today").fill("35");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Choose photo", exact: true }).and(page.locator(":enabled")).waitFor({ timeout: 30000 });
+  ok("Photo checks load on step 2", await seen(page, "Step 2 of 3"));
+  ok("Photo step shows the tips", await seen(page, "For the best result"));
   await page.screenshot({ path: `${OUT}/scan-intro-desktop.png`, fullPage: true });
 
   if (ENGINE_DOWN) {
@@ -101,14 +110,19 @@ async function upload(page, file) {
     ok("Photo with hands over the face refused", await seen(page, "Your face is partly covered"));
     ok("Refused photos saved nothing", (await count(c.id)) === 0);
 
+    // A file over the size limit is refused before anything is read.
+    await page.getByTestId("photo-input").setInputFiles({ name: "huge.jpg", mimeType: "image/jpeg", buffer: Buffer.alloc(21 * 1024 * 1024) });
+    ok("Photo over 20 MB refused", await seen(page, "That photo is too large"));
+    ok("Refused photo offers a way out", (await page.getByRole("button", { name: "Choose another" }).isVisible()) && (await page.getByRole("button", { name: "Use camera" }).isVisible()));
+    await page.screenshot({ path: `${OUT}/scan-error-desktop.png`, fullPage: true });
+
     // Good photo, with the age confirmed as 35 at this scan.
-    await page.getByLabel("Your age today").fill("17");
-    await upload(page, "portrait.jpg");
-    ok("Age under 18 refused", await seen(page, "18 or over"));
-    await page.getByLabel("Your age today").fill("35");
     await upload(page, "portrait.jpg");
     await page.getByRole("button", { name: "Use this photo" }).waitFor({ timeout: 15000 });
-    ok("Good photo passes the checks", await seen(page, "Photo checks passed"));
+    ok("Good photo passes the checks", (await seen(page, "Check your photo")) && (await seen(page, "Whole face in view")) && (await seen(page, "Step 3 of 3")));
+    await page.addStyleTag({ content: 'img[alt="The photo you chose"]{filter:blur(18px)}' });
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.screenshot({ path: `${SHARE}/scan-check-desktop.png`, fullPage: true });
     await page.getByRole("button", { name: "Use this photo" }).click();
     await page.waitForURL(/\/portal\/assessments\/[0-9a-f-]+\?new=1/, { timeout: 30000 });
     await seen(page, "What the photo shows");
@@ -186,11 +200,14 @@ async function upload(page, file) {
 
     // Camera capture.
     await page.goto(BASE + "/portal/scan");
-    await page.getByRole("button", { name: "Open camera" }).and(page.locator(":enabled")).click({ timeout: 30000 });
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Use camera" }).and(page.locator(":enabled")).click({ timeout: 30000 });
     ok("Camera opens with live guidance", await seen(page, "Looks good. Take the photo.", 30000));
+    ok("Camera has Gallery and a shutter", (await page.getByRole("button", { name: "Gallery" }).isVisible()) && (await page.getByRole("button", { name: "Take photo" }).isEnabled()));
     await page.screenshot({ path: `${OUT}/camera-desktop.png` });
     await page.getByRole("button", { name: "Take photo" }).click();
     await page.getByRole("button", { name: "Use this photo" }).waitFor({ timeout: 10000 });
+    ok("Camera photo shows the checks", (await seen(page, "Face centred")) && (await seen(page, "In focus")));
     await page.getByRole("button", { name: "Use this photo" }).click();
     await page.waitForURL(/\/portal\/assessments\//, { timeout: 30000 });
     ok("Camera photo saved as assessment 2", await seen(page, "Skin analysis 2"));
@@ -206,7 +223,7 @@ async function upload(page, file) {
 
     // Phone sizes, with the test photo blurred in shared screenshots.
     const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ["camera"], storageState: await ctx.storageState() });
-    const p = await m.newPage();
+    let p = await m.newPage();
     p.on("pageerror", (e) => errors.push(`mobile ${p.url()}: ${e.message}`));
     await p.goto(`${BASE}/portal/assessments/${a.id}`);
     await seen(p, "What the photo shows");
@@ -220,14 +237,39 @@ async function upload(page, file) {
     await p.goto(`${BASE}/portal/reports?q=${encodeURIComponent(reportNo)}`);
     await p.getByRole("link", { name: /Download PDF for/ }).first().waitFor({ timeout: 15000 });
     await p.screenshot({ path: `${SHARE}/reports-search-phone.png`, fullPage: true });
+    // The scan gets a fresh phone page: after full-page screenshots of long pages, Chromium's phone
+    // emulation reports a mouse instead of touch, which would show the desktop wording.
+    await p.close();
+    p = await m.newPage();
+    p.on("pageerror", (e) => errors.push(`mobile ${p.url()}: ${e.message}`));
     await p.goto(`${BASE}/portal/scan`);
-    await seen(p, "Before you start");
+    await seen(p, "Confirm your age");
+    await p.screenshot({ path: `${SHARE}/scan-age-phone.png`, fullPage: true });
+    await p.getByRole("button", { name: "Continue" }).click();
+    await p.getByRole("button", { name: "Choose photo", exact: true }).and(p.locator(":enabled")).waitFor({ timeout: 30000 });
     ok("Scan page fits a phone screen", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    // Touch screens are asked to take or choose a photo; mouse users can also drag one in. Headless Chromium
+    // sometimes reports a mouse even for an emulated phone, so check the wording against what the page reports.
+    const touch = await p.evaluate(() => matchMedia("(pointer: coarse)").matches);
+    const [shown, hidden] = touch ? ["Take a photo, or choose one", "Drag a photo here"] : ["Drag a photo here", "Take a photo, or choose one"];
+    ok("Photo step wording suits the device", (await p.getByText(shown).isVisible()) && !(await p.getByText(hidden).isVisible()), touch ? "touch" : "mouse");
     await p.screenshot({ path: `${SHARE}/scan-phone.png`, fullPage: true });
-    await p.getByRole("button", { name: "Open camera" }).and(p.locator(":enabled")).click({ timeout: 30000 });
+    await p.getByRole("button", { name: "Use camera" }).and(p.locator(":enabled")).click({ timeout: 30000 });
     await seen(p, "Looks good. Take the photo.", 30000);
+    ok("Camera fills a phone screen", await p.evaluate(() => {
+      const d = document.querySelector('[role="dialog"]').getBoundingClientRect();
+      return d.width === innerWidth && d.height === innerHeight && document.documentElement.scrollWidth <= innerWidth + 1;
+    }));
     await p.addStyleTag({ content: "video{filter:blur(14px)}" });
     await p.screenshot({ path: `${SHARE}/camera-phone.png` });
+    await p.getByRole("button", { name: "Photo tips" }).click();
+    await p.screenshot({ path: `${SHARE}/camera-tips-phone.png` });
+    await p.getByRole("button", { name: "Got it" }).click();
+    await p.getByRole("button", { name: "Take photo" }).click();
+    await p.getByRole("button", { name: "Use this photo" }).waitFor({ timeout: 10000 });
+    await p.addStyleTag({ content: 'img[alt="The photo you just took"]{filter:blur(18px)}' });
+    await p.evaluate(() => scrollTo(0, 0));
+    await p.screenshot({ path: `${SHARE}/scan-check-phone.png`, fullPage: true });
     await m.close();
 
     // Live camera with hands in front of the face: guidance says so, and no photo can be taken.
@@ -242,7 +284,8 @@ async function upload(page, file) {
     const hp = await hctx.newPage();
     hp.on("pageerror", (e) => errors.push(`hands ${hp.url()}: ${e.message}`));
     await hp.goto(BASE + "/portal/scan");
-    await hp.getByRole("button", { name: "Open camera" }).and(hp.locator(":enabled")).click({ timeout: 30000 });
+    await hp.getByRole("button", { name: "Continue" }).click();
+    await hp.getByRole("button", { name: "Use camera" }).and(hp.locator(":enabled")).click({ timeout: 30000 });
     ok("Live camera spots hands over the face", await seen(hp, "Your face is partly covered", 30000));
     await hp.waitForTimeout(1500);
     ok("No photo can be taken while hands cover the face", await hp.getByRole("button", { name: "Take photo" }).isDisabled());

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- plain Node script; Playwright is the copy preinstalled on the test machine */
 // Browser test for the marketing website's simple skin scan (public/index.html, served at "/").
-// It checks that a photo is only taken when the whole face is inside the oval and nothing covers it.
+// It checks that a photo is only taken when the whole face is inside the oval and nothing covers it,
+// and the photo step from the design: drop zone states, the full-screen camera, and the photo check.
 // Needs the app running on localhost:3000 and test photos in FACES_DIR:
 // portrait.jpg, noface.jpg, dark.jpg, blurry.jpg, hands.jpg, and the camera videos camera.y4m, hands.y4m,
 // far.y4m (the face small in the picture) and side.y4m (the face off to one side). See README. Not committed.
@@ -34,6 +35,11 @@ const guideSays = (page, text, timeout = 45000) =>
 const messageSays = (page, text, timeout = 45000) =>
   page.waitForFunction((t) => (document.getElementById("sMsg")?.textContent || "").includes(t), text, { timeout }).then(() => true, () => false);
 const blur = (page) => page.addStyleTag({ content: "#sVid,#sImg{filter:blur(40px)}" });
+const fillsScreen = (page) =>
+  page.evaluate(() => {
+    const d = document.getElementById("sCamBox").getBoundingClientRect();
+    return d.width === innerWidth && d.height === innerHeight && document.documentElement.scrollWidth <= innerWidth + 1;
+  });
 
 (async () => {
   // Camera with a clear, centred face: guidance turns green and the photo is analysed.
@@ -43,11 +49,19 @@ const blur = (page) => page.addStyleTag({ content: "#sVid,#sImg{filter:blur(40px
   if (!ready) console.log("GUIDE:", await a.page.locator("#sGuide").textContent());
   ok("Camera guidance turns ready for a face inside the oval", ready);
   ok("Shutter works once the face is ready", await a.page.locator("#sShoot").isEnabled());
-  ok("Oval turns green when ready", await a.page.locator("#sFrame.ready").count() === 1);
+  ok("Oval turns green when ready", await a.page.locator("#sBox.ready").count() === 1);
+  ok("Camera opens full screen, with Gallery and photo tips", (await fillsScreen(a.page)) && (await a.page.locator("#sGallery").isVisible()) && (await a.page.locator("#sTipsBtn").isVisible()));
+  await a.page.locator("#sTipsBtn").click();
+  ok("Photo tips open over the camera", await a.page.getByRole("button", { name: "Got it" }).isVisible());
+  await a.page.getByRole("button", { name: "Got it" }).click();
   await blur(a.page);
-  await a.page.locator("#sFrame").screenshot({ path: `${SHARE}/website-scan-ready.png` });
+  await a.page.screenshot({ path: `${SHARE}/website-scan-ready.png` });
   await a.page.locator("#sShoot").click();
-  ok("Photo is analysed after the shutter", await a.page.locator("#sOut").waitFor({ state: "visible", timeout: 20000 }).then(() => true, () => false));
+  ok("Shutter closes the camera and shows the photo check", await a.page.locator("#sReview").waitFor({ state: "visible", timeout: 20000 }).then(() => true, () => false) && (await a.page.locator("#sCamBox").isHidden()));
+  ok("Photo check says the face was centred", (await a.page.locator("#sChecks").textContent()).includes("Face centred"));
+  ok("Camera is switched off after the photo", await a.page.evaluate(() => document.getElementById("sVid").srcObject === null));
+  await a.page.locator("#sGo").click();
+  ok("Photo is analysed after Analyse this photo", await a.page.locator("#sOut").waitFor({ state: "visible", timeout: 20000 }).then(() => true, () => false));
   ok("Report shows a score", /^\d+$/.test((await a.page.locator("#sScore").textContent()) || ""));
   const full = a.page.locator("#sFull");
   ok("Result asks people to register free for the full report", (await a.page.locator("#sNext").isVisible()) && (await full.isVisible()) && (await full.getAttribute("href")) === "/signup" && /Register free/.test(await full.textContent()));
@@ -67,10 +81,31 @@ const blur = (page) => page.addStyleTag({ content: "#sVid,#sImg{filter:blur(40px
     const seen = await messageSays(a.page, text);
     if (!seen) console.log(file, "MSG:", await a.page.locator("#sMsg").textContent());
     ok(name, seen);
-    ok(`${name}: nothing analysed`, await a.page.locator("#sOut").isHidden());
+    ok(`${name}: nothing analysed`, (await a.page.locator("#sOut").isHidden()) && (await a.page.locator("#sReview").isHidden()));
   }
+  ok("A refused photo offers Choose another and Use camera", (await a.page.locator("#sChoose2").isVisible()) && (await a.page.locator("#sCam2").isVisible()));
+  await a.page.locator("#sFile").setInputFiles({ name: "big.jpg", mimeType: "image/jpeg", buffer: Buffer.alloc(21 * 1024 * 1024, 1) });
+  ok("Photo over 20 MB refused", await messageSays(a.page, "Photos can be up to 20 MB"));
   await a.page.locator("#sFile").setInputFiles(path.join(FACES, "portrait.jpg"));
+  await a.page.locator("#sReview").waitFor({ state: "visible", timeout: 20000 });
+  ok("Uploaded photo check says the whole face is in view", (await a.page.locator("#sChecks").textContent()).includes("Whole face in view"));
+  ok("Uploaded photo can be swapped for another", (await a.page.locator("#sRetake").textContent()) === "Choose another");
+  await a.page.locator("#sGo").click();
   ok("Good uploaded photo is analysed", await a.page.locator("#sOut").waitFor({ state: "visible", timeout: 20000 }).then(() => true, () => false));
+  // Escape closes the camera and switches it off.
+  await a.page.locator("#sAgain").click();
+  await a.page.locator("#sCam").click();
+  await guideSays(a.page, "Looks good");
+  await a.page.keyboard.press("Escape");
+  ok("Escape closes the camera and switches it off", (await a.page.locator("#sCamBox").isHidden()) && (await a.page.evaluate(() => document.getElementById("sVid").srcObject === null)));
+  // Without the consent tick, nothing opens: the page asks for it first.
+  await a.page.locator("#sConsent").uncheck();
+  await a.page.locator("#sChoose").click();
+  ok("Choose photo asks for consent first", /tick the box/.test(await a.page.locator("#sCamNote").textContent()) && (await a.page.evaluate(() => document.activeElement.id)) === "sConsent");
+  await a.page.locator("#sCam").click();
+  ok("Use camera asks for consent first", (await a.page.locator("#sCamBox").isHidden()) && /tick the box/.test(await a.page.locator("#sCamNote").textContent()));
+  await a.page.evaluate(() => scrollTo(0, 0));
+  await a.page.locator("#skin .scan").screenshot({ path: `${SHARE}/website-scan-start.png` });
   await a.browser.close();
 
   // Camera with hands over the face: guidance says so and the shutter stays off.
@@ -80,7 +115,7 @@ const blur = (page) => page.addStyleTag({ content: "#sVid,#sImg{filter:blur(40px
   await b.page.waitForTimeout(1500);
   ok("No photo can be taken while hands cover the face", await b.page.locator("#sShoot").isDisabled());
   await blur(b.page);
-  await b.page.locator("#sFrame").screenshot({ path: `${SHARE}/website-scan-hands.png` });
+  await b.page.screenshot({ path: `${SHARE}/website-scan-hands.png` });
   await b.browser.close();
 
   // A face too small for the oval, or off to one side, gets guidance instead of a photo.
@@ -97,16 +132,37 @@ const blur = (page) => page.addStyleTag({ content: "#sVid,#sImg{filter:blur(40px
     await v.browser.close();
   }
 
-  // Phone size: the guidance fits on the frame.
+  // Phone size: the camera fills the screen, with the shutter in reach.
   const c = await open("camera.y4m", { width: 390, height: 844 });
   await c.page.locator("#sCam").click();
   await guideSays(c.page, "Looks good");
-  ok("Scan fits a phone screen", await c.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  ok("Camera fills a phone screen", await fillsScreen(c.page));
+  ok("Shutter and Gallery are on a phone screen", await c.page.evaluate(() => ["sShoot", "sGallery"].every((id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.bottom <= innerHeight && r.height >= 44; })));
+  await blur(c.page);
+  await c.page.screenshot({ path: `${SHARE}/website-scan-camera-phone.png` });
   await c.browser.close();
+
+  // Touch screens are asked to take or choose a photo; mouse users can also drag one in.
+  const t = await chromium.launch();
+  for (const [name, opts, shown, hidden] of [
+    ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, "Take a photo, or choose one", "Drag a photo here"],
+    ["laptop", { viewport: { width: 1280, height: 900 } }, "Drag a photo here", "Take a photo, or choose one"],
+  ]) {
+    const tp = await (await t.newContext(opts)).newPage();
+    await tp.goto(BASE + "/#skin");
+    const touch = await tp.evaluate(() => matchMedia("(pointer: coarse)").matches);
+    const [want, not] = touch ? ["Take a photo, or choose one", "Drag a photo here"] : ["Drag a photo here", "Take a photo, or choose one"];
+    ok(`Photo step wording suits the ${name}`, want === shown && (await tp.getByText(want).isVisible()) && !(await tp.getByText(not).isVisible()), touch ? "touch" : "mouse");
+    ok(`Scan fits a ${name} screen`, await tp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  }
+  await t.close();
 
   // Phone size: the report and the register step fit, with buttons big enough to tap.
   const d = await open("camera.y4m", { width: 390, height: 844 });
   await d.page.locator("#sFile").setInputFiles(path.join(FACES, "portrait.jpg"));
+  await d.page.locator("#sReview").waitFor({ state: "visible", timeout: 20000 });
+  ok("Photo check fits a phone screen, with buttons big enough to tap", (await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)) && (await d.page.evaluate(() => ["sGo", "sRetake"].every((id) => document.getElementById(id).getBoundingClientRect().height >= 44))));
+  await d.page.locator("#sGo").click();
   await d.page.locator("#sNext").waitFor({ state: "visible", timeout: 20000 });
   ok("Register step fits a phone screen", await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   const tap = await d.page.evaluate(() => ["sFull", "sLogin", "sAgain"].map((id) => document.getElementById(id).getBoundingClientRect().height));

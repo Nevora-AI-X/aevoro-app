@@ -79,3 +79,32 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Camera view: the 3:4 picture always fits inside the space left between the controls. */
+.camera-stage {
+  container-type: size;
+}
+.camera-box {
+  width: min(100cqw, 75cqh);
+  aspect-ratio: 3 / 4;
+}
+
+/* Photo check in progress: a bar that sweeps until the check is done. */
+@keyframes scan-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+.scan-progress {
+  animation: scan-progress 1.3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-progress {
+    width: 100%;
+    animation: none;
+    opacity: 0.5;
+  }
+}

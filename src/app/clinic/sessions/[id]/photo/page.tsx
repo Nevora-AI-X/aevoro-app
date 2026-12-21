@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ScanFlow } from "@/components/scan-flow";
-import { Alert, Card, Eyebrow, PageTitle } from "@/components/ui";
+import { Alert, Eyebrow, PageTitle } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getEngine } from "@/lib/engines";
 import { createClient } from "@/lib/supabase/server";
@@ -55,9 +55,7 @@ async function PhotoContent({ params, searchParams }: PageProps<"/clinic/session
       ) : consent?.granted !== true ? (
         <Alert tone="error">The client has switched off photo processing, so no photo can be analysed.</Alert>
       ) : (
-        <Card>
-          <ScanFlow age={profile.age_years} submit={submitClinicScan.bind(null, id, timing)} audience="clinic" />
-        </Card>
+        <ScanFlow age={profile.age_years} submit={submitClinicScan.bind(null, id, timing)} audience="clinic" />
       )}
       <Link href={`/clinic/sessions/${id}`} className="inline-block text-action underline-offset-4 hover:underline">
         Back to the visit
