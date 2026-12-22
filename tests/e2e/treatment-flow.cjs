@@ -197,6 +197,65 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await sp.addStyleTag({ content: BLUR });
   await sp.screenshot({ path: `${SHARE}/clinic-send-desktop.png`, fullPage: true });
 
+  // Phase 6: the professional reviews the suggested Top 5 and saves it for the client.
+  ok("Staff see the draft plan for the client", (await seen(sp, "Plan for the client")) && (await seen(sp, "Suggested routine (draft)")));
+  const suggested = await sp.getByLabel("Action 1").inputValue();
+  ok("Top 5 is prefilled from the rules", suggested.length >= 5, suggested);
+  await sp.getByLabel("Action 2").fill("Book your next VYRA session in four weeks.");
+  await sp.getByRole("button", { name: "Save Top 5 for the client" }).click();
+  ok("Top 5 saved", await seen(sp, "The client now sees these actions"));
+  const { data: plans } = await admin.from("action_plans").select("version, items, edited_by").eq("assessment_id", afterId);
+  ok("Saved as version 1 by the professional", plans.length === 1 && plans[0].version === 1 && plans[0].edited_by === pro.id && plans[0].items[1] === "Book your next VYRA session in four weeks.", JSON.stringify(plans));
+  await sp.screenshot({ path: `${SHARE}/clinic-top5-desktop.png`, fullPage: true });
+  // Phase 7: insights on screen fold per concern; the therapist sheet downloads, marked DRAFT.
+  ok("Staff see folding insights, marked draft", (await seen(sp, "Skin & lifestyle insights")) && (await seen(sp, "DRAFT wording")) && (await sp.locator("details").count()) >= 1);
+  const [sheet] = await Promise.all([sp.waitForEvent("download"), sp.getByRole("link", { name: "Therapist sheet (PDF)" }).click()]);
+  fs.copyFileSync(await sheet.path(), `${OUT}/therapist-sheet.pdf`);
+  const sheetText = execFileSync("pdftotext", ["-layout", `${OUT}/therapist-sheet.pdf`, "-"]).toString();
+  ok("Therapist sheet has the consultation guide and the saved Top 5, marked draft", sheetText.includes("Consultation guide") && sheetText.includes("Book your next VYRA session in four weeks.") && sheetText.includes("DRAFT CONTENT"));
+
+  // Phase 9: Skin Coach preview, answers from reviewed blocks only.
+  await sp.getByRole("link", { name: "Skin Coach preview" }).click();
+  await sp.waitForURL(/\/coach$/);
+  ok("Skin Coach preview is marked draft", await seen(sp, "DRAFT answers"));
+  await sp.getByRole("link", { name: "What should I focus on first?" }).click();
+  ok("Coach answers with the saved Top 5", await seen(sp, "Your skin professional's first action for you is"));
+  await sp.getByLabel("Your question").fill("Is this rash an infection?");
+  await sp.getByRole("button", { name: "Ask" }).click();
+  ok("Coach sends health questions to a doctor", await seen(sp, "Please speak to a doctor or pharmacist"));
+  await sp.goto(`${BASE}/clinic/assessments/${afterId}`);
+
+  // Phase 10: a quotation from the clinic price list, issued only once every item is confirmed.
+  const tag = Date.now();
+  const { data: priceRows, error: priceErr } = await admin
+    .from("price_items")
+    .insert([
+      { item_key: `consult_${tag}`, kind: "consultation", name: "Skin consultation", unit_price: 120 },
+      { item_key: `package_${tag}`, kind: "package", name: "VYRA course of 4 sessions", unit_price: 1600 },
+    ])
+    .select();
+  ok("Test prices added", !priceErr && priceRows.length === 2, priceErr?.message);
+  await sp.goto(`${BASE}/clinic/customers/${c.id}`);
+  await sp.getByRole("button", { name: "New quotation" }).click();
+  await sp.waitForURL(/\/clinic\/quotes\/[0-9a-f-]+$/);
+  ok("Draft quotation numbered", await seen(sp, /AEVORO-Q-\d{6} · version 1 · Draft/));
+  await sp.getByLabel("Add from the price list").selectOption({ label: "Skin consultation · MYR 120.00" });
+  await sp.getByLabel("Suits this client").check();
+  await sp.getByRole("button", { name: "Add item" }).click();
+  await seen(sp, "Confirmed");
+  await sp.getByLabel("Add from the price list").selectOption({ label: "VYRA course of 4 sessions · MYR 1600.00" });
+  await sp.getByRole("button", { name: "Add item" }).click();
+  await sp.getByRole("button", { name: "Confirm VYRA course of 4 sessions" }).waitFor({ timeout: 10000 });
+  await sp.getByLabel("Discount (MYR)").fill("100");
+  await sp.getByRole("button", { name: "Issue quotation" }).click();
+  ok("Can't issue until every item is confirmed for this client", await seen(sp, "must confirm every item suits this client"));
+  await sp.getByRole("button", { name: "Confirm VYRA course of 4 sessions" }).click();
+  await sp.getByRole("button", { name: "Unconfirm VYRA course of 4 sessions" }).waitFor({ timeout: 10000 });
+  await sp.getByRole("button", { name: "Issue quotation" }).click();
+  ok("Issued with totals from the price list", (await seen(sp, /version 1 · Issued/)) && (await seen(sp, "MYR 1620.00")));
+  ok("An issued quotation can't be edited", (await sp.getByRole("button", { name: "Add item" }).count()) === 0);
+  await sp.screenshot({ path: `${SHARE}/clinic-quotation-desktop.png`, fullPage: true });
+
   // 5. A second visit is numbered 2; a mistaken one is marked, not deleted.
   await sp.goto(`${BASE}/clinic/customers/${c.id}`);
   await sp.getByLabel("Treatment").selectOption({ label: "VYRA" });
@@ -225,6 +284,18 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   // 7. The PDF of the after photo names the visit on its cover.
   await cp.goto(`${BASE}/portal/assessments/${afterId}`);
   ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORO Demo Clinic"));
+  ok("Client sees the Top 5 the professional saved", (await seen(cp, "Your Top 5 actions")) && (await seen(cp, "Book your next VYRA session in four weeks.")));
+  ok("Client does not see the draft routine", !(await cp.getByText("Suggested routine (draft)").count()));
+  await cp.goto(`${BASE}/portal`);
+  ok("Client sees the issued quotation with its items", (await seen(cp, "Your quotations")) && (await seen(cp, "VYRA course of 4 sessions × 1")) && (await seen(cp, "MYR 1620.00")));
+  await cp.goto(`${BASE}/portal/assessments/${afterId}`);
+  ok("Client does not see draft insights", !(await cp.getByText("Skin & lifestyle insights").count()));
+  const insightsRes = await cp.request.get(`${BASE}/portal/assessments/${afterId}/insights`);
+  ok("Client insights PDF stays closed while the wording is a draft", insightsRes.status() === 404, String(insightsRes.status()));
+  const coachRes = await cp.request.get(`${BASE}/portal/assessments/${afterId}/coach`);
+  // The page streams, so a closed page shows "not found" text rather than a 404 status.
+  const coachBody = await coachRes.text();
+  ok("Client Skin Coach stays closed while the answers are drafts", !coachBody.includes("Ask about your results") && !coachBody.includes("DRAFT answers"), String(coachRes.status()));
   const [download] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download PDF" }).click()]);
   fs.copyFileSync(await download.path(), `${OUT}/clinic-report.pdf`);
   ok("PDF file is named with the client's name, date and report number", /^AEVORO report - Test Treatment Client - \d{4}-\d{2}-\d{2} - AEVORO-R-\d{4}-\d{6}\.pdf$/.test(download.suggestedFilename()), download.suggestedFilename());

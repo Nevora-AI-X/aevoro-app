@@ -135,6 +135,15 @@ async function upload(page, file) {
     ok("No hidden measurements shown", !/hydration|moisture|collagen|elastin|firmness|skin age/i.test(body));
     ok("No overall score invented", !/Overall/.test(body));
     ok("Facial map lists 6 zones", (await page.locator("ol > li").count()) === 6);
+    const assessmentId = page.url().match(/assessments\/([0-9a-f-]+)/)[1];
+    const { data: areaRows } = await admin.from("face_areas").select("area, geometry").eq("assessment_id", assessmentId);
+    ok("DERM IQ: all 12 face regions saved with the scan", (areaRows || []).length === 12 && areaRows.every((r) => r.geometry === "landmarks-v1"), String((areaRows || []).length));
+    const { data: findingRows } = await admin.from("area_findings").select("area, grade, is_demo, engine").eq("assessment_id", assessmentId);
+    ok(
+      "DERM IQ: region findings saved for all 12 regions, marked DEMO DATA",
+      new Set((findingRows || []).map((r) => r.area)).size === 12 && findingRows.every((r) => r.is_demo && r.engine === "demo"),
+      String((findingRows || []).length),
+    );
     const imgOk = await page.locator('img[alt="Your scan photo"]').evaluate((i) => i.complete && i.naturalWidth > 0).catch(() => false);
     ok("Photo loads through a private link", imgOk);
     await page.screenshot({ path: `${OUT}/results-desktop.png`, fullPage: true });
@@ -188,6 +197,44 @@ async function upload(page, file) {
     ok("Old PDF unchanged byte for byte after profile edit", pdf2.equals(pdf1));
     ok("Old report still shows the old name and age", (await page.locator("dt:has-text('Age at analysis') + dd").innerText()) === "35" && (await seen(page, "Test Scan Customer")));
 
+    // VYRA smart questionnaire: optional, chosen from the findings, health only with consent.
+    await page.getByRole("link", { name: "Answer the questions" }).click();
+    await page.waitForURL(/\/questions$/);
+    await seen(page, "A few questions about you");
+    const asked = await page.locator("fieldset").count();
+    ok("Questionnaire asks a short, chosen set (3 to 12)", asked >= 3 && asked <= 12, String(asked));
+    ok("Questionnaire starts with what matters to the client", (await page.locator("fieldset legend").first().innerText()).includes("matter most to you"));
+    ok("Health questions stay locked without consent", (await page.locator("fieldset[disabled]").count()) > 0);
+    const concernsQ = page.locator("fieldset").first();
+    await concernsQ.locator("label").nth(0).click();
+    await concernsQ.locator("label").nth(1).click();
+    const secondQ = page.locator("fieldset:not([disabled])").nth(1);
+    await secondQ.locator("label").first().click();
+    await page.getByText("I agree that AEVORO may keep my health answers").click();
+    const healthQ = page.locator("fieldset").last();
+    ok("Consent unlocks the health questions", !(await healthQ.isDisabled()));
+    await healthQ.locator("label").last().click();
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.screenshot({ path: `${SHARE}/questionnaire-desktop.png`, fullPage: true });
+    await page.getByRole("button", { name: "Save my answers" }).click();
+    await page.waitForURL(/\?answered=1/, { timeout: 15000 });
+    ok("Answers saved, back on the results", await seen(page, "Your answers are saved"));
+    const { data: consults } = await admin.from("consultations").select("id, form_version").eq("assessment_id", assessmentId);
+    const { data: answerRows } = await admin.from("consultation_answers").select("question_key, answer, is_health").eq("customer_id", c.id);
+    ok("One consultation saved with the form version", consults.length === 1 && consults[0].form_version === "vyra-q-1", JSON.stringify(consults));
+    ok(
+      "Three answers saved, one marked as health",
+      answerRows.length === 3 && answerRows.filter((r) => r.is_health).length === 1 && answerRows.find((r) => r.question_key === "main_concerns")?.answer.value.length === 2,
+      JSON.stringify(answerRows),
+    );
+    const { data: hc } = await admin.from("current_consents").select("granted").eq("customer_id", c.id).eq("consent_type", "health_information").single();
+    ok("Health consent recorded", hc.granted === true);
+    await page.getByRole("link", { name: "Change my answers" }).click();
+    await page.waitForURL(/\/questions$/);
+    ok("Saved answers shown when coming back", (await page.locator("fieldset input:checked").count()) === 4);
+    await page.getByRole("link", { name: "Skip for now" }).click();
+    await page.waitForURL(/\/assessments\/[0-9a-f-]+$/);
+
     const { data: a } = await admin.from("skin_assessments").select("*").eq("customer_id", c.id).single();
     const { data: profiles } = await admin.from("customer_profiles").select("version, age_years").eq("customer_id", c.id).order("version");
     ok("Database stored age 35 with the assessment", a.age_at_assessment === 35 && a.status === "completed" && a.is_demo === true);
@@ -219,6 +266,8 @@ async function upload(page, file) {
     ok("Report history lists both reports with PDFs", (await page.getByRole("link", { name: /Download PDF for .+ skin analysis/ }).count()) === 2);
     await page.goto(BASE + "/portal");
     ok("Dashboard counts 2 reports", await seen(page, "Report history") && (await page.locator("text=Skin reports").locator("..").innerText()).includes("2"));
+    ok("Dashboard shows progress across the two scans, with the cause disclaimer", (await seen(page, "Your progress")) && (await seen(page, "can't tell what caused them")));
+    ok("Progress never claims improvement", !/improv|worse|better/i.test(await page.locator("main").innerText()));
     ok("History links to both analyses", (await page.locator('a[href^="/portal/assessments/"]').count()) >= 2);
 
     // Phone sizes, with the test photo blurred in shared screenshots.
@@ -298,7 +347,7 @@ async function upload(page, file) {
   process.exit(results.some((r) => r.startsWith("FAIL")) ? 1 : 0);
 })().catch(async (e) => {
   console.log(results.join("\n"));
-  console.error("CRASH", e.message.split("\n")[0]);
+  console.error("CRASH", e.message.split("\n").slice(0, 12).join("\n"));
   try {
     const p = global.__page;
     console.log("URL", p.url());

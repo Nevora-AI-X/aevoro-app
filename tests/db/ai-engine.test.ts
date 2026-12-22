@@ -6,6 +6,7 @@ import type { CaptureReport } from '@/lib/assessments/capture'
 import { recordScan } from '@/lib/assessments/record'
 import { claudeEngine, type ObservationsAnswer } from '@/lib/engines/claude'
 import type { SkinEngine } from '@/lib/engines/types'
+import { regionAnswer } from '../unit/fixtures/region-answer'
 import { admin, registeredCustomer } from './helpers'
 
 // The real Claude engine, talking to a stand-in for the Anthropic API on this machine:
@@ -32,14 +33,14 @@ function answer(overrides: Partial<ObservationsAnswer['photo']> = {}): Observati
       lines: 'some', pores: 'more', texture: 'some', breakouts: 'few', redness: 'few',
       spots_pigmentation: 'some', radiance: 'few', evenness: 'some', oiliness: 'more', dark_circles: 'unclear',
     },
-    areas: {
-      forehead: { lines: 'some', texture: 'few', breakouts: 'few', oiliness: 'more', spots_pigmentation: 'few' },
-      under_eyes: { dark_circles: 'unclear', lines: 'some' },
-      nose: { pores: 'more', oiliness: 'more', redness: 'few', breakouts: 'few' },
-      cheek_image_left: { pores: 'some', redness: 'more', spots_pigmentation: 'few', texture: 'some', breakouts: 'few' },
-      cheek_image_right: { pores: 'few', redness: 'few', spots_pigmentation: 'some', texture: 'few', breakouts: 'few' },
-      chin: { breakouts: 'some', texture: 'few', oiliness: 'few' },
-    },
+    ...regionAnswer({
+      forehead: { signs: { lines: { grade: '2', features: ['horizontal'] }, oiliness: { grade: '3' } } },
+      under_eye_image_left: { signs: { dark_circles: { grade: 'unclear' }, lines: { grade: '2' } } },
+      nose: { signs: { pores: { grade: '3' }, oiliness: { grade: '3' } } },
+      cheek_image_left: { signs: { pores: { grade: '2' }, redness: { grade: '3', features: ['diffuse'] } } },
+      cheek_image_right: { signs: { spots_pigmentation: { grade: '2' } } },
+      chin: { signs: { breakouts: { grade: '2' } } },
+    }),
   }
 }
 
@@ -147,6 +148,17 @@ describe('Claude engine: AI observations, monthly limit and spending cap', () =>
     expect(metrics!.find((m) => m.zone === 'right_cheek' && m.metric_key === 'redness')?.category).toBe('more')
     expect(metrics!.find((m) => m.zone === 'left_cheek' && m.metric_key === 'redness')?.category).toBe('few')
     expect(metrics!.some((m) => m.zone === 'chin')).toBe(false)
+
+    // Region findings are kept per region on the customer's own sides, with confidence worked out
+    // from the photo (uneven light lowers colour signs like redness).
+    const { data: findings } = await admin.from('area_findings').select('area, concern, grade, spread, features, confidence, is_demo, engine').eq('assessment_id', outcome.id)
+    expect(findings!.length).toBe(59)
+    const at = (area: string, concern: string) => findings!.find((f) => f.area === area && f.concern === concern)
+    expect(at('right_cheek', 'redness')).toMatchObject({ grade: 3, spread: 'scattered', features: ['diffuse'], confidence: 'medium', is_demo: false, engine: 'claude' })
+    expect(at('left_cheek', 'spots_pigmentation')?.grade).toBe(2)
+    expect(at('forehead', 'lines')).toMatchObject({ grade: 2, features: ['horizontal'], confidence: 'high' })
+    expect(at('right_under_eye', 'dark_circles')).toMatchObject({ grade: null, confidence: 'low' })
+    expect(at('jawline', 'texture')?.grade).toBe(0)
 
     const [u] = await usage(c.id)
     expect(u).toMatchObject({ source: 'self', model: 'claude-haiku-5-5', outcome: 'ok', input_tokens: 3412, output_tokens: 512, assessment_id: outcome.id })

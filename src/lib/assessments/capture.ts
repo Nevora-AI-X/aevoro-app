@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ZONES } from "@/lib/metrics";
+import { AREA_GEOMETRY, DERM_AREAS } from "@/lib/face-areas";
 
 const coord = z.number().min(0).max(1);
 const shape = z.array(z.tuple([coord, coord])).min(3).max(40);
@@ -25,6 +26,13 @@ export const captureSchema = z.object({
     faceWidth: z.number().min(0).max(1),
   }),
   zones: z.partialRecord(z.enum(ZONES), z.array(shape).min(1).max(4)).default({}),
+  /** DERM IQ face areas (geometry only). Optional so photos from older pages still work. */
+  areas: z
+    .object({
+      geometry: z.literal(AREA_GEOMETRY),
+      shapes: z.record(z.enum(DERM_AREAS), z.array(z.array(z.tuple([coord, coord])).min(3).max(40)).min(1).max(2)),
+    })
+    .optional(),
 });
 
 export type CaptureReport = z.infer<typeof captureSchema>;

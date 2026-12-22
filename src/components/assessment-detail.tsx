@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ActionPlan } from "@/components/action-plan";
+import { DermInsights } from "@/components/derm-insights";
 import { FacialMap, type MapRegion, type ZoneMetric } from "@/components/facial-map";
 import { ShareReport } from "@/components/share-report";
 import { Alert, ButtonLink, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines";
 import { firstName, formatDate, formatDateTime } from "@/lib/format";
 import { isShowable, LEVELS, METRIC_INFO, readingBand, readingOf, type Level, type MetricKey, type Reading, type Zone } from "@/lib/metrics";
+import { loadAnswers } from "@/lib/interpret/load";
 import { photoCautions, photoNotesFrom } from "@/lib/photo-notes";
 import { whatsappNumber } from "@/lib/phone";
 import { reportFileName } from "@/lib/report/file-name";
@@ -44,11 +47,13 @@ export async function AssessmentDetail({
   viewer,
   customerCode,
   isNew = false,
+  answered = false,
 }: {
   id: string;
   viewer: "customer" | "staff";
   customerCode: string;
   isNew?: boolean;
+  answered?: boolean;
 }) {
   const supabase = await createClient();
   const { data: a } = await supabase.from("skin_assessments").select("*").eq("id", id).maybeSingle();
@@ -68,6 +73,12 @@ export async function AssessmentDetail({
     supabase.from("current_profiles").select("full_name, email, mobile, country").eq("customer_id", a.customer_id).maybeSingle(),
     siteOrigin(),
   ]);
+  const [{ count: findingCount }, answers] = await Promise.all([
+    supabase.from("area_findings").select("id", { count: "exact", head: true }).eq("assessment_id", id),
+    loadAnswers(supabase, id),
+  ]);
+  const hasRegions = (findingCount ?? 0) > 0;
+  const answerCount = Object.keys(answers).length;
   const visit = link as {
     timing: Timing;
     session_id: string;
@@ -107,6 +118,7 @@ export async function AssessmentDetail({
 
   return (
     <div className="space-y-8">
+      {answered && <Alert tone="success">Your answers are saved. You can change them at any time.</Alert>}
       {isNew && <Alert tone="success">Your analysis is saved as assessment {a.assessment_number}. It will never be changed or replaced.</Alert>}
       {a.is_demo && (
         <Alert tone="demo">
@@ -209,6 +221,27 @@ export async function AssessmentDetail({
           />
         </Card>
       )}
+
+      {hasRegions && (
+        <Card className="space-y-3">
+          <h2 className="font-display text-2xl font-light">{staff ? "Client questionnaire" : "A few questions about you"}</h2>
+          <p className="text-muted">
+            {staff
+              ? answerCount
+                ? `The client answered ${answerCount} optional ${answerCount === 1 ? "question" : "questions"} for this analysis.`
+                : "The client has not answered the optional questions for this analysis."
+              : "Optional, about 2 minutes. A photo can't show your habits, so your answers help your report explain what may be affecting your skin. Nothing is guessed."}
+          </p>
+          {!staff && (
+            <ButtonLink variant="secondary" href={`/portal/assessments/${id}/questions`}>
+              {answerCount ? "Change my answers" : "Answer the questions"}
+            </ButtonLink>
+          )}
+        </Card>
+      )}
+
+      {hasRegions && <DermInsights id={id} staff={staff} />}
+      {hasRegions && <ActionPlan id={id} staff={staff} />}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="space-y-3">

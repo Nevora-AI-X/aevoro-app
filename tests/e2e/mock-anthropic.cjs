@@ -8,6 +8,48 @@ const http = require("http");
 const PORT = Number(process.env.PORT || 8799);
 let calls = 0;
 
+// Every region and sign the engine asks for (see src/lib/engines/regions.ts), grade "0" unless set below.
+const SIGNS = {
+  forehead: ["lines", "texture", "breakouts", "oiliness", "spots_pigmentation", "evenness", "flaking"],
+  glabella: ["lines", "redness", "breakouts", "oiliness"],
+  temple: ["lines", "spots_pigmentation", "texture"],
+  under_eye: ["dark_circles", "eye_bags", "lines", "texture"],
+  nose: ["pores", "oiliness", "redness", "breakouts", "flaking"],
+  cheek: ["pores", "redness", "spots_pigmentation", "texture", "breakouts", "evenness", "flaking"],
+  perioral: ["lines", "spots_pigmentation", "texture", "breakouts", "redness", "flaking"],
+  chin: ["breakouts", "texture", "oiliness", "pores", "redness"],
+  jawline: ["breakouts", "texture", "spots_pigmentation", "redness"],
+};
+const REGIONS = ["forehead", "glabella", "temple_image_left", "temple_image_right", "under_eye_image_left", "under_eye_image_right",
+  "nose", "cheek_image_left", "cheek_image_right", "perioral", "chin", "jawline"];
+
+function regions(second) {
+  const set = {
+    forehead: { lines: ["2", "scattered", ["horizontal"]], oiliness: ["3", "widespread", ["shine"]] },
+    glabella: { lines: ["1", "single", ["vertical"]] },
+    temple_image_left: { lines: ["2", "scattered", ["fanning"]] },
+    temple_image_right: { lines: ["1", "single", ["fanning"]] },
+    under_eye_image_left: { dark_circles: ["2", "widespread", ["brownish"]], lines: ["2", "scattered", ["fine"]] },
+    under_eye_image_right: { dark_circles: ["2", "widespread", ["brownish"]], lines: ["1", "single", ["fine"]] },
+    nose: { pores: ["3", "widespread", ["with_blackheads"]], oiliness: ["3", "widespread", ["shine"]] },
+    cheek_image_left: { pores: ["2", "scattered", []], texture: ["2", "scattered", ["uneven_surface"]], redness: second ? ["2", "scattered", ["patchy"]] : ["1", "single", []] },
+    cheek_image_right: { spots_pigmentation: ["2", "scattered", ["small_spots"]], redness: ["1", "single", []] },
+    chin: { breakouts: ["2", "scattered", ["closed_bumps"]] },
+    jawline: { breakouts: ["1", "single", ["red_bumps"]] },
+  };
+  const out = {};
+  for (const r of REGIONS) {
+    const kind = r.replace(/_image_(left|right)$/, "");
+    const signs = {};
+    for (const s of SIGNS[kind]) {
+      const [grade, spread, features] = set[r]?.[s] ?? ["0", "none", []];
+      signs[s] = { grade, spread, features };
+    }
+    out[r] = { visibility: "full", signs };
+  }
+  return { redness_judgeable: "yes", regions: out, referrals: [] };
+}
+
 function answer(n) {
   const second = n % 2 === 0;
   return {
@@ -16,14 +58,7 @@ function answer(n) {
       lines: "some", pores: second ? "some" : "more", texture: "some", breakouts: "few", redness: second ? "some" : "few",
       spots_pigmentation: "some", radiance: "few", evenness: "some", oiliness: "more", dark_circles: "some",
     },
-    areas: {
-      forehead: { lines: "some", texture: "few", breakouts: "few", oiliness: "more", spots_pigmentation: "few" },
-      under_eyes: { dark_circles: "some", lines: "some" },
-      nose: { pores: "more", oiliness: "more", redness: "few", breakouts: "few" },
-      cheek_image_left: { pores: "some", redness: "few", spots_pigmentation: "few", texture: "some", breakouts: "few" },
-      cheek_image_right: { pores: "few", redness: "few", spots_pigmentation: "some", texture: "few", breakouts: "few" },
-      chin: { breakouts: "some", texture: "few", oiliness: "few" },
-    },
+    ...regions(second),
   };
 }
 

@@ -1,4 +1,6 @@
 import type { MetricKey, Zone } from "@/lib/metrics";
+import { DERM_AREAS } from "@/lib/face-areas";
+import { SIGN_FEATURES, SIGNS_BY_AREA, type RegionFinding } from "./regions";
 import { EngineUnavailableError, type EngineInput, type EngineResult, type SkinEngine } from "./types";
 
 /**
@@ -69,6 +71,25 @@ export const demoEngine: SkinEngine = {
       score: near(key),
       providerLabel: `demo_${key}_${zone}`,
     }));
+    // Region findings in the DERM IQ format, also DEMO DATA: made-up grades for the regions the
+    // photo checks found, so screens and reports can be built and tested end to end.
+    const regionFindings: RegionFinding[] = DERM_AREAS.filter((area) => input.areas?.[area]?.length).flatMap((area) =>
+      SIGNS_BY_AREA[area].map((concern) => {
+        const grade = Math.min(4, Math.floor(next() * 4.6));
+        const options: readonly string[] = SIGN_FEATURES[concern];
+        const features = grade ? options.filter(() => next() < 0.3).slice(0, 2) : [];
+        return {
+          area,
+          concern,
+          grade,
+          spread: grade === 0 ? ("none" as const) : grade === 1 ? ("single" as const) : grade >= 4 ? ("widespread" as const) : ("scattered" as const),
+          features,
+          visibility: "full" as const,
+          confidence: "high" as const,
+        };
+      }),
+    );
+
     const regions = (Object.entries(input.zones) as [Zone, EngineInput["zones"][Zone]][])
       .filter(([, outline]) => outline && outline.length)
       .map(([zone, outline]) => ({ zone, outline: outline! }));
@@ -77,7 +98,14 @@ export const demoEngine: SkinEngine = {
       overall: null,
       metrics: [...whole, ...zoned],
       regions,
-      raw: { engine: "demo", demo: true, note: "DEMO DATA: not a skin analysis", seed: input.sha256.slice(0, 8) },
+      raw: {
+        engine: "demo",
+        demo: true,
+        note: "DEMO DATA: not a skin analysis",
+        seed: input.sha256.slice(0, 8),
+        region_findings: regionFindings,
+        referrals: [],
+      },
     };
   },
 };

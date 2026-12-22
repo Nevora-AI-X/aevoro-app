@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { monthStartInMalaysia } from '@/lib/assessments/allowance'
-import { cheekZones, costOf, Observations, toMetrics, type ObservationsAnswer } from '@/lib/engines/claude'
+import { costOf, Observations, toMetrics, type ObservationsAnswer } from '@/lib/engines/claude'
+import { confidenceOf, customerRightOnImage, regionFindings } from '@/lib/engines/regions'
+import { regionAnswer } from './fixtures/region-answer'
 import { readingBand, readingOf, readingValue } from '@/lib/metrics'
 import { notesBlockComparison, photoCautions, photoNotesFrom } from '@/lib/photo-notes'
 
@@ -13,14 +15,15 @@ function answer(overrides: Partial<ObservationsAnswer> = {}): ObservationsAnswer
       lines: 'some', pores: 'more', texture: 'some', breakouts: 'few', redness: 'few',
       spots_pigmentation: 'some', radiance: 'few', evenness: 'some', oiliness: 'more', dark_circles: 'unclear',
     },
-    areas: {
-      forehead: { lines: 'some', texture: 'few', breakouts: 'few', oiliness: 'more', spots_pigmentation: 'few' },
-      under_eyes: { dark_circles: 'unclear', lines: 'some' },
-      nose: { pores: 'more', oiliness: 'more', redness: 'few', breakouts: 'few' },
-      cheek_image_left: { pores: 'some', redness: 'more', spots_pigmentation: 'few', texture: 'some', breakouts: 'few' },
-      cheek_image_right: { pores: 'few', redness: 'few', spots_pigmentation: 'some', texture: 'few', breakouts: 'unclear' },
-      chin: { breakouts: 'some', texture: 'few', oiliness: 'few' },
-    },
+    ...regionAnswer({
+      forehead: { signs: { lines: { grade: '2', features: ['horizontal'] }, oiliness: { grade: '3' } } },
+      under_eye_image_left: { signs: { dark_circles: { grade: 'unclear' }, lines: { grade: '2' } } },
+      under_eye_image_right: { signs: { dark_circles: { grade: 'unclear' }, lines: { grade: '1' } } },
+      nose: { signs: { pores: { grade: '4', spread: 'widespread' }, oiliness: { grade: '3' } } },
+      cheek_image_left: { signs: { pores: { grade: '2' }, redness: { grade: '3', features: ['diffuse'] } } },
+      cheek_image_right: { signs: { spots_pigmentation: { grade: '2' }, breakouts: { grade: 'unclear' } } },
+      chin: { signs: { breakouts: { grade: '2' } } },
+    }),
     ...overrides,
   }
 }
@@ -34,31 +37,76 @@ describe('Claude AI observations', () => {
     expect(Observations.safeParse(withDiagnosis).success).toBe(false)
   })
 
-  it('stores levels, leaves out "unclear", and maps cheeks by where they are in the photo', () => {
-    // The person's left cheek is on the right of an unmirrored photo.
-    const zones = { forehead: [tri(0.4, 0.2)], nose: [tri(0.45, 0.45)], left_cheek: [tri(0.65, 0.5)], right_cheek: [tri(0.25, 0.5)] }
-    const metrics = toMetrics(answer(), zones)
+  it('only accepts grades 0 to 4 or unclear in regions, and fixed features', () => {
+    const bad = answer()
+    ;(bad.regions.nose.signs.pores as { grade: string }).grade = '5'
+    expect(Observations.safeParse(bad).success).toBe(false)
+    const note = answer()
+    ;(note.regions.nose.signs.pores as { features: string[] }).features = ['looks like rosacea']
+    expect(Observations.safeParse(note).success).toBe(false)
+  })
+
+  it("names regions by the customer's own side, from where the cheeks are in the photo", () => {
+    // Unmirrored photo: the person's right cheek is on the left of the photo.
+    const areas = { right_cheek: [tri(0.25, 0.5)], left_cheek: [tri(0.65, 0.5)] }
+    expect(customerRightOnImage(areas)).toBe('left')
+    expect(customerRightOnImage({ right_cheek: [tri(0.65, 0.5)], left_cheek: [tri(0.25, 0.5)] })).toBe('right')
+    expect(customerRightOnImage(undefined, { right_cheek: [tri(0.25, 0.5)], left_cheek: [tri(0.65, 0.5)] })).toBe('left')
+    expect(customerRightOnImage({ right_cheek: [tri(0.25, 0.5)] })).toBeNull()
+
+    const { findings } = regionFindings(answer(), answer().photo, 'left')
+    const at = (area: string, concern: string) => findings.find((f) => f.area === area && f.concern === concern)
+    expect(at('right_cheek', 'redness')).toMatchObject({ grade: 3, spread: 'scattered', features: ['diffuse'], confidence: 'high' })
+    expect(at('left_cheek', 'spots_pigmentation')?.grade).toBe(2)
+    expect(at('right_under_eye', 'lines')?.grade).toBe(2)
+    expect(at('left_under_eye', 'lines')?.grade).toBe(1)
+    expect(at('left_cheek', 'breakouts')).toMatchObject({ grade: null, confidence: 'low', spread: 'none' })
+    expect(at('forehead', 'texture')).toMatchObject({ grade: 0, spread: 'none', features: [] })
+    expect(findings.filter((f) => f.area === 'jawline').map((f) => f.concern)).toEqual(['breakouts', 'texture', 'spots_pigmentation', 'redness'])
+
+    // Mirrored photo: the sides swap. Unknown sides: paired regions are left out.
+    expect(regionFindings(answer(), answer().photo, 'right').findings.find((f) => f.area === 'left_cheek' && f.concern === 'redness')?.grade).toBe(3)
+    const unknown = regionFindings(answer(), answer().photo, null).findings
+    expect(unknown.some((f) => f.area.endsWith('cheek') || f.area.endsWith('temple') || f.area.endsWith('under_eye'))).toBe(false)
+    expect(unknown.some((f) => f.area === 'forehead')).toBe(true)
+  })
+
+  it('lowers confidence for hidden areas and photo conditions, never from the model', () => {
+    const even = { lighting: 'even', makeup: 'none_seen', filter_or_retouching: 'none_seen', focus: 'sharp' } as const
+    expect(confidenceOf('redness', 'full', even, 'yes')).toBe('high')
+    expect(confidenceOf('redness', 'full', even, 'limited')).toBe('medium')
+    expect(confidenceOf('redness', 'partial', { ...even, lighting: 'uneven' }, 'limited')).toBe('low')
+    expect(confidenceOf('pores', 'full', { ...even, focus: 'soft' }, 'yes')).toBe('medium')
+    expect(confidenceOf('redness', 'full', { ...even, focus: 'soft' }, 'yes')).toBe('high')
+    expect(confidenceOf('lines', 'full', { ...even, makeup: 'heavy' }, 'yes')).toBe('low')
+    expect(confidenceOf('lines', 'hidden', even, 'yes')).toBe('low')
+    expect(confidenceOf('lines', 'full', { ...even, filter_or_retouching: 'likely' }, 'yes')).toBe('low')
+  })
+
+  it('keeps referral flags to a region and a fixed reason, on the customer side', () => {
+    const flagged = answer({ referrals: [{ region: 'cheek_image_right', reason: 'mark_unlike_others' }, { region: 'cheek_image_right', reason: 'mark_unlike_others' }] })
+    expect(regionFindings(flagged, flagged.photo, 'left').referrals).toEqual([{ area: 'left_cheek', reason: 'mark_unlike_others' }])
+    expect(Observations.safeParse({ ...flagged, referrals: [{ region: 'nose', reason: 'melanoma' }] }).success).toBe(false)
+  })
+
+  it('fills the facial map from region grades, the more visible side under the eyes, leaving out unclear', () => {
+    const zones = { forehead: [tri(0.4, 0.2)], nose: [tri(0.45, 0.45)], left_cheek: [tri(0.65, 0.5)], right_cheek: [tri(0.25, 0.5)], under_eyes: [tri(0.35, 0.4)] }
+    const { findings } = regionFindings(answer(), answer().photo, customerRightOnImage(undefined, zones))
+    const metrics = toMetrics(answer(), zones, findings)
     const whole = metrics.filter((m) => m.zone === 'whole')
     expect(whole.map((m) => m.key)).not.toContain('dark_circles')
     expect(whole).toHaveLength(9)
     expect(metrics.every((m) => m.score === undefined && ['few', 'some', 'more'].includes(m.category!))).toBe(true)
-    // No under-eye zone on the map, so no under-eye observations.
-    expect(metrics.some((m) => m.zone === 'under_eyes')).toBe(false)
-    expect(metrics.find((m) => m.zone === 'right_cheek' && m.key === 'redness')?.category).toBe('more')
-    expect(metrics.find((m) => m.zone === 'left_cheek' && m.key === 'redness')?.category).toBe('few')
-    expect(metrics.some((m) => m.zone === 'left_cheek' && m.key === 'breakouts')).toBe(false)
-  })
-
-  it('works out which cheek is on which side of the photo, and skips cheeks it cannot place', () => {
-    expect(cheekZones({ left_cheek: [tri(0.2, 0.5)], right_cheek: [tri(0.7, 0.5)] })).toEqual({
-      cheek_image_left: 'left_cheek',
-      cheek_image_right: 'right_cheek',
-    })
-    expect(cheekZones({ left_cheek: [tri(0.7, 0.5)], right_cheek: [tri(0.2, 0.5)] })).toEqual({
-      cheek_image_left: 'right_cheek',
-      cheek_image_right: 'left_cheek',
-    })
-    expect(cheekZones({ left_cheek: [tri(0.7, 0.5)] })).toEqual({})
+    const zoned = (zone: string, key: string) => metrics.find((m) => m.zone === zone && m.key === key)?.category
+    expect(zoned('right_cheek', 'redness')).toBe('more')
+    expect(zoned('left_cheek', 'redness')).toBe('few')
+    expect(zoned('nose', 'pores')).toBe('more')
+    expect(zoned('under_eyes', 'lines')).toBe('some')
+    expect(zoned('under_eyes', 'dark_circles')).toBeUndefined()
+    expect(zoned('left_cheek', 'breakouts')).toBeUndefined()
+    // No chin zone on the map, so no chin observations; flaking is a region-only sign.
+    expect(metrics.some((m) => m.zone === 'chin')).toBe(false)
+    expect(metrics.some((m) => (m.key as string) === 'flaking')).toBe(false)
   })
 
   it('starts each monthly limit at midnight on the 1st, Malaysia time', () => {

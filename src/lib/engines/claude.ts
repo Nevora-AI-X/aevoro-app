@@ -6,6 +6,14 @@ import { z } from "zod";
 import { faceCrop } from "@/lib/face-crop";
 import type { MetricKey, Zone } from "@/lib/metrics";
 import {
+  customerRightOnImage,
+  levelOfGrade,
+  REGION_PROMPT,
+  RegionObservations,
+  regionFindings,
+  type RegionFinding,
+} from "./regions";
+import {
   EngineNoResultError,
   EngineUnavailableError,
   type EngineInput,
@@ -19,7 +27,9 @@ import {
  * AI observations from Claude Haiku 5.5 (Anthropic), the engine the business chose for every scan.
  *
  * The model looks at a crop of the face and answers in a fixed format: for each sign, how
- * visible it is in this photo (few, some or more visible signs), or "unclear". There is no
+ * visible it is in this photo (few, some or more visible signs), or "unclear", and for each of
+ * the twelve DERM IQ face regions a grade from 0 to 4 with its spread and features from fixed
+ * lists (see ./regions). There is no
  * free text, so it cannot name conditions, diagnose or suggest treatments, and every word the
  * customer reads is AEVORO's own. It never sees the customer's name, age or any other detail.
  * Its levels are observations, not measurements, so they are shown as levels, never as scores.
@@ -47,22 +57,11 @@ export const CLAUDE_SIGNS = [
 ] as const satisfies readonly MetricKey[];
 type Sign = (typeof CLAUDE_SIGNS)[number];
 
-/** Which signs are asked for in each area of the facial map. Cheeks are named by the side of the photo. */
-const AREAS = {
-  forehead: ["lines", "texture", "breakouts", "oiliness", "spots_pigmentation"],
-  under_eyes: ["dark_circles", "lines"],
-  nose: ["pores", "oiliness", "redness", "breakouts"],
-  cheek_image_left: ["pores", "redness", "spots_pigmentation", "texture", "breakouts"],
-  cheek_image_right: ["pores", "redness", "spots_pigmentation", "texture", "breakouts"],
-  chin: ["breakouts", "texture", "oiliness"],
-} as const satisfies Record<string, readonly Sign[]>;
-type Area = keyof typeof AREAS;
-
 const Answer = z.enum(["few", "some", "more", "unclear"]);
 const signs = <K extends Sign>(keys: readonly K[]) =>
   z.object(Object.fromEntries(keys.map((k) => [k, Answer])) as Record<K, typeof Answer>);
 
-export const Observations = z.object({
+export const Observations = RegionObservations.extend({
   photo: z.object({
     one_real_face: z.boolean(),
     lighting: z.enum(["even", "uneven", "dim", "harsh"]),
@@ -71,14 +70,6 @@ export const Observations = z.object({
     focus: z.enum(["sharp", "soft"]),
   }),
   whole_face: signs(CLAUDE_SIGNS),
-  areas: z.object({
-    forehead: signs(AREAS.forehead),
-    under_eyes: signs(AREAS.under_eyes),
-    nose: signs(AREAS.nose),
-    cheek_image_left: signs(AREAS.cheek_image_left),
-    cheek_image_right: signs(AREAS.cheek_image_right),
-    chin: signs(AREAS.chin),
-  }),
 });
 export type ObservationsAnswer = z.infer<typeof Observations>;
 export type PhotoNotes = ObservationsAnswer["photo"];
@@ -110,7 +101,11 @@ Signs:
 
 Photo:
 - one_real_face: true only if the photo shows exactly one real human face, photographed live: not a drawing, a screen, a printed photo, a mask or a doll.
-- lighting, makeup, filter_or_retouching and focus: what you see in this photo.`;
+- lighting, makeup, filter_or_retouching and focus: what you see in this photo.
+
+${REGION_PROMPT}
+
+Features, where the name is not plain: fanning = lines spreading out from the corner of the eye; deeper_set = lines that look deep rather than fine; closed_bumps = small skin-coloured bumps; marks_after_blemishes and marks_at_blemish_sites = flat marks where blemishes were; fine_visible_vessels = fine red lines; shadow_from_hollow = darkness that comes from a hollow, not from the skin's colour.`;
 
 let client: Anthropic | null = null;
 function anthropic() {
@@ -139,39 +134,37 @@ async function faceImage(input: EngineInput) {
   return { data, width: info.width, height: info.height };
 }
 
-/** Which of the facial map's cheek zones is on each side of the photo, from where the zones are. */
-export function cheekZones(zones: EngineInput["zones"]): Partial<Record<Area, Zone>> {
-  const middle = (zone: Zone) => {
-    const xs = (zones[zone] ?? []).flat().map((p) => p[0]);
-    return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined;
-  };
-  const [l, r] = [middle("left_cheek"), middle("right_cheek")];
-  if (l === undefined || r === undefined || l === r) return {};
-  return l < r
-    ? { cheek_image_left: "left_cheek", cheek_image_right: "right_cheek" }
-    : { cheek_image_left: "right_cheek", cheek_image_right: "left_cheek" };
-}
+/** Region grades for the facial map's older zones: under the eyes takes the more visible side. */
+const ZONE_OF_AREA: Partial<Record<RegionFinding["area"], Zone>> = {
+  forehead: "forehead",
+  nose: "nose",
+  chin: "chin",
+  right_cheek: "right_cheek",
+  left_cheek: "left_cheek",
+  right_under_eye: "under_eyes",
+  left_under_eye: "under_eyes",
+};
 
-/** Turns the model's answer into stored metrics: "unclear" and areas missing from the map are left out. */
-export function toMetrics(answer: ObservationsAnswer, zones: EngineInput["zones"]): EngineMetric[] {
+/**
+ * Turns the model's answer into stored metrics: the whole face as levels, plus each zone of the
+ * facial map from the region grades. "Unclear" and zones missing from the map are left out.
+ */
+export function toMetrics(answer: ObservationsAnswer, zones: EngineInput["zones"], findings: RegionFinding[]): EngineMetric[] {
   const metrics: EngineMetric[] = [];
   for (const sign of CLAUDE_SIGNS) {
     const level = answer.whole_face[sign];
     if (level !== "unclear") metrics.push({ key: sign, zone: "whole", category: level, providerLabel: `claude_${sign}` });
   }
-  const zoneOf: Partial<Record<Area, Zone>> = {
-    forehead: "forehead",
-    under_eyes: "under_eyes",
-    nose: "nose",
-    chin: "chin",
-    ...cheekZones(zones),
-  };
-  for (const area of Object.keys(AREAS) as Area[]) {
-    const zone = zoneOf[area];
-    if (!zone || !zones[zone]?.length) continue;
-    for (const [sign, level] of Object.entries(answer.areas[area]) as [Sign, z.infer<typeof Answer>][]) {
-      if (level !== "unclear") metrics.push({ key: sign, zone, category: level, providerLabel: `claude_${area}_${sign}` });
-    }
+  const worst = new Map<string, { zone: Zone; key: Sign; grade: number; area: string }>();
+  for (const f of findings) {
+    const zone = ZONE_OF_AREA[f.area];
+    if (!zone || f.grade === null || !zones[zone]?.length || !(CLAUDE_SIGNS as readonly string[]).includes(f.concern)) continue;
+    const id = `${zone}:${f.concern}`;
+    const before = worst.get(id);
+    if (!before || f.grade > before.grade) worst.set(id, { zone, key: f.concern as Sign, grade: f.grade, area: f.area });
+  }
+  for (const w of worst.values()) {
+    metrics.push({ key: w.key, zone: w.zone, category: levelOfGrade(w.grade), providerLabel: `claude_${w.area}_${w.key}` });
   }
   return metrics;
 }
@@ -193,7 +186,7 @@ export const claudeEngine: SkinEngine = {
         .messages.create(
           {
             model: CLAUDE_MODEL,
-            max_tokens: 4000,
+            max_tokens: 8000,
             thinking: { type: "adaptive" },
             output_config: { effort: "low", format: zodOutputFormat(Observations) },
             system: SYSTEM,
@@ -241,7 +234,8 @@ export const claudeEngine: SkinEngine = {
     }
     if (!answer.photo.one_real_face) throw new EngineNoResultError("unusable", usage);
 
-    const metrics = toMetrics(answer, input.zones);
+    const { findings, referrals } = regionFindings(answer, answer.photo, customerRightOnImage(input.areas, input.zones));
+    const metrics = toMetrics(answer, input.zones, findings);
     if (!metrics.some((m) => m.zone === "whole")) throw new EngineNoResultError("unusable", usage);
 
     const regions = (Object.entries(input.zones) as [Zone, EngineInput["zones"][Zone]][])
@@ -261,7 +255,11 @@ export const claudeEngine: SkinEngine = {
         usage: { input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_usd: usage.costUsd },
         photo: answer.photo,
         whole_face: answer.whole_face,
-        areas: answer.areas,
+        regions: answer.regions,
+        redness_judgeable: answer.redness_judgeable,
+        // What the database keeps per region (area_findings and referral_flags), customer's sides.
+        region_findings: findings,
+        referrals,
       },
     };
   },

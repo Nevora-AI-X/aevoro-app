@@ -16,7 +16,7 @@ async function AssessmentContent({ params, searchParams }: PageProps<"/portal/as
   const supabase = await createClient();
   const { data: a } = await supabase.from("skin_assessments").select("customer_id").eq("id", id).maybeSingle();
   if (!a || a.customer_id !== customer.id) notFound();
-  return <AssessmentDetail id={id} viewer="customer" customerCode={customer.customer_code} isNew={query.new === "1"} />;
+  return <AssessmentDetail id={id} viewer="customer" customerCode={customer.customer_code} isNew={query.new === "1"} answered={query.answered === "1"} />;
 }
 
 export default function AssessmentPage(props: PageProps<"/portal/assessments/[id]">) {
