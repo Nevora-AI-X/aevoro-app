@@ -75,18 +75,76 @@ export async function sendPasswordReset(_prev: FormState, form: FormData): Promi
   const parsed = loginSchema.shape.email.safeParse(email);
   if (!parsed.success) return { errors: { email: ["Enter a valid email address"] }, values: { email } };
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(parsed.data, {
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
     redirectTo: `${await origin()}/auth/callback?next=/reset-password`,
   });
+  // Failures (email service down, too many requests) happen only for real accounts, so telling the
+  // visitor would reveal who has one. They go to the server log, without the address.
+  if (error) console.error("Password reset email not sent:", error.code ?? error.name, error.status);
   // Same answer whether or not the address has an account.
-  return { ok: true, message: "If that email has an AEVORO account, a reset link is on its way." };
+  return {
+    ok: true,
+    message:
+      "If that email has an AEVORO account, a reset link is on its way. It works for 1 hour. No email after a few minutes? Check your spam folder.",
+  };
 }
 
-export async function setNewPassword(_prev: FormState, form: FormData): Promise<FormState> {
+export type ResetState = FormState & {
+  /** The emailed link has been used and this browser is signed in from it. */
+  verified?: boolean;
+  /** The account has two-step sign-in, so a code is needed as well. */
+  needsCode?: boolean;
+  expired?: boolean;
+};
+
+/**
+ * Saves a new password from an emailed link. The link is used up only here, when the form is sent, so
+ * mail scanners and message previews that open it can't spend it, and it works in any browser.
+ */
+export async function setNewPassword(prev: ResetState, form: FormData): Promise<ResetState> {
+  let { verified, needsCode } = prev;
   const parsed = passwordSchema.safeParse(form.get("password"));
-  if (!parsed.success) return { errors: { password: parsed.error.issues.map((i) => i.message) } };
+  if (!parsed.success) return { verified, needsCode, errors: { password: parsed.error.issues.map((i) => i.message) } };
+  if (form.get("confirm") !== parsed.data) {
+    return { verified, needsCode, errors: { confirm: ["The two passwords don't match"] } };
+  }
+
   const supabase = await createClient();
+  const tokenHash = String(form.get("token_hash") ?? "");
+  if (tokenHash && !verified) {
+    const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+    if (error) return { expired: true };
+    verified = true;
+  }
+
+  // An emailed link alone must not get past two-step sign-in.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+    if (!needsCode) return { verified, needsCode: true };
+    const code = String(form.get("code") ?? "").replace(/\s/g, "");
+    if (!/^\d{6}$/.test(code)) {
+      return { verified, needsCode, errors: { code: ["Enter the 6-digit code from your authenticator app"] } };
+    }
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const factor = factors?.totp?.find((f) => f.status === "verified");
+    if (!factor) return { expired: true };
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+    if (error) {
+      return {
+        verified,
+        needsCode,
+        errors: { code: ["That code didn't work. Check the time on your phone and try again."] },
+      };
+    }
+    needsCode = false;
+  }
+
   const { error } = await supabase.auth.updateUser({ password: parsed.data });
-  if (error) return { message: "We couldn't update your password. The link may have expired; request a new one." };
+  if (error?.code === "same_password") {
+    return { verified, needsCode, errors: { password: ["Choose a password you haven't used here before"] } };
+  }
+  if (error) return { expired: true };
+  // Whoever knew the old password is signed out everywhere else.
+  await supabase.auth.signOut({ scope: "others" });
   redirect("/portal?password=updated");
 }
