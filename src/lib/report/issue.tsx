@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { renderToBuffer } from "@react-pdf/renderer";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { consultIsLive, consultReport } from "./consult";
 import { loadReportData } from "./data";
 import { ReportDocument, TEMPLATE_VERSION } from "./document";
 import { VYRA_ABOUT } from "./vyra";
@@ -43,7 +44,11 @@ export async function issueReport(admin: Admin, assessmentId: string): Promise<I
   if (VYRA_ABOUT?.sample) throw new Error("The VYRA text in vyra.ts is sample text, not AEVORO's approved wording");
 
   const data = await loadReportData(admin, assessmentId);
-  const pdf = Buffer.from(await renderToBuffer(<ReportDocument data={data} vyra={VYRA_ABOUT} />));
+  // The consultant's wording goes into real reports only once a named professional approves it.
+  const consult = consultIsLive()
+    ? consultReport({ metrics: data.metrics, zoneMetrics: data.zoneMetrics, findings: data.findings, mainConcerns: data.mainConcerns, selfSkinType: data.selfSkinType, photoNotes: data.photoNotes })
+    : null;
+  const pdf = Buffer.from(await renderToBuffer(<ReportDocument data={data} vyra={VYRA_ABOUT} consult={consult} />));
   const fingerprint = sha256(pdf);
   const path = `${data.customerId}/${assessmentId}/report-v1.pdf`;
 

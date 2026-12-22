@@ -189,6 +189,12 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Clinic search with no match says so", await seen(sp, "No client matches that search."));
   await sp.goto(`${BASE}/clinic/assessments/${afterId}`);
   ok("Staff report page offers sending to the client", await seen(sp, "Send to the client"));
+  ok(
+    "Staff see the consultant-style report, marked as draft wording",
+    (await seen(sp, "Your skin at a glance")) && (await seen(sp, "Draft wording (vyra-consult-draft-1)")) && (await seen(sp, "Your three care priorities")) && (await seen(sp, "Area by area")),
+  );
+  await sp.getByText("Your skin at a glance").scrollIntoViewIfNeeded();
+  await sp.screenshot({ path: `${SHARE}/staff-consult-report.png`, fullPage: true });
   const wa = await sp.getByRole("link", { name: "WhatsApp" }).getAttribute("href");
   const waText = decodeURIComponent(wa.split("?text=")[1] || "");
   ok("WhatsApp opens the client's number with a ready message and secure link", wa.startsWith("https://wa.me/60123456789?text=") && waText.startsWith("Hi Test, your AEVORO skin analysis report") && waText.includes(afterReport.report_number) && waText.includes(`/portal/assessments/${afterId}`), waText);
@@ -286,6 +292,7 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORO Demo Clinic"));
   ok("Client sees the Top 5 the professional saved", (await seen(cp, "Your Top 5 actions")) && (await seen(cp, "Book your next VYRA session in four weeks.")));
   ok("Client does not see the draft routine", !(await cp.getByText("Suggested routine (draft)").count()));
+  ok("Client does not see the draft consultant wording", !(await cp.getByText("Your skin at a glance").count()));
   await cp.goto(`${BASE}/portal`);
   ok("Client sees the issued quotation with its items", (await seen(cp, "Your quotations")) && (await seen(cp, "VYRA course of 4 sessions × 1")) && (await seen(cp, "MYR 1620.00")));
   await cp.goto(`${BASE}/portal/assessments/${afterId}`);
