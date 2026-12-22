@@ -46,13 +46,20 @@ async function removeSingleFile(admin: Admin, scope: "image" | "report", targetI
   if (data) await removeFiles(admin, scope === "image" ? "assessment-images" : "reports", [data.storage_path]);
 }
 
+/** AEVORO has a documented reason to keep this record for now. */
+export class LegalHoldError extends Error {
+  constructor() {
+    super("This account is on legal hold");
+  }
+}
+
 /**
  * Carries out a deletion request: files first, then the records, then the sign-in account.
  * Each step can be repeated, so calling it again finishes a deletion that stopped half-way.
  * Someone who also works in AEVORO or a clinic keeps their sign-in for that work.
- * The caller must have checked that the person asking may do this.
+ * The caller must have checked that the person asking may do this. The daily job has no person: executedBy is null.
  */
-export async function carryOutDeletion(admin: Admin, requestId: string, executedBy: string) {
+export async function carryOutDeletion(admin: Admin, requestId: string, executedBy: string | null) {
   const { data: request, error } = await admin
     .from("deletion_requests")
     .select("scope, status, customer_id, target_id, requested_by")
@@ -63,6 +70,10 @@ export async function carryOutDeletion(admin: Admin, requestId: string, executed
   if (!customerId) throw new Error("The request has no customer");
 
   if (request.status !== "executed") {
+    // Checked before any file goes. The database checks again when the records are deleted.
+    const { data: held, error: unknown } = await admin.rpc("on_legal_hold", { p_customer: customerId });
+    if (unknown) throw new Error(`Could not check for a legal hold: ${unknown.message}`);
+    if (held) throw new LegalHoldError();
     if (request.scope === "account") await removeCustomerFiles(admin, customerId);
     else await removeSingleFile(admin, request.scope, request.target_id, customerId);
     const { error: failed } = await admin.rpc("execute_deletion", { p_request: requestId, p_executed_by: executedBy });

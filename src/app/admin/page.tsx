@@ -5,6 +5,7 @@ import { Alert, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { BackupStatus } from "./backup-status";
 import { AddClinic } from "./invite-forms";
 import { AccessStatus, count, type ClinicRow } from "./status";
 
@@ -64,6 +65,9 @@ export default function AdminHome() {
           Add a clinic after it has bought. Only the clinics on this list can use the professional side of AEVORO.
         </p>
       </div>
+      <Suspense fallback={<p className="text-sm text-muted">Checking the last backup…</p>}>
+        <BackupStatus />
+      </Suspense>
       <Suspense fallback={<p className="text-muted">Loading clinics…</p>}>
         <Clinics />
       </Suspense>
