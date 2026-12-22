@@ -129,12 +129,12 @@ async function upload(page, file) {
     ok("Results say DEMO DATA", await seen(page, "These numbers come from the test engine"));
     ok("Saved as assessment 1", await seen(page, "Skin analysis 1"));
     ok("Age at analysis is the confirmed 35", (await page.locator("dt:has-text('Age at analysis') + dd").innerText()) === "35");
-    const cards = await page.locator("ul.grid > li").count();
+    const cards = await page.locator("div:has(> div > h2:text-is('What the photo shows')) > ul.grid > li").count();
     ok("Shows only the engine's 10 measurements", cards === 10, String(cards));
     const body = await page.locator("main").innerText();
     ok("No hidden measurements shown", !/hydration|moisture|collagen|elastin|firmness|skin age/i.test(body));
     ok("No overall score invented", !/Overall/.test(body));
-    ok("Facial map lists 6 zones", (await page.locator("ol > li").count()) === 6);
+    ok("Facial map lists 6 zones", (await page.locator('div:has(> svg) + ol.space-y-3 > li, div:has(svg) ~ ol[class="space-y-3"] > li').count()) === 6);
     const assessmentId = page.url().match(/assessments\/([0-9a-f-]+)/)[1];
     const { data: areaRows } = await admin.from("face_areas").select("area, geometry").eq("assessment_id", assessmentId);
     ok("DERM IQ: all 12 face regions saved with the scan", (areaRows || []).length === 12 && areaRows.every((r) => r.geometry === "landmarks-v1"), String((areaRows || []).length));

@@ -4,11 +4,13 @@ import { ActionPlan } from "@/components/action-plan";
 import { DermInsights } from "@/components/derm-insights";
 import { FacialMap, type MapRegion, type ZoneMetric } from "@/components/facial-map";
 import { ShareReport } from "@/components/share-report";
+import { SkinConsult } from "@/components/skin-consult";
 import { Alert, ButtonLink, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines";
 import { firstName, formatDate, formatDateTime } from "@/lib/format";
 import { isShowable, LEVELS, METRIC_INFO, readingBand, readingOf, type Level, type MetricKey, type Reading, type Zone } from "@/lib/metrics";
-import { loadAnswers } from "@/lib/interpret/load";
+import { loadAnswers, loadRegionFindings } from "@/lib/interpret/load";
+import { consultIsLive, consultReport } from "@/lib/report/consult";
 import { photoCautions, photoNotesFrom } from "@/lib/photo-notes";
 import { whatsappNumber } from "@/lib/phone";
 import { reportFileName } from "@/lib/report/file-name";
@@ -73,11 +75,13 @@ export async function AssessmentDetail({
     supabase.from("current_profiles").select("full_name, email, mobile, country").eq("customer_id", a.customer_id).maybeSingle(),
     siteOrigin(),
   ]);
-  const [{ count: findingCount }, answers] = await Promise.all([
-    supabase.from("area_findings").select("id", { count: "exact", head: true }).eq("assessment_id", id),
+  const [{ findings }, answers, { data: scanProfile }] = await Promise.all([
+    loadRegionFindings(supabase, id),
     loadAnswers(supabase, id),
+    // The profile as it was on the day of the scan: its concerns and the skin type the client chose.
+    supabase.from("customer_profiles").select("main_concerns, skin_type").eq("id", a.profile_id).maybeSingle(),
   ]);
-  const hasRegions = (findingCount ?? 0) > 0;
+  const hasRegions = findings.length > 0;
   const answerCount = Object.keys(answers).length;
   const visit = link as {
     timing: Timing;
@@ -104,6 +108,18 @@ export async function AssessmentDetail({
   // AI observations come as levels; measuring engines give scores.
   const levels = whole.some((m) => m.reading.level);
   const cautions = photoCautions(photoNotesFrom(a.provider_result));
+  // The consultant-style report: staff always (marked draft), clients once the wording is approved.
+  const showConsult = (staff || consultIsLive()) && whole.length > 0;
+  const consult = showConsult
+    ? consultReport({
+        metrics: whole.map((m) => ({ key: m.key, reading: m.reading })),
+        zoneMetrics,
+        findings,
+        mainConcerns: scanProfile?.main_concerns ?? [],
+        selfSkinType: scanProfile?.skin_type ?? null,
+        photoNotes: cautions,
+      })
+    : null;
   const quality = a.capture_quality as { source?: string; measures?: { brightness?: number } };
 
   // Sending the report: a ready message with a secure link (the client signs in), or the PDF itself.
@@ -169,6 +185,8 @@ export async function AssessmentDetail({
           <p className="text-muted">from {ENGINE_NAMES[a.provider]}</p>
         </Card>
       )}
+
+      {consult && <SkinConsult report={consult} draft={!consultIsLive()} />}
 
       <Card className="space-y-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

@@ -189,6 +189,12 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Clinic search with no match says so", await seen(sp, "No client matches that search."));
   await sp.goto(`${BASE}/clinic/assessments/${afterId}`);
   ok("Staff report page offers sending to the client", await seen(sp, "Send to the client"));
+  ok(
+    "Staff see the approved consultant-style report, without the draft banner",
+    (await seen(sp, "Your skin at a glance")) && !(await sp.getByText(/^Draft wording \(vyra-consult/).count()) && (await seen(sp, "Your three care priorities")) && (await seen(sp, "Area by area")),
+  );
+  await sp.getByText("Your skin at a glance").scrollIntoViewIfNeeded();
+  await sp.screenshot({ path: `${SHARE}/staff-consult-report.png`, fullPage: true });
   const wa = await sp.getByRole("link", { name: "WhatsApp" }).getAttribute("href");
   const waText = decodeURIComponent(wa.split("?text=")[1] || "");
   ok("WhatsApp opens the client's number with a ready message and secure link", wa.startsWith("https://wa.me/60123456789?text=") && waText.startsWith("Hi Test, your AEVORO skin analysis report") && waText.includes(afterReport.report_number) && waText.includes(`/portal/assessments/${afterId}`), waText);
@@ -225,36 +231,9 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Coach sends health questions to a doctor", await seen(sp, "Please speak to a doctor or pharmacist"));
   await sp.goto(`${BASE}/clinic/assessments/${afterId}`);
 
-  // Phase 10: a quotation from the clinic price list, issued only once every item is confirmed.
-  const tag = Date.now();
-  const { data: priceRows, error: priceErr } = await admin
-    .from("price_items")
-    .insert([
-      { item_key: `consult_${tag}`, kind: "consultation", name: "Skin consultation", unit_price: 120 },
-      { item_key: `package_${tag}`, kind: "package", name: "VYRA course of 4 sessions", unit_price: 1600 },
-    ])
-    .select();
-  ok("Test prices added", !priceErr && priceRows.length === 2, priceErr?.message);
+  // Quotations were removed from the app (person's request, 2026-12-22): no quotation button for staff.
   await sp.goto(`${BASE}/clinic/customers/${c.id}`);
-  await sp.getByRole("button", { name: "New quotation" }).click();
-  await sp.waitForURL(/\/clinic\/quotes\/[0-9a-f-]+$/);
-  ok("Draft quotation numbered", await seen(sp, /AEVORO-Q-\d{6} · version 1 · Draft/));
-  await sp.getByLabel("Add from the price list").selectOption({ label: "Skin consultation · MYR 120.00" });
-  await sp.getByLabel("Suits this client").check();
-  await sp.getByRole("button", { name: "Add item" }).click();
-  await seen(sp, "Confirmed");
-  await sp.getByLabel("Add from the price list").selectOption({ label: "VYRA course of 4 sessions · MYR 1600.00" });
-  await sp.getByRole("button", { name: "Add item" }).click();
-  await sp.getByRole("button", { name: "Confirm VYRA course of 4 sessions" }).waitFor({ timeout: 10000 });
-  await sp.getByLabel("Discount (MYR)").fill("100");
-  await sp.getByRole("button", { name: "Issue quotation" }).click();
-  ok("Can't issue until every item is confirmed for this client", await seen(sp, "must confirm every item suits this client"));
-  await sp.getByRole("button", { name: "Confirm VYRA course of 4 sessions" }).click();
-  await sp.getByRole("button", { name: "Unconfirm VYRA course of 4 sessions" }).waitFor({ timeout: 10000 });
-  await sp.getByRole("button", { name: "Issue quotation" }).click();
-  ok("Issued with totals from the price list", (await seen(sp, /version 1 · Issued/)) && (await seen(sp, "MYR 1620.00")));
-  ok("An issued quotation can't be edited", (await sp.getByRole("button", { name: "Add item" }).count()) === 0);
-  await sp.screenshot({ path: `${SHARE}/clinic-quotation-desktop.png`, fullPage: true });
+  ok("Clinic page has no quotations", (await sp.getByRole("button", { name: "New quotation" }).count()) === 0 && !(await sp.getByText("Quotations").count()));
 
   // 5. A second visit is numbered 2; a mistaken one is marked, not deleted.
   await sp.goto(`${BASE}/clinic/customers/${c.id}`);
@@ -286,8 +265,9 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORO Demo Clinic"));
   ok("Client sees the Top 5 the professional saved", (await seen(cp, "Your Top 5 actions")) && (await seen(cp, "Book your next VYRA session in four weeks.")));
   ok("Client does not see the draft routine", !(await cp.getByText("Suggested routine (draft)").count()));
+  ok("Client sees the approved consultant wording", (await seen(cp, "Your skin at a glance")) && (await seen(cp, "Your three care priorities")));
   await cp.goto(`${BASE}/portal`);
-  ok("Client sees the issued quotation with its items", (await seen(cp, "Your quotations")) && (await seen(cp, "VYRA course of 4 sessions × 1")) && (await seen(cp, "MYR 1620.00")));
+  ok("Client dashboard has no quotations", (await seen(cp, "Report history")) && !(await cp.getByText("Your quotations").count()));
   await cp.goto(`${BASE}/portal/assessments/${afterId}`);
   ok("Client does not see draft insights", !(await cp.getByText("Skin & lifestyle insights").count()));
   const insightsRes = await cp.request.get(`${BASE}/portal/assessments/${afterId}/insights`);

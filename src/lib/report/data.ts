@@ -2,6 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines";
 import { faceCrop, type Pt } from "@/lib/face-crop";
+import type { RegionFinding } from "@/lib/engines/regions";
 import { isShowable, readingOf, type MetricKey, type Reading, type Zone } from "@/lib/metrics";
 import { photoCautions, photoNotesFrom } from "@/lib/photo-notes";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -20,6 +21,10 @@ export type ReportData = {
   fullName: string;
   age: number;
   mainConcerns: string[];
+  /** The skin type the client chose in their profile at the time, if any. */
+  selfSkinType: string | null;
+  /** DERM IQ region grades, when the engine gave them. */
+  findings: RegionFinding[];
   engine: { id: string; name: string; version: string; isDemo: boolean };
   captureSource: "camera" | "upload";
   overall: number | null;
@@ -42,11 +47,11 @@ export async function loadReportData(admin: Admin, assessmentId: string): Promis
   if (error || !a) throw new Error("Assessment not found");
   if (a.status !== "completed") throw new Error("Reports are only made for completed assessments");
 
-  const [{ data: customer }, { data: profile }, { data: metrics }, { data: regions }, { data: image }, { data: notes }, { data: visit }] =
+  const [{ data: customer }, { data: profile }, { data: metrics }, { data: regions }, { data: image }, { data: notes }, { data: visit }, { data: found }] =
     await Promise.all([
       admin.from("customers").select("customer_code").eq("id", a.customer_id).single(),
       // The profile version that was in force at the scan, not today's.
-      admin.from("customer_profiles").select("main_concerns").eq("id", a.profile_id).single(),
+      admin.from("customer_profiles").select("main_concerns, skin_type").eq("id", a.profile_id).single(),
       admin.from("skin_metrics").select("metric_key, zone, score, category").eq("assessment_id", assessmentId),
       admin.from("facial_analysis_regions").select("zone, outline").eq("assessment_id", assessmentId),
       admin.from("assessment_images").select("storage_path").eq("assessment_id", assessmentId).eq("kind", "capture").maybeSingle(),
@@ -56,6 +61,7 @@ export async function loadReportData(admin: Admin, assessmentId: string): Promis
         .select("timing, treatment_sessions(session_number, treatment_types(name), clinics(name))")
         .eq("assessment_id", assessmentId)
         .maybeSingle(),
+      admin.from("area_findings").select("area, concern, grade, spread, features, visibility, confidence").eq("assessment_id", assessmentId),
     ]);
   const link = visit as {
     timing: Timing;
@@ -108,6 +114,8 @@ export async function loadReportData(admin: Admin, assessmentId: string): Promis
     fullName: a.full_name_at_assessment,
     age: a.age_at_assessment,
     mainConcerns: profile?.main_concerns ?? [],
+    selfSkinType: profile?.skin_type ?? null,
+    findings: (found ?? []) as RegionFinding[],
     engine: { id: a.provider, name: ENGINE_NAMES[a.provider] ?? a.provider, version: a.provider_model_version, isDemo: a.is_demo },
     captureSource: capture.source === "upload" ? "upload" : "camera",
     overall: a.overall_score === null ? null : Number(a.overall_score),

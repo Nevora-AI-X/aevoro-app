@@ -19,6 +19,7 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { LEVEL_LABEL, LEVELS, METRIC_INFO, readingBand, ZONE_LABEL, type Level, type Zone } from "@/lib/metrics";
 import { CONCERNS, labelFor } from "@/lib/options";
 import { sessionLabel, TIMING_LABEL } from "@/lib/treatments";
+import type { ConsultReport } from "./consult";
 import type { ReportData } from "./data";
 import type { VyraAbout } from "./vyra";
 
@@ -27,7 +28,10 @@ import type { VyraAbout } from "./vyra";
 // Version 4 shows AI observations as levels (few, some or more visible signs), with notes on the photo.
 // Version 5 puts the wordmark on every page, lists the sections on the cover and gives
 // "Meet VYRA" its own block, which carries AEVORO's approved description of VYRA once there is one.
-export const TEMPLATE_VERSION = "aevoro-report-6";
+// Version 6 renames everything to AEVORO.
+// Version 7 adds the consultant's wording (consult.ts) once it is approved: a summary with three
+// priorities, each sign explained with care advice, and a paragraph per face area.
+export const TEMPLATE_VERSION = "aevoro-report-7";
 
 // Brand fonts, embedded in every PDF (SIL Open Font Licence; licences in assets/fonts).
 const fontDir = path.join(process.cwd(), "assets/fonts");
@@ -531,13 +535,26 @@ function MeetVyra({ vyra }: { vyra: VyraAbout | null }) {
   );
 }
 
+/** The facial map's numbered zone that each consultant area paragraph belongs to. */
+const MAP_ZONE: Record<string, Zone> = {
+  forehead: "forehead",
+  eyes: "under_eyes",
+  nose: "nose",
+  right_cheek: "right_cheek",
+  left_cheek: "left_cheek",
+  mouth_chin: "chin",
+};
+
 export function ReportDocument({
   data,
   vyra = null,
+  consult = null,
 }: {
   data: ReportData;
   /** AEVORO's approved description of VYRA (see vyra.ts). */
   vyra?: VyraAbout | null;
+  /** The consultant's wording. Real reports pass it only once approved; previews may pass a draft. */
+  consult?: ConsultReport | null;
 }) {
   registerFonts();
   const zones = data.face
@@ -550,6 +567,7 @@ export function ReportDocument({
     return ["Whole face", ...list].join(", ").toLowerCase();
   };
   const date = new Date(data.assessedAt);
+  const signOf = (key: string) => consult?.signs.find((x) => x.key === key) ?? null;
 
   const chrome = (
     <>
@@ -735,17 +753,64 @@ export function ReportDocument({
                   : `${data.engine.name} does not give an overall score, so this report does not show one. AEVORO never makes up a score an engine does not provide.`}
               </Text>
             )}
-            <Text style={[s.muted, { marginTop: 6 }]}>
-              {`${data.metrics.length} visible ${data.readings === "levels" ? "signs were observed" : "features were measured"}. A summary sentence will appear here once a qualified professional has approved AEVORO's report rules.`}
-            </Text>
+            {consult ? (
+              <View style={{ marginTop: 8, gap: 8 }}>
+                {consult.status === "draft" && (
+                  <Text style={[s.muted, { color: C.action }]}>
+                    {`DRAFT WORDING (${consult.version}): a preview, not yet approved by a named professional.`}
+                  </Text>
+                )}
+                <Text style={{ fontSize: 11, lineHeight: 1.5 }}>{consult.summary.overview}</Text>
+                {consult.summary.photoNote && <Text style={s.muted}>{consult.summary.photoNote}</Text>}
+                <View style={{ flexDirection: "row", gap: 14 }}>
+                  {(
+                    [
+                      ["Looking good", consult.summary.strengths],
+                      ["Main concerns", consult.summary.concerns],
+                      ["Worth watching", consult.summary.attention],
+                    ] as [string, string[]][]
+                  )
+                    .filter(([, items]) => items.length)
+                    .map(([title, items]) => (
+                      <View key={title} style={{ flex: 1 }}>
+                        <Text style={s.eyebrow}>{title}</Text>
+                        {items.map((t) => (
+                          <Text key={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</Text>
+                        ))}
+                      </View>
+                    ))}
+                </View>
+                <Text style={[s.eyebrow, { marginTop: 4 }]}>Your three care priorities</Text>
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  {consult.summary.priorities.map((p, i) => (
+                    <View key={p.key} style={[s.card, { flex: 1, padding: 8 }]} wrap={false}>
+                      <Text style={[s.mono, { color: C.action }]}>{`0${i + 1}`}</Text>
+                      <Text style={{ fontWeight: 600 }}>{`${p.text}.`}</Text>
+                      <Text style={s.muted}>{p.why}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : (
+              <Text style={[s.muted, { marginTop: 6 }]}>
+                {`${data.metrics.length} visible ${data.readings === "levels" ? "signs were observed" : "features were measured"}. A summary sentence will appear here once a qualified professional has approved AEVORO's report rules.`}
+              </Text>
+            )}
           </Section>
 
           {data.face && (
-            <Section letter="B" title="Facial analysis map">
-              <View style={{ flexDirection: "row", gap: 20 }}>
-                <FaceMap face={data.face} width={230} />
+            <Section letter="B" title="Facial analysis map" breakBefore={!!consult}>
+              <View style={{ flexDirection: "row", gap: consult ? 16 : 20 }}>
+                <FaceMap face={data.face} width={consult ? 190 : 230} />
                 <View style={{ flex: 1, gap: 6 }}>
-                  {zones.map((z, i) => {
+                  {consult?.regions.length ? consult.regions.map((r) => (
+                    <View key={r.key} style={[s.card, { padding: 7 }]} wrap={false}>
+                      <Text style={{ fontWeight: 600 }}>
+                        {zones.includes(MAP_ZONE[r.key]) ? `${zones.indexOf(MAP_ZONE[r.key]) + 1}. ${r.label}` : r.label}
+                      </Text>
+                      <Text style={s.muted}>{r.text}</Text>
+                    </View>
+                  )) : zones.map((z, i) => {
                     const items = data.zoneMetrics.filter((m) => m.zone === z);
                     return (
                       <View
@@ -791,7 +856,7 @@ export function ReportDocument({
                 : "Scores run from 0 to 100. Higher means fewer visible signs in this photo."}
             </Text>
             <Text style={[s.muted, { marginBottom: data.photoNotes.length ? 6 : 10 }]}>
-              {`Limits for every ${data.readings === "levels" ? "observation" : "score"}: it comes from one photo, so light, camera, angle and make-up can change it. Care priorities come only from approved rules, and none are approved yet.`}
+              {`Limits for every ${data.readings === "levels" ? "observation" : "score"}: it comes from one photo, so light, camera, angle and make-up can change it.${consult ? "" : " Care priorities come only from approved rules, and none are approved yet."}`}
             </Text>
             {data.photoNotes.length > 0 && (
               <Text style={[s.muted, { marginBottom: 10 }]}>
@@ -832,12 +897,34 @@ export function ReportDocument({
                     )}
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text>
-                      {`${readingBand(m.reading)}. ${METRIC_INFO[m.key].about}`}
-                    </Text>
-                    <Text style={s.muted}>
-                      {`${m.reading.level ? "Observed on" : "Measured on"}: ${where(m.key)}.`}
-                    </Text>
+                    {signOf(m.key) ? (
+                      <>
+                        <Text>
+                          <Text style={{ fontWeight: 600 }}>{`${readingBand(m.reading)}. `}</Text>
+                          {signOf(m.key)!.observation}
+                        </Text>
+                        <Text style={[s.muted, { marginTop: 2 }]}>{`${signOf(m.key)!.meaning} ${signOf(m.key)!.impact}`}</Text>
+                        {signOf(m.key)!.care.length > 0 && (
+                          <View style={{ marginTop: 4, paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: C.action }}>
+                            {signOf(m.key)!.care.map((c) => (
+                              <Text key={c.key}>
+                                {`${c.text}. `}
+                                {c.why ? <Text style={s.muted}>{c.why}</Text> : null}
+                              </Text>
+                            ))}
+                          </View>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <Text>
+                          {`${readingBand(m.reading)}. ${METRIC_INFO[m.key].about}`}
+                        </Text>
+                        <Text style={s.muted}>
+                          {`${m.reading.level ? "Observed on" : "Measured on"}: ${where(m.key)}.`}
+                        </Text>
+                      </>
+                    )}
                   </View>
                 </View>
               ))}
@@ -845,11 +932,23 @@ export function ReportDocument({
           </Section>
 
           <Section letter="D" title="Personalised recommendations">
-            <Text>
-              AEVORO only gives recommendations from rules approved by a named,
-              qualified professional. None are approved yet, so this report has
-              no personal recommendations.
-            </Text>
+            {consult ? (
+              <View style={{ gap: 4 }}>
+                {consult.summary.priorities.map((p, i) => (
+                  <Text key={p.key}>
+                    <Text style={{ fontWeight: 600 }}>{`${i + 1}. ${p.text}. `}</Text>
+                    <Text style={s.muted}>{p.why}</Text>
+                  </Text>
+                ))}
+                <Text style={s.muted}>General skin care advice from what the photo shows. It is not a treatment plan; your consultant can tailor it in person.</Text>
+              </View>
+            ) : (
+              <Text>
+                AEVORO only gives recommendations from rules approved by a named,
+                qualified professional. None are approved yet, so this report has
+                no personal recommendations.
+              </Text>
+            )}
             <Text style={{ marginTop: 6 }}>
               Consultation: if you have any concern about your skin, book a
               consultation with a skin professional.
@@ -877,7 +976,7 @@ export function ReportDocument({
             />
             <Row
               label="Priorities"
-              value="Set by approved rules, not yet available"
+              value={consult ? consult.summary.priorities.map((p, i) => `${i + 1}. ${p.text}`).join("\n") : "Set by approved rules, not yet available"}
             />
             <Row
               label="Next assessment"
