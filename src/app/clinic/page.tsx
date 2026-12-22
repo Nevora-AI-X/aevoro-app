@@ -46,6 +46,11 @@ async function ClientList({ searchParams }: { searchParams: PageProps<"/clinic">
           {staff.full_name}
           {clinicName ? ` · ${clinicName}` : ""}
         </p>
+        {staff.role === "super_admin" && (
+          <Link href="/admin" className="text-sm text-action underline-offset-4 hover:underline">
+            Manage clinics
+          </Link>
+        )}
         {code && (
           <p className="text-sm text-muted">
             Clinic code for clients: <span className="data text-ink">{code}</span>

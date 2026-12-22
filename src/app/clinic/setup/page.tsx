@@ -6,12 +6,16 @@ import { TwoStepSetup } from "@/app/portal/security/two-step";
 import { requireStaff } from "@/lib/auth";
 import { confirmStaffTotp, startStaffTotp } from "./actions";
 
-export const metadata: Metadata = { title: "Two-step sign-in" };
+export const metadata: Metadata = { title: "Clinic sign-in" };
 
 async function SetupContent() {
-  const { staff, twoStepDone } = await requireStaff({ setup: true });
-  if (!staff.active) {
-    return <Alert tone="error">This staff account is switched off. Please contact AEVORO.</Alert>;
+  const { accessOn, twoStepDone } = await requireStaff({ setup: true });
+  if (!accessOn) {
+    return (
+      <Alert tone="error">
+        Your access to the clinic area is switched off, so client records can&apos;t be opened. Please contact AEVORO.
+      </Alert>
+    );
   }
   if (twoStepDone) redirect("/clinic");
   return (
@@ -30,7 +34,7 @@ export default function StaffSetupPage() {
     <div className="space-y-8">
       <div className="space-y-3">
         <Eyebrow>Clinic account</Eyebrow>
-        <PageTitle>Turn on two-step sign-in</PageTitle>
+        <PageTitle>Your clinic sign-in</PageTitle>
       </div>
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <SetupContent />

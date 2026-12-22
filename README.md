@@ -45,7 +45,13 @@ Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in 
 - At a visit the professional takes a photo before and after the treatment. Each photo is a normal skin analysis with its own PDF, which names the visit on its cover. The client confirms their age at every photo.
 - Any two analyses can be compared side by side (`/portal/compare`, and from each visit). A change (in score, or between levels) is shown only when both photos were read by the same engine version and taken in similar light and head position, and the AI saw no heavy make-up or filter; otherwise the pair is marked not comparable. Photos chosen from a device or taken straight after a treatment carry a caution. Nothing calls a change an improvement.
 - Customers see every visit, its photos and its comparison under Treatments.
-- Staff accounts are created by AEVORO for now (an admin screen comes with the professional dashboard).
+
+## Clinic access
+
+- Nobody can sign up as a professional. AEVORO's administrator (staff role `super_admin`, two-step sign-in required) adds each clinic at `/admin` after it buys.
+- Adding a clinic makes its clinic code and a one-time link for its first professional. The link works once, for 7 days, and only its SHA-256 fingerprint is stored. No email is sent: the administrator passes the link on. Opening the link changes nothing until the professional chooses a password, so message previews can't use it up.
+- The administrator can invite more professionals, and switch a clinic or one professional off and on. Switching off is checked by the database on every request, so it takes effect at once, even for someone already signed in. No records are deleted. Every change is in the audit log.
+- The first administrator is set directly in the database: insert a `clinic_users` row with the role `super_admin` for an existing account.
 
 ## Customer record rules enforced by the database
 
@@ -82,6 +88,7 @@ npm test                  # database rules and validation (local Supabase only)
 npm run build && npm start &
 npm run test:e2e          # sign-up to deletion request in a real browser, phone and desktop sizes
 node tests/e2e/scan-flow.cjs  # guided capture, refused photos, DEMO DATA results, PDF reports
+node tests/e2e/admin-flow.cjs      # admin adds a clinic, one-time link, switching access off and on
 node tests/e2e/treatment-flow.cjs  # clinic link, staff two-step sign-in, visits, before/after photos, comparisons
 # The Claude engine against a local stand-in for the Anthropic API (no network, key or cost):
 PORT=8799 node tests/e2e/mock-anthropic.cjs &

@@ -11,8 +11,8 @@ export async function startStaffTotp(): Promise<Enrollment> {
 }
 
 export async function confirmStaffTotp(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireStaff({ setup: true });
+  const { staff } = await requireStaff({ setup: true });
   const result = await finishTotp(form);
   if (result.errors) return result;
-  redirect("/clinic");
+  redirect(staff.role === "super_admin" ? "/admin" : "/clinic");
 }
