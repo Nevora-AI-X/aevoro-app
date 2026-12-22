@@ -98,19 +98,21 @@ const signsOfPhotoRegion = (r: PhotoRegion): readonly RegionSign[] => {
 
 // Strings, so the structured-output schema stays a plain enum. Array lengths are capped in code,
 // not in the schema, so one extra feature never makes a paid answer unreadable.
+// Features are plain strings here: a list of allowed features for every sign in every region made
+// the answer format too large for the API ("compiled grammar is too large"). regionFindings keeps
+// only features from SIGN_FEATURES, so anything else the model writes is dropped, never shown.
 const Grade = z.enum(["0", "1", "2", "3", "4", "unclear"]);
-const signAnswer = <S extends RegionSign>(sign: S) =>
-  z.object({
-    grade: Grade,
-    spread: z.enum(SPREADS),
-    features: z.array(z.enum(SIGN_FEATURES[sign] as unknown as [string, ...string[]])),
-  });
+const SignAnswer = z.object({
+  grade: Grade,
+  spread: z.enum(SPREADS),
+  features: z.array(z.string()),
+});
 
 function regionAnswer(r: PhotoRegion) {
   const signs = signsOfPhotoRegion(r);
   return z.object({
     visibility: z.enum(VISIBILITY),
-    signs: z.object(Object.fromEntries(signs.map((s) => [s, signAnswer(s)])) as Record<string, ReturnType<typeof signAnswer>>),
+    signs: z.object(Object.fromEntries(signs.map((s) => [s, SignAnswer])) as Record<string, typeof SignAnswer>),
   });
 }
 
@@ -120,6 +122,43 @@ export const RegionObservations = z.object({
   referrals: z.array(z.object({ region: z.enum(PHOTO_REGION_KEYS as [PhotoRegion, ...PhotoRegion[]]), reason: z.enum(REFERRAL_REASONS) })),
 });
 export type RegionObservationsAnswer = z.infer<typeof RegionObservations>;
+
+/**
+ * The same answer as the model writes it: lists instead of one fixed object per region and sign.
+ * One object per region and sign made the answer format too large for the API ("compiled
+ * grammar is too large"); a list of one region shape and one sign shape stays small.
+ * fromWire turns it into RegionObservations, so everything after it is unchanged.
+ */
+export const RegionObservationsWire = z.object({
+  redness_judgeable: z.enum(["yes", "limited"]),
+  regions: z.array(
+    z.object({
+      region: z.enum(PHOTO_REGION_KEYS as [PhotoRegion, ...PhotoRegion[]]),
+      visibility: z.enum(VISIBILITY),
+      signs: z.array(z.object({ sign: z.enum(REGION_SIGNS), grade: Grade, spread: z.enum(SPREADS), features: z.array(z.string()) })),
+    }),
+  ),
+  referrals: RegionObservations.shape.referrals,
+});
+export type RegionObservationsWireAnswer = z.infer<typeof RegionObservationsWire>;
+
+/**
+ * Lists to the fixed shape. A sign that doesn't belong to its region is dropped; a region or sign
+ * the model left out counts as "unclear", never as clear skin.
+ */
+export function fromWire(wire: RegionObservationsWireAnswer): RegionObservationsAnswer {
+  const regions = {} as RegionObservationsAnswer["regions"];
+  for (const region of PHOTO_REGION_KEYS) {
+    const reply = wire.regions.find((r) => r.region === region);
+    const signs: Record<string, z.infer<typeof SignAnswer>> = {};
+    for (const sign of signsOfPhotoRegion(region)) {
+      const s = reply?.signs.find((x) => x.sign === sign);
+      signs[sign] = s ? { grade: s.grade, spread: s.spread, features: s.features } : { grade: "unclear", spread: "none", features: [] };
+    }
+    (regions as Record<string, unknown>)[region] = { visibility: reply?.visibility ?? "full", signs };
+  }
+  return { redness_judgeable: wire.redness_judgeable, regions, referrals: wire.referrals };
+}
 
 /** The rules the AI reads for the region part of its answer. */
 export const REGION_PROMPT = `Regions (image left and image right are the sides of the photo as you see it):
@@ -133,7 +172,7 @@ export const REGION_PROMPT = `Regions (image left and image right are the sides 
 - chin
 - jawline: along the lower edge of the face on both sides, between the cheeks and the chin
 
-For each region:
+List every region once, each with its signs. For each region:
 - visibility: full, partial (part hidden by hair, glasses, hands, shadow or the photo's edge) or hidden.
 - For each sign listed for that region:
   grade, as a string: "0" = not visible; "1" = barely visible, only on a close look; "2" = clearly visible in a small part of the region; "3" = clearly visible over much of the region; "4" = pronounced across the region; "unclear" = you can't judge it (hidden, blurred, make-up or filter).
