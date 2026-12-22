@@ -190,8 +190,8 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await sp.goto(`${BASE}/clinic/assessments/${afterId}`);
   ok("Staff report page offers sending to the client", await seen(sp, "Send to the client"));
   ok(
-    "Staff see the consultant-style report, marked as draft wording",
-    (await seen(sp, "Your skin at a glance")) && (await seen(sp, "Draft wording (vyra-consult-draft-1)")) && (await seen(sp, "Your three care priorities")) && (await seen(sp, "Area by area")),
+    "Staff see the approved consultant-style report, without the draft banner",
+    (await seen(sp, "Your skin at a glance")) && !(await sp.getByText("Draft wording").count()) && (await seen(sp, "Your three care priorities")) && (await seen(sp, "Area by area")),
   );
   await sp.getByText("Your skin at a glance").scrollIntoViewIfNeeded();
   await sp.screenshot({ path: `${SHARE}/staff-consult-report.png`, fullPage: true });
@@ -292,7 +292,7 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORO Demo Clinic"));
   ok("Client sees the Top 5 the professional saved", (await seen(cp, "Your Top 5 actions")) && (await seen(cp, "Book your next VYRA session in four weeks.")));
   ok("Client does not see the draft routine", !(await cp.getByText("Suggested routine (draft)").count()));
-  ok("Client does not see the draft consultant wording", !(await cp.getByText("Your skin at a glance").count()));
+  ok("Client sees the approved consultant wording", (await seen(cp, "Your skin at a glance")) && (await seen(cp, "Your three care priorities")));
   await cp.goto(`${BASE}/portal`);
   ok("Client sees the issued quotation with its items", (await seen(cp, "Your quotations")) && (await seen(cp, "VYRA course of 4 sessions × 1")) && (await seen(cp, "MYR 1620.00")));
   await cp.goto(`${BASE}/portal/assessments/${afterId}`);

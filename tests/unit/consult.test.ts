@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CONDITION_NAMES } from '@/lib/knowledge'
 import type { Reading } from '@/lib/metrics'
-import { consultIsLive, consultReport, tierOf, type ConsultReport } from '@/lib/report/consult'
+import { CONSULT_APPROVED_BY, consultIsLive, consultReport, tierOf, type ConsultReport } from '@/lib/report/consult'
 import { findings } from './fixtures/clients'
 import { PROFILES } from './fixtures/consult-profiles'
 
@@ -84,8 +84,9 @@ describe('VYRA consultant report', () => {
     }
   })
 
-  it('stays out of client view until a named professional approves the wording', () => {
-    expect(reports.healthy.status).toBe('draft')
-    expect(consultIsLive()).toBe(false)
+  it('reaches clients only with an approval and a named approver', () => {
+    expect(reports.healthy.status).toBe('approved')
+    expect(CONSULT_APPROVED_BY).toBeTruthy()
+    expect(consultIsLive()).toBe(true)
   })
 })

@@ -18,10 +18,15 @@ import type { RegionFinding } from "@/lib/engines/regions";
 import type { DermArea } from "@/lib/face-areas";
 import { METRIC_INFO, type MetricKey, type Reading, type Zone } from "@/lib/metrics";
 
-/** Draft until a named professional approves this wording. Clients see it only once approved. */
-export const CONSULT_VERSION = "vyra-consult-draft-1";
-export const CONSULT_STATUS = "draft" as "draft" | "approved";
-export const CONSULT_APPROVED_BY: string | null = null;
+/**
+ * Clients see this wording only while it is approved by a named person.
+ * Approved by AEVORO's owner on 2026-12-22 after reviewing old vs new samples.
+ * Any wording change needs a new version and a new approval.
+ */
+export const CONSULT_VERSION = "vyra-consult-1";
+export const CONSULT_STATUS = "approved" as "draft" | "approved";
+export const CONSULT_APPROVED_BY: string | null = "AEVORO owner";
+export const CONSULT_APPROVED_ON = "2026-12-22";
 
 export type Tier = 0 | 1 | 2;
 export const TIER_WORD: Record<Tier, string> = { 0: "Few visible signs", 1: "Some visible signs", 2: "More visible signs" };
