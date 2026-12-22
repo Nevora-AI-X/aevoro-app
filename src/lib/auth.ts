@@ -90,19 +90,30 @@ export async function requireStaff({ setup = false }: { setup?: boolean } = {}) 
   const user = await requireUser();
   const staff = await getStaffRow(user.id);
   if (!staff) redirect("/portal");
-  if (!staff.active && !setup) redirect("/clinic/setup");
   const supabase = await createClient();
+  let clinicName: string | null = null;
+  let clinicOn = true;
+  if (staff.clinic_id) {
+    const { data } = await supabase.from("clinics").select("name, active").eq("id", staff.clinic_id).maybeSingle();
+    clinicName = data?.name ?? null;
+    clinicOn = data?.active ?? false;
+  }
+  // The database refuses switched-off staff anyway; this sends them to a page that says why.
+  const accessOn = staff.active && (clinicOn || staff.role === "super_admin");
+  if (!accessOn && !setup) redirect("/clinic/setup");
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal?.currentLevel !== "aal2") {
-    if (aal?.nextLevel === "aal2") redirect("/login/verify?next=/clinic");
+    if (aal?.nextLevel === "aal2") redirect(`/login/verify?next=${staff.role === "super_admin" ? "/admin" : "/clinic"}`);
     if (!setup) redirect("/clinic/setup");
   }
-  let clinicName: string | null = null;
-  if (staff.clinic_id) {
-    const { data } = await supabase.from("clinics").select("name").eq("id", staff.clinic_id).maybeSingle();
-    clinicName = data?.name ?? null;
-  }
-  return { user, staff, clinicName, twoStepDone: aal?.currentLevel === "aal2" };
+  return { user, staff, clinicName, accessOn, twoStepDone: aal?.currentLevel === "aal2" };
+}
+
+/** For the admin area: AEVORO's own administrator, with two-step sign-in. Everyone else goes back to their area. */
+export async function requireAdmin() {
+  const result = await requireStaff();
+  if (result.staff.role !== "super_admin") redirect("/clinic");
+  return result;
 }
 
 /** If the account has two-factor sign-in, the session must have passed it. */

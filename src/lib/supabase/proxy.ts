@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_AUTH_PATHS = ["/login", "/signup", "/check-email", "/forgot-password", "/auth", "/privacy"];
+const PUBLIC_AUTH_PATHS = ["/login", "/signup", "/check-email", "/forgot-password", "/auth", "/privacy", "/join"];
 
 /** Refreshes the session cookie on every portal request and keeps signed-out visitors out. */
 export async function updateSession(request: NextRequest) {

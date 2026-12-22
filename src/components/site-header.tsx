@@ -10,21 +10,30 @@ const NAV = {
     { href: "/portal/security", label: "Security" },
   ],
   clinic: [{ href: "/clinic", label: "Clients" }],
+  admin: [
+    { href: "/admin", label: "Clinics" },
+    { href: "/clinic", label: "Clients" },
+  ],
+};
+const AREA = {
+  portal: { home: "/portal", label: "Portal" },
+  clinic: { home: "/clinic", label: "Clinic" },
+  admin: { home: "/admin", label: "Admin" },
 };
 
-export function SiteHeader({ showNav = true, area = "portal" }: { showNav?: boolean; area?: "portal" | "clinic" }) {
+export function SiteHeader({ showNav = true, area = "portal" }: { showNav?: boolean; area?: keyof typeof NAV }) {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface/85 backdrop-blur">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
         <div className="flex items-center gap-3">
-          <Logo href={area === "clinic" ? "/clinic" : "/portal"} />
-          {area === "clinic" && (
+          <Logo href={AREA[area].home} />
+          {area !== "portal" && (
             <span className="rounded-full border border-control px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-              Clinic
+              {AREA[area].label}
             </span>
           )}
         </div>
-        <nav aria-label={area === "clinic" ? "Clinic" : "Portal"} className="flex flex-wrap items-center gap-1 text-sm">
+        <nav aria-label={AREA[area].label} className="flex flex-wrap items-center gap-1 text-sm">
           {showNav &&
             NAV[area].map((item) => (
               <Link
