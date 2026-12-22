@@ -266,6 +266,8 @@ async function upload(page, file) {
     ok("Report history lists both reports with PDFs", (await page.getByRole("link", { name: /Download PDF for .+ skin analysis/ }).count()) === 2);
     await page.goto(BASE + "/portal");
     ok("Dashboard counts 2 reports", await seen(page, "Report history") && (await page.locator("text=Skin reports").locator("..").innerText()).includes("2"));
+    ok("Dashboard shows progress across the two scans, with the cause disclaimer", (await seen(page, "Your progress")) && (await seen(page, "can't tell what caused them")));
+    ok("Progress never claims improvement", !/improv|worse|better/i.test(await page.locator("main").innerText()));
     ok("History links to both analyses", (await page.locator('a[href^="/portal/assessments/"]').count()) >= 2);
 
     // Phone sizes, with the test photo blurred in shared screenshots.

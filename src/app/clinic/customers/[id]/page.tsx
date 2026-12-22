@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ProgressCard } from "@/components/progress-card";
 import { Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -99,6 +100,8 @@ async function ClientRecord({ params }: { params: PageProps<"/clinic/customers/[
           </dl>
         </Card>
       </div>
+
+      <ProgressCard customerId={id} hrefFor={(a) => `/clinic/assessments/${a}`} staff />
 
       <Card className="space-y-4">
         <h2 className="font-display text-2xl font-light">Treatment visits</h2>
