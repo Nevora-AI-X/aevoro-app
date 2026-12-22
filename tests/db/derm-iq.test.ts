@@ -318,6 +318,34 @@ describe('Quotations', () => {
   })
 })
 
+describe('Top 5 actions (phase 6)', () => {
+  it('lets the professional save versions, the client read them, and nobody change them', async () => {
+    const c = await linkedCustomer('top5')
+    const pro = await newStaff('top5-pro', 'clinic_professional', '00000000-0000-4000-8000-000000000001')
+    const a = await startAssessment(c.id)
+    const pending = { assessment_id: a.id, customer_id: c.id, items: ['Use sunscreen every morning'], suggested_from: 'plan-draft-1', edited_by: pro.id }
+    expect((await pro.client.from('action_plans').insert(pending)).error?.message).toMatch(/completed assessment/)
+    await completeAssessment(a.id)
+
+    const row = pending
+    expect((await c.client.from('action_plans').insert({ ...row, edited_by: c.id })).error).not.toBeNull()
+    expect((await pro.client.from('action_plans').insert({ ...row, items: [] })).error?.message).toMatch(/1 to 5 actions/)
+    expect((await pro.client.from('action_plans').insert({ ...row, items: Array(6).fill('Use sunscreen') })).error?.message).toMatch(/1 to 5 actions/)
+    expect((await pro.client.from('action_plans').insert({ ...row, items: ['ok'] })).error?.message).toMatch(/1 to 5 actions/)
+    expect((await pro.client.from('action_plans').insert({ ...row, items: 'Use sunscreen' })).error?.message).toMatch(/1 to 5 actions/)
+
+    expect((await pro.client.from('action_plans').insert(row)).error).toBeNull()
+    expect((await pro.client.from('action_plans').insert({ ...row, items: ['Use sunscreen every morning', 'Book a consultation'] })).error).toBeNull()
+    const { data: mine } = await c.client.from('action_plans').select('version, items').eq('assessment_id', a.id).order('version')
+    expect(mine!.map((r) => r.version)).toEqual([1, 2])
+    expect(mine![1].items).toHaveLength(2)
+    expect((await admin.from('action_plans').update({ items: ['Changed later'] }).eq('assessment_id', a.id)).error).not.toBeNull()
+
+    const stranger = await registeredCustomer('top5-stranger')
+    expect((await stranger.client.from('action_plans').select('id').eq('assessment_id', a.id)).data).toEqual([])
+  })
+})
+
 describe('Account deletion still removes everything', () => {
   it('removes face areas, findings, consultations and quotations with the account', async () => {
     const { c, pro, price, q } = await (async () => {
@@ -336,10 +364,14 @@ describe('Account deletion still removes everything', () => {
     const { data: consult } = await c.client.from('consultations').insert({ customer_id: c.id, form_version: 'consult-v1', started_by: c.id }).select().single()
     await c.client.from('consultation_answers').insert({ consultation_id: consult!.id, customer_id: c.id, answered_by: c.id, question_key: 'skin_goal', answer: { text: 'Glow' }, is_health: false })
 
+    const done = await startAssessment(c.id)
+    await completeAssessment(done.id)
+    expect((await pro.client.from('action_plans').insert({ assessment_id: done.id, customer_id: c.id, items: ['Use sunscreen daily'], suggested_from: 'plan-draft-1', edited_by: pro.id })).error).toBeNull()
+
     const { data: requestId } = await c.client.rpc('request_deletion', { p_scope: 'account' })
     const run = await admin.rpc('execute_deletion', { p_request: requestId })
     expect(run.error).toBeNull()
-    for (const table of ['face_areas', 'area_findings', 'referral_flags', 'consultations', 'consultation_answers', 'quotations']) {
+    for (const table of ['face_areas', 'area_findings', 'referral_flags', 'consultations', 'consultation_answers', 'quotations', 'action_plans']) {
       const { data } = await admin.from(table).select('id').eq('customer_id', c.id)
       expect(data, table).toEqual([])
     }

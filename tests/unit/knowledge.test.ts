@@ -1,3 +1,4 @@
+import { LIFESTYLE, STEPS } from '@/lib/plan/catalogue'
 import { describe, expect, it } from 'vitest'
 import { REGION_SIGNS } from '@/lib/engines/regions'
 import { knowledgeProblems, moduleFor, MODULES } from '@/lib/knowledge'
@@ -18,7 +19,7 @@ describe('DERM IQ knowledge base (drafts)', () => {
   })
 
   it('uses only https references that each support some statement', () => {
-    const used = new Set(MODULES.flatMap((m) => m.statements.flatMap((s) => s.refs)))
+    const used = new Set([...MODULES.flatMap((m) => m.statements.flatMap((s) => s.refs)), ...[...STEPS, ...LIFESTYLE].flatMap((x) => x.refs)])
     for (const r of REFERENCES) {
       expect(r.url.startsWith('https://'), r.key).toBe(true)
       expect(used.has(r.key), `${r.key} unused`).toBe(true)

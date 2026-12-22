@@ -179,6 +179,24 @@ export const REFERENCES: Reference[] = [
     evidence: "reference_text",
     accessedOn,
   },
+  {
+    key: "niacinamide_aging_2005",
+    source: "pubmed",
+    title: "Niacinamide: A B vitamin that improves aging facial skin appearance",
+    citation: "Bissett DL, et al. Dermatol Surg. 2005. PMID 16029679.",
+    url: pubmed("16029679"),
+    evidence: "rct",
+    accessedOn: "2026-12-22",
+  },
+  {
+    key: "vitamin_c_dermatology_2013",
+    source: "ncbi",
+    title: "Vitamin C in dermatology",
+    citation: "Telang PS. Indian Dermatol Online J. 2013. PMC3673383.",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3673383/",
+    evidence: "reference_text",
+    accessedOn: "2026-12-22",
+  },
 ];
 
 export const REFERENCE_BY_KEY = new Map(REFERENCES.map((r) => [r.key, r]));

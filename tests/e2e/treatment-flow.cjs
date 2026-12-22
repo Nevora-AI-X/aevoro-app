@@ -197,6 +197,17 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await sp.addStyleTag({ content: BLUR });
   await sp.screenshot({ path: `${SHARE}/clinic-send-desktop.png`, fullPage: true });
 
+  // Phase 6: the professional reviews the suggested Top 5 and saves it for the client.
+  ok("Staff see the draft plan for the client", (await seen(sp, "Plan for the client")) && (await seen(sp, "Suggested routine (draft)")));
+  const suggested = await sp.getByLabel("Action 1").inputValue();
+  ok("Top 5 is prefilled from the rules", suggested.length >= 5, suggested);
+  await sp.getByLabel("Action 2").fill("Book your next VYRA session in four weeks.");
+  await sp.getByRole("button", { name: "Save Top 5 for the client" }).click();
+  ok("Top 5 saved", await seen(sp, "The client now sees these actions"));
+  const { data: plans } = await admin.from("action_plans").select("version, items, edited_by").eq("assessment_id", afterId);
+  ok("Saved as version 1 by the professional", plans.length === 1 && plans[0].version === 1 && plans[0].edited_by === pro.id && plans[0].items[1] === "Book your next VYRA session in four weeks.", JSON.stringify(plans));
+  await sp.screenshot({ path: `${SHARE}/clinic-top5-desktop.png`, fullPage: true });
+
   // 5. A second visit is numbered 2; a mistaken one is marked, not deleted.
   await sp.goto(`${BASE}/clinic/customers/${c.id}`);
   await sp.getByLabel("Treatment").selectOption({ label: "VYRA" });
@@ -225,6 +236,8 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   // 7. The PDF of the after photo names the visit on its cover.
   await cp.goto(`${BASE}/portal/assessments/${afterId}`);
   ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORO Demo Clinic"));
+  ok("Client sees the Top 5 the professional saved", (await seen(cp, "Your Top 5 actions")) && (await seen(cp, "Book your next VYRA session in four weeks.")));
+  ok("Client does not see the draft routine", !(await cp.getByText("Suggested routine (draft)").count()));
   const [download] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download PDF" }).click()]);
   fs.copyFileSync(await download.path(), `${OUT}/clinic-report.pdf`);
   ok("PDF file is named with the client's name, date and report number", /^AEVORO report - Test Treatment Client - \d{4}-\d{2}-\d{2} - AEVORO-R-\d{4}-\d{6}\.pdf$/.test(download.suggestedFilename()), download.suggestedFilename());
