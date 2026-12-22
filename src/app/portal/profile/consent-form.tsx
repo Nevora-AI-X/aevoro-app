@@ -5,13 +5,18 @@ import { Alert, Button } from "@/components/ui";
 import type { FormState } from "@/lib/validation";
 import { updateConsents } from "./actions";
 
-export type ConsentState = { privacy_notice: boolean; image_processing: boolean; report_storage: boolean; clinic_sharing: boolean; marketing: boolean };
+export type ConsentState = { privacy_notice: boolean; image_processing: boolean; report_storage: boolean; health_information: boolean; clinic_sharing: boolean; marketing: boolean };
 
 const CHOICES = [
   {
     key: "image_processing",
     title: "Photo processing",
     body: "Lets AEVORO analyse the face photos you take for each skin analysis, with an AI model run for AEVORO by Anthropic. If you turn this off, you can't start a new analysis. Your saved reports stay.",
+  },
+  {
+    key: "health_information",
+    title: "Health answers",
+    body: "Lets AEVORO keep the health answers you choose to give after an analysis (allergies, hormonal changes, pregnancy, skin medicines) and show them to your linked clinic. If you turn this off, the health answers you gave are deleted straight away and can't be brought back.",
   },
   {
     key: "clinic_sharing",
@@ -34,6 +39,7 @@ export function ConsentForm({ consents }: { consents: ConsentState }) {
       <ul key={JSON.stringify(consents)} className="space-y-3">
         {CHOICES.map((c) => (
           <li key={c.key}>
+            <input type="hidden" name={`was:${c.key}`} value={consents[c.key] ? "on" : ""} />
             <label className="flex cursor-pointer gap-4 rounded-[var(--radius-md)] border border-line bg-white p-4 has-[:checked]:border-action">
               <input type="checkbox" name={c.key} defaultChecked={consents[c.key]} className="mt-1 size-5 shrink-0 accent-[#0B66D0]" />
               <span>

@@ -33,12 +33,14 @@ export async function updateProfile(_prev: FormState, form: FormData): Promise<F
   return { ok: true, message: "Profile saved. Your earlier reports keep the details from the day they were made." };
 }
 
-const CHANGEABLE = ["image_processing", "clinic_sharing", "marketing"] as const;
+const CHANGEABLE = ["image_processing", "health_information", "clinic_sharing", "marketing"] as const;
 
 export async function updateConsents(_prev: FormState, form: FormData): Promise<FormState> {
   await requireCustomer();
   const supabase = await createClient();
   for (const type of CHANGEABLE) {
+    // Only what the person changed on this page: a page left open must not undo a newer choice.
+    if ((form.get(type) === "on") === (form.get(`was:${type}`) === "on")) continue;
     const { error } = await supabase.rpc("set_consent", {
       p_type: type,
       p_granted: form.get(type) === "on",

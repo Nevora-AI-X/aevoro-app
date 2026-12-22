@@ -107,5 +107,9 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
 
 /** Only allow redirects back into this site. */
 export function safeNext(next: unknown, fallback = "/portal") {
-  return typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+  // Browsers read a backslash as "/" and drop tabs and line breaks, so "/\evil.com" would leave the site.
+  if (typeof next !== "string" || !next.startsWith("/") || /[\\\u0000-\u0020\u007f]/.test(next)) return fallback;
+  const base = "https://aevoro.invalid";
+  const url = URL.canParse(next, base) ? new URL(next, base) : null;
+  return url?.origin === base && !url.pathname.startsWith("//") ? next : fallback;
 }

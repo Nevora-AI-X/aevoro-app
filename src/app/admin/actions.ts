@@ -3,9 +3,11 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { carryOutDeletion } from "@/lib/deletion";
 import { newInviteToken } from "@/lib/invites";
 import { COUNTRIES } from "@/lib/options";
 import { siteOrigin } from "@/lib/site-url";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrors, type FormState } from "@/lib/validation";
 
@@ -103,6 +105,24 @@ export async function setProfessionalActive(userId: string, active: boolean): Pr
   await requireAdmin();
   const { error } = await (await createClient()).rpc("admin_set_professional_active", { p_user: userId, p_active: active });
   if (error) return FAILED;
+  refresh();
+  return { ok: true };
+}
+
+/** Permanently carries out one deletion request: files, records, then the sign-in. Safe to press again. */
+export async function finishDeletion(requestId: string): Promise<FormState> {
+  const { user } = await requireAdmin();
+  // The database checks the administrator's rights again and says which requests are open.
+  const { data } = await (await createClient()).rpc("admin_deletion_requests");
+  if (!((data ?? []) as { id: string }[]).some((r) => r.id === requestId)) {
+    return { message: "This request is no longer open. Please refresh the page." };
+  }
+  try {
+    await carryOutDeletion(createAdminClient(), requestId, user.id);
+  } catch (e) {
+    console.error("Deletion not finished", requestId, e instanceof Error ? e.message : "unknown error");
+    return { message: "The deletion didn't finish. Nothing is lost by trying again." };
+  }
   refresh();
   return { ok: true };
 }

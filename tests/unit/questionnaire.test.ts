@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { interpret } from '@/lib/interpret/engine'
 import { MODULES } from '@/lib/knowledge'
-import { QUESTIONS } from '@/lib/questionnaire/bank'
+import { QUESTION_BY_KEY, QUESTIONS } from '@/lib/questionnaire/bank'
 import { concernsFrom, MAX_QUESTIONS, selectQuestions, topicsFrom, validAnswer } from '@/lib/questionnaire/select'
 import { clearPhoto, findings, oilyClient, reactiveClient, sunClient } from './fixtures/clients'
 
@@ -79,5 +79,11 @@ describe('VYRA smart questionnaire', () => {
     expect(pig.factors[0].status).toBe('client_confirmed')
     expect(r.concerns.find((c) => c.module === 'lines')!.factors.some((f) => f.topic === 'smoking')).toBe(false)
     expect(r.concerns.find((c) => c.module === 'lines')!.priorityReasons).toContain('the client named this as a concern')
+  })
+})
+
+describe('health questions', () => {
+  it('are exactly the ones whose key starts with health_, which the database relies on', () => {
+    for (const q of QUESTION_BY_KEY.values()) expect([q.key, !!q.health]).toEqual([q.key, q.key.startsWith('health_')])
   })
 })
