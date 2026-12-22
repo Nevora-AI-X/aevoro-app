@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- plain Node script; Playwright is the copy preinstalled on the test machine */
-// Privacy browser test: a customer withdraws health consent and asks for deletion on their profile,
+// Privacy browser test: a customer accepts a new notice, sees who opened their record and downloads their data;
+// a customer withdraws health consent and asks for deletion on their profile,
 // and AEVORO's administrator finishes the deletion. Also checks sign-in never leads to another site.
 // Needs the app running (npm run build && npm start) and local Supabase.
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
+const NOTICE_VERSION = require("./notice-version.cjs");
 const { createClient } = require("@supabase/supabase-js");
 
 for (const line of fs.readFileSync(path.join(__dirname, "../../.env.local"), "utf8").split("\n")) {
@@ -44,17 +46,17 @@ async function account(label) {
   return { id: data.user.id, email };
 }
 
-async function customer() {
-  const a = await account("client");
+async function customer(label = "client") {
+  const a = await account(label);
   const client = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } });
   await client.auth.signInWithPassword({ email: a.email, password: PASSWORD });
   const reg = await client.rpc("register_customer", {
     p_full_name: "Test Linked Client", p_age_years: 38, p_mobile: "+60 12-345 6789", p_country: "MY",
-    p_main_concerns: ["texture"], p_notice_version: "e2e", p_consent_privacy: true,
-    p_consent_image_processing: true, p_consent_report_storage: true,
+    p_main_concerns: ["texture"], p_notice_version: NOTICE_VERSION, p_consent_privacy: true,
+    p_consent_image_processing: true, p_consent_report_storage: true, p_consent_overseas_transfer: true,
   });
   if (reg.error) throw reg.error;
-  return { ...a, client };
+  return { ...a, client, code: reg.data };
 }
 
 async function signIn(page, email) {
@@ -122,13 +124,77 @@ async function setUpTwoStep(page) {
   ok("An older open page doesn't switch it back on", !(await consent("health_information")) && (await consent("marketing")));
   ok("Photo consent was not touched", await consent("image_processing"));
 
-  // 3. The customer asks for deletion.
+  // 3. A new notice: nothing new can be analysed until it is accepted.
+  const older = await admin.from("customer_consents").insert([
+    { customer_id: c.id, consent_type: "privacy_notice", granted: true, notice_version: "older" },
+    { customer_id: c.id, consent_type: "overseas_transfer", granted: false, notice_version: "older" },
+  ]);
+  if (older.error) throw older.error;
+  await cp.goto(BASE + "/portal/scan");
+  ok("The photo page asks to accept the new notice first", (await seen(cp, "We have a new privacy notice.")) && (await cp.getByText("Before you take a photo").count()) === 0);
+  await cp.goto(BASE + "/portal");
+  ok("The dashboard shows the new notice", await seen(cp, "We have a new privacy notice."));
+  await cp.getByRole("link", { name: "Review the new notice" }).click();
+  await cp.waitForURL(/\/portal\/privacy\/notice$/);
+  await cp.locator('input[name="consentPrivacy"]').check();
+  await cp.screenshot({ path: `${OUT}/privacy-new-notice.png`, fullPage: true });
+  await cp.getByRole("button", { name: "Accept" }).click();
+  ok("Overseas transfer must be ticked too", await seen(cp, "This consent is needed"));
+  await cp.locator('input[name="consentTransfer"]').check();
+  await cp.getByRole("button", { name: "Accept" }).click();
+  await cp.waitForURL(/\/portal\/privacy\?accepted=1$/);
+  ok("Accepting is saved", (await seen(cp, "Thank you. Your choices are saved.")) && (await consent("overseas_transfer")));
+  await cp.goto(BASE + "/portal/scan");
+  ok("The photo page opens with the photo and AI notes", await seen(cp, "Before you take a photo"));
+  await cp.screenshot({ path: `${OUT}/privacy-photo-page.png`, fullPage: true });
+
+  // 4. Who opened my record, and my data.
+  const clinicName = `Klinik Contoh ${stamp}`;
+  const clinic = await admin.from("clinics").insert({ name: clinicName, country: "MY", code: `E${String(stamp).slice(-7)}` }).select("id").single();
+  if (clinic.error) throw clinic.error;
+  const pro = await account("pro");
+  await admin.from("clinic_users").insert({ id: pro.id, role: "clinic_professional", clinic_id: clinic.data.id, full_name: "Hidden Staff Name" });
+  await admin.from("audit_logs").insert({ actor_id: pro.id, actor_kind: "staff", action: "view", target_table: "customers", target_id: c.id, customer_code: c.code, detail: { page: "record" } });
   await admin.storage.from("assessment-images").upload(`${c.id}/photo.jpg`, Buffer.from([255, 216, 255, 224]), { contentType: "image/jpeg" });
+  const profile = (await admin.from("current_profiles").select("id").eq("customer_id", c.id).single()).data;
+  const scan = await admin.from("skin_assessments").insert({ customer_id: c.id, profile_id: profile.id, age_at_assessment: 38, provider: "demo", provider_model_version: "demo-1", is_demo: true, capture_quality: {} }).select("id").single();
+  if (scan.error) throw scan.error;
+  const image = await admin.from("assessment_images").insert({ assessment_id: scan.data.id, customer_id: c.id, kind: "capture", storage_path: `${c.id}/photo.jpg`, width: 600, height: 800, sha256: "0".repeat(64), location_data_removed: true }).select("id").single();
+  if (image.error) throw image.error;
+  await cp.goto(BASE + "/portal/privacy");
+  ok("The clinic that opened the record is listed", await seen(cp, clinicName));
+  ok("The staff member's name is not shown", (await cp.getByText("Hidden Staff Name").count()) === 0);
+  await cp.screenshot({ path: `${OUT}/privacy-page.png`, fullPage: true });
+  ok("No sideways scroll on a phone", await cp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  const [file] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download my data" }).click()]);
+  const copy = JSON.parse(fs.readFileSync(await file.path(), "utf8"));
+  ok("The data file holds the profile, consents and record views", copy.about.email === c.email && copy.profile_versions[0].full_name === "Test Linked Client" && copy.consents.length > 6 && copy.record_opened_by_staff.length === 1, file.suggestedFilename());
+  const [photo] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: /^Download the photo/ }).click()]);
+  ok("A photo downloads", fs.readFileSync(await photo.path()).length === 4, photo.suggestedFilename());
+  const stranger = await open("stranger");
+  const other = await customer("stranger");
+  await signIn(stranger, other.email);
+  await stranger.waitForURL(/\/portal$/);
+  const peek = await stranger.request.get(`${BASE}/portal/privacy/photos/${image.data.id}`);
+  ok("Another customer can't download it", peek.status() === 404, String(peek.status()));
+  const signedOut = await (await browser.newContext()).request.get(`${BASE}/portal/privacy/data`, { maxRedirects: 0 });
+  ok("Signed-out visitors get no data", signedOut.status() !== 200 || !(await signedOut.text()).includes("profile_versions"), String(signedOut.status()));
+
+  // 5. The notice in both languages.
+  await cp.goto(BASE + "/privacy");
+  ok("The English notice states the United States", await seen(cp, "Your data is stored in Ohio, United States."));
+  await cp.getByRole("link", { name: "Baca dalam Bahasa Malaysia" }).click();
+  await cp.waitForURL(/\/privacy\/ms$/);
+  ok("The Bahasa Malaysia notice opens", await seen(cp, "Data anda disimpan di Ohio, Amerika Syarikat."));
+  await cp.screenshot({ path: `${OUT}/privacy-notice-ms.png` });
+
+  // 6. The customer asks for deletion.
+  await cp.goto(BASE + "/portal/profile");
   await cp.locator('input[name="confirm"]').check();
   await cp.getByRole("button", { name: "Request account deletion" }).click();
   ok("The request is confirmed on the page", await seen(cp, "Your clinic can no longer see your record."));
 
-  // 4. The administrator finishes it.
+  // 7. The administrator finishes it.
   const ap = await open("admin", { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   await signIn(ap, boss.email);
   await ap.waitForURL(/\/(clinic|portal|register|admin)/);
@@ -138,6 +204,7 @@ async function setUpTwoStep(page) {
   await ap.waitForURL(/\/admin$/);
   await ap.getByRole("link", { name: "Deletions" }).click();
   await ap.waitForURL(/\/admin\/deletions$/);
+  ok("Unused accounts are listed on the same page", await seen(ap, "No unused accounts."));
   const row = ap.getByRole("listitem").filter({ hasText: c.email });
   ok("The request is on the list", await row.waitFor().then(() => true));
   await row.getByRole("button", { name: "Delete permanently" }).click();

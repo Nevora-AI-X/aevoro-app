@@ -95,6 +95,7 @@ async function noOverflow(page) {
   await page.locator('input[name="consentPrivacy"]').check();
   await page.locator('input[name="consentImages"]').check();
   await page.locator('input[name="consentReports"]').check();
+  await page.locator('input[name="consentTransfer"]').check();
   await page.getByRole("button", { name: "Create my skin record" }).click();
   await page.waitForTimeout(800);
   ok("Under-18 refused", await seen(page, "aged 18 and over"));

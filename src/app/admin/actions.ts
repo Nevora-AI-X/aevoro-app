@@ -126,3 +126,21 @@ export async function finishDeletion(requestId: string): Promise<FormState> {
   refresh();
   return { ok: true };
 }
+
+async function onInactiveAccount(rpc: "admin_record_reminder" | "admin_request_inactive_deletion", customerId: string): Promise<FormState> {
+  await requireAdmin();
+  const { error } = await (await createClient()).rpc(rpc, { p_customer: customerId });
+  if (error) return { message: "This account has changed. Please refresh the page and check it again." };
+  refresh();
+  return { ok: true };
+}
+
+/** The administrator sent the reminder email, which starts the notice period. */
+export async function recordReminder(customerId: string): Promise<FormState> {
+  return onInactiveAccount("admin_record_reminder", customerId);
+}
+
+/** Puts an account that stayed unused after its reminder on the deletion list. */
+export async function startInactiveDeletion(customerId: string): Promise<FormState> {
+  return onInactiveAccount("admin_request_inactive_deletion", customerId);
+}

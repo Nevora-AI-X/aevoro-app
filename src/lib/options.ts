@@ -29,6 +29,9 @@ export const GENDERS = [
   { value: "prefer_not_to_say", label: "Prefer not to say" },
 ] as const;
 
+/** AEVORO takes new customers in Malaysia only for now. The full list below is for clinics and older profiles. */
+export const CUSTOMER_COUNTRY = "MY";
+
 export const COUNTRIES = [
   { value: "MY", label: "Malaysia" },
   { value: "SG", label: "Singapore" },
@@ -63,8 +66,8 @@ export const COUNTRIES = [
 ] as const;
 
 // Version of the privacy notice and consent wording the customer agreed to.
-// Draft until reviewed by a Malaysian privacy lawyer; bump on every change.
-export const NOTICE_VERSION = "2026-12-draft-3";
+// Bump on every change to src/lib/notice.ts: customers are then asked to accept the new version.
+export const NOTICE_VERSION = "2026-12-draft-4";
 
 export const labelFor = (
   list: readonly { value: string; label: string }[],

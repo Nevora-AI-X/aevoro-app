@@ -7,6 +7,7 @@ const NAV = {
     { href: "/portal/reports", label: "Reports" },
     { href: "/portal/treatments", label: "Treatments" },
     { href: "/portal/profile", label: "Profile" },
+    { href: "/portal/privacy", label: "Privacy" },
     { href: "/portal/security", label: "Security" },
   ],
   clinic: [{ href: "/clinic", label: "Clients" }],

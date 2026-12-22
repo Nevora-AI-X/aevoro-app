@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { NoticeReminder } from "@/components/notice-reminder";
 import { SearchForm } from "@/components/search-form";
 import { ProgressCard } from "@/components/progress-card";
 import { Alert, Button, ButtonLink, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireCustomer } from "@/lib/auth";
 import { firstName, formatDate } from "@/lib/format";
+import { noticeAccepted } from "@/lib/notice-status";
 import { cleanQuery, reportMatches } from "@/lib/report-search";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,7 +37,7 @@ function Stat({ label, value, mono, className = "" }: { label: string; value: st
 async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ customer, profile }, params] = await Promise.all([requireCustomer(), searchParams]);
   const supabase = await createClient();
-  const [{ data: assessments }, { data: imageConsent }] = await Promise.all([
+  const [{ data: assessments }, { data: imageConsent }, accepted] = await Promise.all([
     supabase
       .from("skin_assessments")
       .select("id, assessment_number, report_number, assessed_at, age_at_assessment, full_name_at_assessment, status, overall_score, is_demo")
@@ -47,11 +49,12 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
       .eq("customer_id", customer.id)
       .eq("consent_type", "image_processing")
       .maybeSingle(),
+    noticeAccepted(customer.id),
   ]);
   const rows = (assessments ?? []) as AssessmentRow[];
   const completed = rows.filter((r) => r.status === "completed");
   const latest = completed[0];
-  const canScan = imageConsent?.granted === true;
+  const canScan = accepted && imageConsent?.granted === true;
   const q = cleanQuery(params.q);
   const shown = q ? rows.filter((r) => reportMatches(r, q)) : rows;
 
@@ -63,6 +66,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
         </Alert>
       )}
       {params.password === "updated" && <Alert tone="success">Your password has been updated.</Alert>}
+      {!accepted && customer.status === "active" && <NoticeReminder />}
 
       <div className="space-y-3">
         <Eyebrow>Your skin record</Eyebrow>
@@ -110,6 +114,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
               <p id="scan-off" className="text-sm text-muted">
                 {customer.status !== "active"
                   ? "Your account is being deleted, so new analyses can't be started."
+                  : !accepted
+                    ? "Please accept the new privacy notice first."
                   : "Photo processing consent is switched off. Turn it on in your profile to analyse your skin."}
               </p>
             </>

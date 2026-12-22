@@ -4,7 +4,7 @@ import { Alert, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { finishDeletion } from "../actions";
+import { finishDeletion, recordReminder, startInactiveDeletion } from "../actions";
 import { ConfirmButton } from "../confirm-button";
 
 export const metadata: Metadata = { title: "Deletion requests" };
@@ -76,6 +76,87 @@ async function Requests() {
   );
 }
 
+type Inactive = {
+  customer_id: string;
+  customer_code: string;
+  full_name: string | null;
+  email: string | null;
+  last_active: string;
+  reminded_at: string | null;
+  delete_from: string | null;
+};
+
+function reminderEmail(a: Inactive) {
+  const body = `Hello ${a.full_name ?? ""},
+
+You haven't used your AEVORO account since ${formatDate(a.last_active)}. To keep it, please sign in within 30 days. If you don't, we will delete your account, photos and reports, and they can't be brought back.
+
+Anda tidak menggunakan akaun AEVORO anda sejak ${formatDate(a.last_active)}. Untuk mengekalkannya, sila log masuk dalam tempoh 30 hari. Jika tidak, kami akan memadamkan akaun, foto dan laporan anda, dan semuanya tidak boleh dikembalikan.
+
+AEVORO`;
+  return `mailto:${encodeURIComponent(a.email ?? "")}?subject=${encodeURIComponent("Your AEVORO account / Akaun AEVORO anda")}&body=${encodeURIComponent(body)}`;
+}
+
+async function InactiveAccounts() {
+  await requireAdmin();
+  const { data, error } = await (await createClient()).rpc("admin_inactive_accounts");
+  if (error) return <Alert tone="error">We couldn&apos;t load the unused accounts. Please refresh the page.</Alert>;
+  const accounts = (data ?? []) as Inactive[];
+  if (!accounts.length) {
+    return (
+      <Card>
+        <p className="text-muted">No unused accounts.</p>
+      </Card>
+    );
+  }
+  // eslint-disable-next-line react-hooks/purity -- read once per request, after sign-in
+  const now = Date.now();
+  return (
+    <Card className="p-0 sm:p-0">
+      <ul className="divide-y divide-line">
+        {accounts.map((a) => (
+          <li key={a.customer_id} className="flex flex-wrap items-start justify-between gap-4 px-6 py-5 sm:px-8">
+            <div className="min-w-0 space-y-1">
+              <p className="font-medium">{a.full_name ?? a.customer_code}</p>
+              <p className="text-sm text-muted">
+                <span className="data">{a.customer_code}</span>
+                {a.email && ` · ${a.email}`}
+              </p>
+              <p className="text-sm text-muted">
+                Last used {formatDate(a.last_active)}
+                {a.reminded_at && ` · reminder sent ${formatDate(a.reminded_at)} · can be deleted from ${formatDate(a.delete_from)}`}
+              </p>
+            </div>
+            {!a.reminded_at ? (
+              <div className="flex flex-wrap items-center gap-4">
+                <a href={reminderEmail(a)} className="text-sm text-action underline-offset-4 hover:underline">
+                  Write the reminder email
+                </a>
+                <ConfirmButton
+                  label="I sent the reminder"
+                  question="This starts the 30 days. Only confirm if the email has really been sent."
+                  confirmLabel="Yes, it was sent"
+                  action={recordReminder.bind(null, a.customer_id)}
+                />
+              </div>
+            ) : (
+              a.delete_from &&
+              Date.parse(a.delete_from) <= now && (
+                <ConfirmButton
+                  label="Move to deletion"
+                  question="This adds the account to the deletion requests above, where you confirm the deletion."
+                  confirmLabel="Yes, move it"
+                  action={startInactiveDeletion.bind(null, a.customer_id)}
+                />
+              )
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export default function DeletionsPage() {
   return (
     <div className="space-y-8">
@@ -89,6 +170,16 @@ export default function DeletionsPage() {
       </div>
       <Suspense fallback={<p className="text-muted">Loading requests…</p>}>
         <Requests />
+      </Suspense>
+      <div className="space-y-3 pt-4">
+        <h2 className="font-display text-2xl font-light">Unused accounts</h2>
+        <p className="max-w-2xl text-muted">
+          Accounts nobody has used for 24 months. Send the reminder from your own email, then record it here. After 30
+          days without a sign-in the account can be deleted.
+        </p>
+      </div>
+      <Suspense fallback={<p className="text-muted">Loading accounts…</p>}>
+        <InactiveAccounts />
       </Suspense>
     </div>
   );

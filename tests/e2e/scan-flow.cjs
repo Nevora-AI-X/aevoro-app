@@ -7,6 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
+const NOTICE_VERSION = require("./notice-version.cjs");
 const { createClient } = require("@supabase/supabase-js");
 const sharp = require("sharp");
 
@@ -38,8 +39,8 @@ async function customer() {
   await client.auth.signInWithPassword({ email, password });
   const reg = await client.rpc("register_customer", {
     p_full_name: "Test Scan Customer", p_age_years: 34, p_mobile: "+60 12-345 6789", p_country: "MY",
-    p_main_concerns: ["pores"], p_notice_version: "e2e", p_consent_privacy: true,
-    p_consent_image_processing: true, p_consent_report_storage: true,
+    p_main_concerns: ["pores"], p_notice_version: NOTICE_VERSION, p_consent_privacy: true,
+    p_consent_image_processing: true, p_consent_report_storage: true, p_consent_overseas_transfer: true,
   });
   if (reg.error) throw reg.error;
   return { id: data.user.id, email, password };

@@ -1,4 +1,4 @@
-import { CONCERNS, COUNTRIES, GENDERS, SKIN_TYPES } from "@/lib/options";
+import { CONCERNS, COUNTRIES, CUSTOMER_COUNTRY, GENDERS, SKIN_TYPES } from "@/lib/options";
 import { Field, FieldError, SelectField, TextArea } from "@/components/ui";
 import type { FieldErrors } from "@/lib/validation";
 
@@ -26,6 +26,8 @@ export function ProfileFields({
   errors?: FieldErrors;
   email: string;
 }) {
+  // New customers are in Malaysia; someone who registered from elsewhere keeps their country.
+  const countries = COUNTRIES.filter((c) => c.value === CUSTOMER_COUNTRY || c.value === defaults.country);
   const concerns = new Set(defaults.mainConcerns ?? []);
   return (
     <div className="space-y-10">
@@ -54,8 +56,9 @@ export function ProfileFields({
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Mobile number" name="mobile" type="tel" autoComplete="tel" required placeholder="+60 12-345 6789" defaultValue={defaults.mobile ?? ""} errors={errors.mobile} />
-          <SelectField label="Country" name="country" required options={COUNTRIES} placeholder="Choose your country" defaultValue={defaults.country ?? ""} errors={errors.country} />
+          <SelectField label="Country" name="country" required options={countries} placeholder="Choose your country" defaultValue={defaults.country ?? ""} errors={errors.country} />
         </div>
+        <p className="text-sm text-muted">AEVORO is available in Malaysia only for now.</p>
       </fieldset>
 
       <fieldset className="space-y-5">
@@ -77,9 +80,9 @@ export function ProfileFields({
           <FieldError errors={errors.mainConcerns} id="mainConcerns-error" />
         </div>
         <TextArea label="Current skincare routine" name="skincareRoutine" optional defaultValue={defaults.skincareRoutine ?? ""} errors={errors.skincareRoutine} />
-        <TextArea label="Known skin sensitivities" name="sensitivities" optional defaultValue={defaults.sensitivities ?? ""} errors={errors.sensitivities} />
+        <TextArea label="Known skin sensitivities" name="sensitivities" optional hint="For example fragrance or retinol. Please leave out illnesses and medicines." defaultValue={defaults.sensitivities ?? ""} errors={errors.sensitivities} />
         <TextArea label="Previous aesthetic treatments" name="previousTreatments" optional defaultValue={defaults.previousTreatments ?? ""} errors={errors.previousTreatments} />
-        <TextArea label="Anything else we should know" name="notes" optional defaultValue={defaults.notes ?? ""} errors={errors.notes} />
+        <TextArea label="Anything else we should know" name="notes" optional hint="Skincare only, please. Health questions come after an analysis, with your separate permission." defaultValue={defaults.notes ?? ""} errors={errors.notes} />
       </fieldset>
     </div>
   );

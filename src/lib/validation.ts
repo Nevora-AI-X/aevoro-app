@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CONCERNS, COUNTRIES, GENDERS, SKIN_TYPES } from "./options";
+import { CONCERNS, COUNTRIES, CUSTOMER_COUNTRY, GENDERS, SKIN_TYPES } from "./options";
 
 const values = <T extends readonly { value: string }[]>(list: T) =>
   list.map((o) => o.value) as [T[number]["value"], ...T[number]["value"][]];
@@ -47,9 +47,11 @@ export const profileSchema = z.object({
 const required = (message: string) => z.literal("on", { message });
 
 export const registrationSchema = profileSchema.extend({
+  country: z.literal(CUSTOMER_COUNTRY, { message: "AEVORO is available in Malaysia only for now" }),
   consentPrivacy: required("Please read and accept the privacy notice"),
   consentImages: required("Photo processing consent is needed to analyse your skin"),
   consentReports: required("Report storage consent is needed to keep your skin record"),
+  consentTransfer: required("This consent is needed, because AEVORO's systems are in the United States"),
   consentMarketing: z.literal("on").optional(),
   consentClinic: z.literal("on").optional(),
 });

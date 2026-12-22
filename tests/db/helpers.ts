@@ -42,6 +42,7 @@ export function registration(overrides: Record<string, unknown> = {}) {
     p_consent_privacy: true,
     p_consent_image_processing: true,
     p_consent_report_storage: true,
+    p_consent_overseas_transfer: true,
     ...overrides,
   }
 }

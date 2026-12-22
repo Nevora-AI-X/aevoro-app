@@ -37,8 +37,8 @@ describe('Rule 1: every customer gets a unique AEVORO Customer ID', () => {
 })
 
 describe('Registration rules', () => {
-  it('requires the privacy, photo processing and report storage consents', async () => {
-    for (const missing of ['p_consent_privacy', 'p_consent_image_processing', 'p_consent_report_storage']) {
+  it('requires the privacy, photo processing, report storage and overseas transfer consents', async () => {
+    for (const missing of ['p_consent_privacy', 'p_consent_image_processing', 'p_consent_report_storage', 'p_consent_overseas_transfer']) {
       const u = await newUser('consent')
       const { error } = await u.client.rpc('register_customer', registration({ [missing]: false }))
       expect(error?.message).toMatch(/consents are required/)
@@ -61,6 +61,7 @@ describe('Registration rules', () => {
       privacy_notice: true,
       image_processing: true,
       report_storage: true,
+      overseas_transfer: true,
       marketing: false,
       clinic_sharing: false,
     })

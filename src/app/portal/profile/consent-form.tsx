@@ -11,7 +11,7 @@ const CHOICES = [
   {
     key: "image_processing",
     title: "Photo processing",
-    body: "Lets AEVORO analyse the face photos you take for each skin analysis, with an AI model run for AEVORO by Anthropic. If you turn this off, you can't start a new analysis. Your saved reports stay.",
+    body: "Lets AEVORO analyse the face photos you take for each skin analysis, with an AI model run by Anthropic in the United States. If you turn this off, you can't start a new analysis. Your saved reports stay.",
   },
   {
     key: "health_information",
@@ -21,7 +21,7 @@ const CHOICES = [
   {
     key: "clinic_sharing",
     title: "Share with my clinic",
-    body: "Lets professionals at the clinic you visit see your reports and photos to advise you.",
+    body: "Lets professionals at the clinic you visit see your profile, photos, reports and answers to advise you.",
   },
   {
     key: "marketing",
@@ -51,7 +51,7 @@ export function ConsentForm({ consents }: { consents: ConsentState }) {
         ))}
       </ul>
       <p className="text-sm text-muted">
-        The privacy notice and report storage are needed to keep your skin record. To withdraw them, ask us to delete your
+        The privacy notice, report storage and overseas transfer are needed to keep your skin record. To withdraw them, ask us to delete your
         account below. AEVORO does not use your photos to train AI.
       </p>
       <Button type="submit" variant="secondary" disabled={pending}>

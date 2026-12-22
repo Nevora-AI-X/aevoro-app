@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Alert, Button, ButtonLink, Card } from "@/components/ui";
+import { CONSENTS } from "@/lib/notice";
 import { saveAnswers, type QuestionsState } from "./actions";
 
 export type FormQuestion = {
@@ -97,10 +98,9 @@ export function QuestionForm({
                   className="mt-1 size-5 shrink-0 accent-[#0B66D0]"
                 />
                 <span>
-                  <span className="block font-medium">I agree that AEVORO may keep my health answers</span>
-                  <span className="mt-1 block text-sm text-muted">
-                    Health details are sensitive, so we only ask with your permission. They are used only to make your
-                    report safer and to help your skin professional. You can withdraw this on your profile at any time.
+                  <span className="block font-medium">{CONSENTS.health_information.en}</span>
+                  <span lang="ms" className="mt-1 block text-sm text-muted">
+                    {CONSENTS.health_information.ms}
                   </span>
                 </span>
               </label>

@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const MESSAGES: Record<ScanFailure | "age" | "capture", string> = {
   no_consent: "Photo processing consent is switched off. Turn it on in your profile to analyse your skin.",
+  no_transfer_consent: "Please accept the new privacy notice first. You'll find it on your dashboard.",
   deleting: "Your account is being deleted, so new analyses can't be started.",
   limit: "You've reached today's limit for skin analyses. Please try again tomorrow.",
   bad_image: "We couldn't read that photo. Please take a new one.",

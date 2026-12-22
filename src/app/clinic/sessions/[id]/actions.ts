@@ -10,6 +10,7 @@ import type { Timing } from "@/lib/treatments";
 import type { FormState } from "@/lib/validation";
 
 const MESSAGES: Record<ScanFailure | "age" | "capture" | "visit", string> = {
+  no_transfer_consent: "The client needs to accept AEVORO's new privacy notice in their own account before a new photo can be analysed.",
   no_consent: "The client has switched off photo processing, so no photo can be analysed.",
   deleting: "This client's account is being deleted, so new analyses can't be started.",
   limit: "This client has reached today's limit for skin analyses.",

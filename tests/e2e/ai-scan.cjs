@@ -8,6 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { chromium } = require("playwright");
+const NOTICE_VERSION = require("./notice-version.cjs");
 const { createClient } = require("@supabase/supabase-js");
 
 for (const line of fs.readFileSync(path.join(__dirname, "../../.env.local"), "utf8").split("\n")) {
@@ -38,8 +39,8 @@ async function customer() {
   await client.auth.signInWithPassword({ email, password });
   const reg = await client.rpc("register_customer", {
     p_full_name: "Test AI Customer", p_age_years: 31, p_mobile: "+60 12-345 6789", p_country: "MY",
-    p_main_concerns: ["pores"], p_notice_version: "e2e", p_consent_privacy: true,
-    p_consent_image_processing: true, p_consent_report_storage: true,
+    p_main_concerns: ["pores"], p_notice_version: NOTICE_VERSION, p_consent_privacy: true,
+    p_consent_image_processing: true, p_consent_report_storage: true, p_consent_overseas_transfer: true,
   });
   if (reg.error) throw reg.error;
   return { id: data.user.id, email, password };
@@ -74,7 +75,7 @@ async function scan(page) {
 
   await page.goto(BASE + "/portal/scan");
   ok("Scan page has no DEMO DATA notice", !(await seen(page, "DEMO DATA.", 3000)));
-  ok("Scan page names the AI provider", await seen(page, "An AI model run for AEVORO by Anthropic"));
+  ok("Scan page names the AI provider", await seen(page, "an AI model run by Anthropic in the United States"));
   ok("Scan page shows the analyses left this month", await seen(page, "You have 5 of 5 skin analyses left this month."));
 
   const first = await scan(page);

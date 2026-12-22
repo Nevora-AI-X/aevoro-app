@@ -13,6 +13,7 @@ export async function completeRegistration(_prev: FormState, form: FormData): Pr
     consentPrivacy: form.get("consentPrivacy") ?? undefined,
     consentImages: form.get("consentImages") ?? undefined,
     consentReports: form.get("consentReports") ?? undefined,
+    consentTransfer: form.get("consentTransfer") ?? undefined,
     consentMarketing: form.get("consentMarketing") ?? undefined,
     consentClinic: form.get("consentClinic") ?? undefined,
   };
@@ -31,6 +32,7 @@ export async function completeRegistration(_prev: FormState, form: FormData): Pr
     p_consent_privacy: true,
     p_consent_image_processing: true,
     p_consent_report_storage: true,
+    p_consent_overseas_transfer: true,
     p_consent_marketing: d.consentMarketing === "on",
     p_consent_clinic_sharing: d.consentClinic === "on",
     p_gender: d.gender ?? null,

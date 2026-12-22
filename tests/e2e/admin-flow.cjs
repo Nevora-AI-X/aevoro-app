@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
+const NOTICE_VERSION = require("./notice-version.cjs");
 const { createClient } = require("@supabase/supabase-js");
 
 for (const line of fs.readFileSync(path.join(__dirname, "../../.env.local"), "utf8").split("\n")) {
@@ -50,8 +51,8 @@ async function customer() {
   await client.auth.signInWithPassword({ email: a.email, password: PASSWORD });
   const reg = await client.rpc("register_customer", {
     p_full_name: "Test Linked Client", p_age_years: 38, p_mobile: "+60 12-345 6789", p_country: "MY",
-    p_main_concerns: ["texture"], p_notice_version: "e2e", p_consent_privacy: true,
-    p_consent_image_processing: true, p_consent_report_storage: true,
+    p_main_concerns: ["texture"], p_notice_version: NOTICE_VERSION, p_consent_privacy: true,
+    p_consent_image_processing: true, p_consent_report_storage: true, p_consent_overseas_transfer: true,
   });
   if (reg.error) throw reg.error;
   return { ...a, client };
@@ -78,7 +79,7 @@ async function setUpTwoStep(page) {
   await owner.auth.signInWithPassword({ email: boss.email, password: PASSWORD });
   await owner.rpc("register_customer", {
     p_full_name: "AEVORO Owner", p_age_years: 40, p_mobile: "+60 12-345 6789", p_country: "MY", p_main_concerns: ["texture"],
-    p_notice_version: "e2e", p_consent_privacy: true, p_consent_image_processing: true, p_consent_report_storage: true,
+    p_notice_version: NOTICE_VERSION, p_consent_privacy: true, p_consent_image_processing: true, p_consent_report_storage: true, p_consent_overseas_transfer: true,
   });
   const { error } = await admin.from("clinic_users").insert({ id: boss.id, role: "super_admin", full_name: "AEVORO Owner" });
   if (error) throw error;
@@ -165,7 +166,7 @@ async function setUpTwoStep(page) {
   ok("A professional can't open the admin page", true);
 
   // 4. Switch the clinic off and on while the professional is signed in.
-  await c.client.rpc("link_clinic", { p_code: clinic.code, p_notice_version: "e2e" });
+  await c.client.rpc("link_clinic", { p_code: clinic.code, p_notice_version: NOTICE_VERSION });
   await pp.goto(BASE + "/clinic");
   ok("The professional sees the linked client", await seen(pp, "Test Linked Client"));
   await ap.goto(BASE + "/admin");
