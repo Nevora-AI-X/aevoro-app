@@ -25,19 +25,18 @@ async function QuestionsContent({ params }: PageProps<"/portal/assessments/[id]/
     .maybeSingle();
   if (!a || a.customer_id !== customer.id || a.status !== "completed") notFound();
 
-  const [{ findings, referrals }, answers, { data: consent }] = await Promise.all([
+  const [{ findings, referrals }, answers, { data: consents }] = await Promise.all([
     loadRegionFindings(supabase, id),
     loadAnswers(supabase, id),
     supabase
       .from("current_consents")
-      .select("granted")
+      .select("consent_type, granted")
       .eq("customer_id", customer.id)
-      .eq("consent_type", "health_information")
-      .maybeSingle(),
+      .in("consent_type", ["lifestyle_questionnaire", "health_information"]),
   ]);
-  const healthConsent = consent?.granted === true;
+  const agreed = (type: string) => (consents ?? []).some((c) => c.consent_type === type && c.granted);
   const result = interpret({ findings, referrals, photo: null });
-  // Health questions are shown either way; without consent they stay locked until the client agrees.
+  // Every question is shown; the boxes stay locked until the client agrees to that kind of question.
   const questions: FormQuestion[] = selectQuestions(result, { healthConsent: true }).map((q) => ({
     key: q.key,
     section: SECTION_LABEL[q.section],
@@ -60,7 +59,7 @@ async function QuestionsContent({ params }: PageProps<"/portal/assessments/[id]/
           prefer not to answer, and change your answers whenever you like.
         </p>
       </div>
-      <QuestionForm assessmentId={id} questions={questions} healthConsent={healthConsent} />
+      <QuestionForm assessmentId={id} questions={questions} agreed={{ lifestyle: agreed("lifestyle_questionnaire"), health: agreed("health_information") }} />
     </div>
   );
 }

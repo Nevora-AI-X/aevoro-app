@@ -166,7 +166,7 @@ async function setUpTwoStep(page) {
   ok("A professional can't open the admin page", true);
 
   // 4. Switch the clinic off and on while the professional is signed in.
-  await c.client.rpc("link_clinic", { p_code: clinic.code, p_notice_version: NOTICE_VERSION });
+  await c.client.rpc("link_clinic", { p_code: clinic.code, p_notice_version: NOTICE_VERSION, p_categories: ["reports", "photos", "lifestyle", "health", "history"] });
   await pp.goto(BASE + "/clinic");
   ok("The professional sees the linked client", await seen(pp, "Test Linked Client"));
   await ap.goto(BASE + "/admin");

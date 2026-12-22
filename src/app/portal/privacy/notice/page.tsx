@@ -12,20 +12,13 @@ export const metadata: Metadata = { title: "New privacy notice" };
 
 const link = "text-action underline underline-offset-4";
 
-const CHANGES = {
-  en: [
-    "Your data is stored and processed in the United States. The older notice said Singapore, which was wrong. We now ask for your consent to this separately.",
-    "It lists every company that handles your data.",
-    "It says how long we keep each kind of data, and what happens to accounts nobody uses.",
-    "You can download your data and see who opened your record.",
-  ],
-  ms: [
-    "Data anda disimpan dan diproses di Amerika Syarikat. Notis lama menyatakan Singapura, dan itu tidak betul. Kami kini meminta persetujuan anda untuk perkara ini secara berasingan.",
-    "Notis ini menyenaraikan setiap syarikat yang mengendalikan data anda.",
-    "Notis ini menyatakan tempoh penyimpanan setiap jenis data dan apa yang berlaku kepada akaun yang tidak digunakan.",
-    "Anda boleh memuat turun data anda dan melihat siapa yang membuka rekod anda.",
-  ],
-};
+const CHANGES = [
+  "Your data is stored in Ohio, United States. The first notice said Singapore, which was wrong. We ask for your consent to this separately.",
+  "Saving your photos and reports is now a choice of its own. Without it you still get your report, for 24 hours.",
+  "When you link a clinic, you choose what it can see.",
+  "It lists every company that handles your data and how long we keep each kind.",
+  "Your Privacy page shows every choice you made, with its wording, date and time.",
+];
 
 async function Accept() {
   const { customer } = await requireCustomer();
@@ -43,25 +36,13 @@ export default function NewNoticePage() {
       <Card className="space-y-5">
         <h2 className="font-display text-2xl font-light">What changed</h2>
         <ul className="list-disc space-y-2 pl-5">
-          {CHANGES.en.map((c) => (
+          {CHANGES.map((c) => (
             <li key={c}>{c}</li>
           ))}
         </ul>
-        <div lang="ms" className="space-y-2 text-sm text-muted">
-          <p className="font-medium">Bahasa Malaysia</p>
-          <ul className="list-disc space-y-1 pl-5">
-            {CHANGES.ms.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-        </div>
         <p>
           <Link href="/privacy" target="_blank" className={link}>
             Read the full notice
-          </Link>{" "}
-          ·{" "}
-          <Link href="/privacy/ms" target="_blank" lang="ms" className={link}>
-            Baca notis penuh
           </Link>
         </p>
       </Card>

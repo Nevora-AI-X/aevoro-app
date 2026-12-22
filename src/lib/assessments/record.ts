@@ -12,6 +12,7 @@ import type { CaptureReport } from "./capture";
 export type ScanFailure =
   | "no_consent"
   | "no_transfer_consent"
+  | "no_storage_consent"
   | "deleting"
   | "limit"
   | "bad_image"
@@ -100,6 +101,7 @@ function failureFrom(message: string): ScanFailure {
   if (/clinic sharing|not allowed/i.test(message)) return "not_shared";
   if (/treatment record is not active/i.test(message)) return "visit_closed";
   if (/overseas transfer/i.test(message)) return "no_transfer_consent";
+  if (/consent to save/i.test(message)) return "no_storage_consent";
   if (/consent/i.test(message)) return "no_consent";
   if (/being deleted/i.test(message)) return "deleting";
   if (/limit/i.test(message)) return "limit";
@@ -131,16 +133,19 @@ export async function recordScan(
   const admin = deps.admin ?? createAdminClient();
 
   // Cheap checks first, so the engine is never paid for a scan that can't be saved.
-  const [{ data: customer }, { data: consent }, { data: transfer }] = await Promise.all([
+  const [{ data: customer }, { data: consent }, { data: transfer }, { data: storage }] = await Promise.all([
     admin.from("customers").select("status").eq("id", customerId).maybeSingle(),
     admin.rpc("has_consent", { target: customerId, kind: "image_processing" }),
     admin.rpc("has_consent", { target: customerId, kind: "overseas_transfer" }),
+    admin.rpc("has_consent", { target: customerId, kind: "report_storage" }),
   ]);
   if (!customer) return { ok: false, reason: "save_failed" };
   if (customer.status !== "active") return { ok: false, reason: "deleting" };
   if (consent !== true) return { ok: false, reason: "no_consent" };
-  // The photo goes to the AI service and storage in the United States.
+  // The photo goes to the AI service and storage outside Malaysia.
   if (transfer !== true) return { ok: false, reason: "no_transfer_consent" };
+  // A client's own unsaved analysis is deleted after a day. A clinic's before and after photos are kept, so they need it.
+  if (clinic && storage !== true) return { ok: false, reason: "no_storage_consent" };
 
   let prepared: Awaited<ReturnType<typeof preparePhoto>>;
   try {

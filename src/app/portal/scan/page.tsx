@@ -19,23 +19,23 @@ async function ScanContent() {
   // Read per request, after sign-in: a shell built before the engine was switched on would show the wrong engine.
   const engine = getEngine();
   const supabase = await createClient();
-  const { data: consent } = await supabase
+  const { data: consents } = await supabase
     .from("current_consents")
-    .select("granted")
+    .select("consent_type, granted")
     .eq("customer_id", customer.id)
-    .eq("consent_type", "image_processing")
-    .maybeSingle();
+    .in("consent_type", ["image_processing", "report_storage"]);
+  const agreed = (type: string) => (consents ?? []).some((c) => c.consent_type === type && c.granted);
 
   if (customer.status !== "active") {
     return <Alert tone="info">Your account is being deleted, so new analyses can&apos;t be started.</Alert>;
   }
   if (!(await noticeAccepted(customer.id))) return <NoticeReminder />;
-  if (consent?.granted !== true) {
+  if (!agreed("image_processing")) {
     return (
       <Card className="space-y-4">
         <p>Photo processing consent is switched off, so we can&apos;t analyse a photo.</p>
-        <Link href="/portal/profile" className="text-action underline-offset-4 hover:underline">
-          Turn it on in your profile
+        <Link href="/portal/privacy#choices" className="text-action underline-offset-4 hover:underline">
+          Turn it on in your privacy choices
         </Link>
       </Card>
     );
@@ -68,19 +68,20 @@ async function ScanContent() {
       <Card className="space-y-3">
         <h2 className="font-medium">Before you take a photo</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-          {PHOTO_DISCLOSURE.en.map((line) => (
+          {PHOTO_DISCLOSURE.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <details lang="ms" className="text-sm text-muted">
-          <summary className="cursor-pointer text-action">Bahasa Malaysia</summary>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            {PHOTO_DISCLOSURE.ms.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </details>
       </Card>
+      {!agreed("report_storage") && (
+        <Alert tone="info">
+          You chose not to save photos and reports. You can open and download this report for 24 hours, and then it is
+          deleted with its photo.{" "}
+          <Link href="/portal/privacy#choices" className="font-medium text-action underline underline-offset-4">
+            Change this
+          </Link>
+        </Alert>
+      )}
       {left && (
         <p className="text-sm text-muted">
           You have {left.left} of {left.limit} skin analyses left this month.
@@ -98,7 +99,7 @@ export default function ScanPage() {
         <Eyebrow>New skin analysis</Eyebrow>
         <PageTitle>Take a skin photo</PageTitle>
         <p className="max-w-2xl text-muted">
-          Each analysis is saved as a new report and never replaces an older one.
+          Each analysis is a new report and never replaces an older one.
         </p>
       </div>
       <Suspense fallback={<p className="text-muted">Loading…</p>}>

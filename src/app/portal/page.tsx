@@ -101,8 +101,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
         <Card className="space-y-4">
           <h2 className="font-display text-2xl font-light">New skin analysis</h2>
           <p className="text-muted">
-            A guided photo with your phone or computer camera. Each analysis is saved as a new report and never
-            replaces an older one.
+            A guided photo with your phone or computer camera. Each analysis is a new report and never replaces an
+            older one.
           </p>
           {canScan && customer.status === "active" ? (
             <ButtonLink href="/portal/scan">Start a new skin analysis</ButtonLink>

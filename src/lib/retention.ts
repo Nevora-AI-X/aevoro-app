@@ -87,6 +87,30 @@ export async function runRetention(admin: SupabaseClient, send: SendMail, signIn
   }
 }
 
+/** Deletes the analyses whose customer chose not to save them, files first. What fails is tried again tomorrow. */
+export async function removeUnsavedAnalyses(admin: SupabaseClient) {
+  const { data, error } = await admin.rpc("expired_assessments");
+  if (error) throw new Error(`Could not list the unsaved analyses: ${error.message}`);
+  let removed = 0;
+  let failed = 0;
+  for (const a of data as { id: string; photos: string[]; reports: string[] }[]) {
+    try {
+      for (const [bucket, paths] of [["assessment-images", a.photos], ["reports", a.reports]] as const) {
+        if (!paths.length) continue;
+        const { error: kept } = await admin.storage.from(bucket).remove(paths);
+        if (kept) throw new Error(`files in ${bucket}: ${kept.message}`);
+      }
+      const { error: refused } = await admin.rpc("remove_expired_assessment", { p_assessment: a.id });
+      if (refused) throw new Error(refused.message);
+      removed++;
+    } catch (e) {
+      failed++;
+      console.error("Unsaved analysis not deleted yet", a.id, e instanceof Error ? e.message : "unknown error");
+    }
+  }
+  return { removed, failed };
+}
+
 /** Emails AEVORO when the last good backup is more than 26 hours old, or none exists. */
 export async function warnAboutBackups(admin: SupabaseClient, send: SendMail, to: string) {
   const { data, error } = await admin.rpc("admin_backup_status");

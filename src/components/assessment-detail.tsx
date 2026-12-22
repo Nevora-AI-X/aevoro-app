@@ -135,7 +135,13 @@ export async function AssessmentDetail({
   return (
     <div className="space-y-8">
       {answered && <Alert tone="success">Your answers are saved. You can change them at any time.</Alert>}
-      {isNew && <Alert tone="success">Your analysis is saved as assessment {a.assessment_number}. It will never be changed or replaced.</Alert>}
+      {isNew && !a.expires_at && <Alert tone="success">Your analysis is saved as assessment {a.assessment_number}. It will never be changed or replaced.</Alert>}
+      {a.expires_at && (
+        <Alert tone="info">
+          This analysis is not saved. It closes on {formatDateTime(a.expires_at)} and is then deleted with its photo.
+          {staff ? "" : " Download the PDF below if you want to keep it."}
+        </Alert>
+      )}
       {a.is_demo && (
         <Alert tone="demo">
           <strong className="font-semibold">DEMO DATA.</strong> These numbers come from the test engine. They are not an

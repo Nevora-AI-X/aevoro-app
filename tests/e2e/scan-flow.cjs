@@ -205,13 +205,15 @@ async function upload(page, file) {
     const asked = await page.locator("fieldset").count();
     ok("Questionnaire asks a short, chosen set (3 to 12)", asked >= 3 && asked <= 12, String(asked));
     ok("Questionnaire starts with what matters to the client", (await page.locator("fieldset legend").first().innerText()).includes("matter most to you"));
-    ok("Health questions stay locked without consent", (await page.locator("fieldset[disabled]").count()) > 0);
+    ok("Every question stays locked before the client agrees", (await page.locator("fieldset:not([disabled])").count()) === 0);
+    await page.getByText("I choose to provide answers to AEVORO's optional lifestyle questionnaire").click();
+    ok("Health questions stay locked without their own consent", (await page.locator("fieldset[disabled]").count()) > 0);
     const concernsQ = page.locator("fieldset").first();
     await concernsQ.locator("label").nth(0).click();
     await concernsQ.locator("label").nth(1).click();
     const secondQ = page.locator("fieldset:not([disabled])").nth(1);
     await secondQ.locator("label").first().click();
-    await page.getByText("I agree that AEVORO may keep my health answers").click();
+    await page.getByText("I explicitly agree that AEVORO may collect and process the health information").click();
     const healthQ = page.locator("fieldset").last();
     ok("Consent unlocks the health questions", !(await healthQ.isDisabled()));
     await healthQ.locator("label").last().click();

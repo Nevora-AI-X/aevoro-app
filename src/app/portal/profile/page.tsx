@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Alert, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireCustomer } from "@/lib/auth";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { ClinicLink } from "./clinic-form";
-import { ConsentForm, type ConsentState } from "./consent-form";
 import { DeletionForm } from "./deletion-form";
 import { ProfileForm } from "./profile-form";
 
@@ -14,14 +13,13 @@ export const metadata: Metadata = { title: "Profile" };
 async function ProfileContent() {
   const { customer, profile } = await requireCustomer();
   const supabase = await createClient();
-  const [{ data: versions }, { data: consentRows }, { data: deletions }, { data: setting }, { data: link }] = await Promise.all([
+  const [{ data: versions }, { data: deletions }, { data: setting }] = await Promise.all([
     supabase
       .from("customer_profiles")
       .select("version, created_at, full_name, age_years")
       .eq("customer_id", customer.id)
       .order("version", { ascending: false })
       .limit(20),
-    supabase.from("current_consents").select("consent_type, granted").eq("customer_id", customer.id),
     supabase
       .from("deletion_requests")
       .select("id, requested_at, status")
@@ -30,11 +28,7 @@ async function ProfileContent() {
       .in("status", ["requested", "verified"])
       .limit(1),
     supabase.from("retention_settings").select("value").eq("key", "deletion_completion_days").maybeSingle(),
-    supabase.from("customers").select("clinic_id, clinics(name)").eq("id", customer.id).maybeSingle(),
   ]);
-  const clinic = (link?.clinics as unknown as { name: string } | null)?.name ?? null;
-
-  const consents = Object.fromEntries((consentRows ?? []).map((c) => [c.consent_type, c.granted])) as ConsentState;
   const pendingDeletion = deletions?.[0];
   const days = setting?.value ?? 21;
 
@@ -94,14 +88,12 @@ async function ProfileContent() {
             </ol>
           </Card>
 
-          <Card id="clinic" className="scroll-mt-24 space-y-4">
-            <h2 className="font-display text-2xl font-light">Your clinic</h2>
-            <ClinicLink clinic={clinic} sharing={consents.clinic_sharing === true} />
-          </Card>
-
-          <Card className="space-y-4">
-            <h2 className="font-display text-2xl font-light">Your choices</h2>
-            <ConsentForm consents={consents} />
+          <Card id="clinic" className="scroll-mt-24 space-y-3">
+            <h2 className="font-display text-2xl font-light">Clinic and privacy choices</h2>
+            <p className="text-muted">Your clinic, what it can see, and every consent are on your Privacy page.</p>
+            <Link href="/portal/privacy" className="inline-block text-action underline-offset-4 hover:underline">
+              Open Privacy
+            </Link>
           </Card>
         </div>
       </div>

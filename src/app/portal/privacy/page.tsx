@@ -4,10 +4,12 @@ import { Suspense } from "react";
 import { NoticeReminder } from "@/components/notice-reminder";
 import { Alert, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireCustomer } from "@/lib/auth";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { CONSENTS, type ConsentKey } from "@/lib/notice";
 import { noticeAccepted } from "@/lib/notice-status";
 import { createClient } from "@/lib/supabase/server";
+import { ClinicSharing, type LinkedClinic } from "./clinic-form";
+import { ConsentForm } from "./consent-form";
 
 export const metadata: Metadata = { title: "Privacy" };
 
@@ -23,6 +25,21 @@ const PAGES: Record<string, string> = {
 };
 const pageName = (page: string | null) => (page && PAGES[page]) || (page?.startsWith("insights") ? "a skin analysis PDF" : "your record");
 
+type Choice = {
+  id: string;
+  consent_type: string;
+  granted: boolean;
+  notice_version: string;
+  wording_version: string | null;
+  wording: string | null;
+  clinic_name: string | null;
+  outcome: string | null;
+  created_at: string;
+};
+
+// Shown for choices made before reading the notice got its own record.
+const title = (type: string) => CONSENTS[type as ConsentKey]?.title ?? (type === "privacy_notice" ? "Privacy notice read" : type);
+
 type View = { viewed_at: string; viewer: string; page: string | null };
 
 const SHOWN = 50;
@@ -30,12 +47,12 @@ const SHOWN = 50;
 async function PrivacyContent({ searchParams }: { searchParams: PageProps<"/portal/privacy">["searchParams"] }) {
   const [{ customer }, params] = await Promise.all([requireCustomer(), searchParams]);
   const supabase = await createClient();
-  const [accepted, views, { data: consents }, { data: photos }] = await Promise.all([
+  const [accepted, views, { data: consents }, { data: photos }, { data: notices }, { data: clinic }] = await Promise.all([
     noticeAccepted(customer.id),
     supabase.rpc("my_record_views").limit(SHOWN + 1),
     supabase
       .from("customer_consents")
-      .select("id, consent_type, granted, notice_version, created_at")
+      .select("id, consent_type, granted, notice_version, wording_version, wording, clinic_name, outcome, created_at")
       .eq("customer_id", customer.id)
       .order("seq", { ascending: false }),
     supabase
@@ -44,13 +61,33 @@ async function PrivacyContent({ searchParams }: { searchParams: PageProps<"/port
       .eq("customer_id", customer.id)
       .eq("kind", "capture")
       .order("created_at", { ascending: false }),
+    supabase.from("notice_acknowledgements").select("id, notice_version, created_at").eq("customer_id", customer.id).order("created_at", { ascending: false }),
+    supabase.rpc("my_clinic").maybeSingle<LinkedClinic>(),
   ]);
+  const history = (consents ?? []) as Choice[];
+  // The list is newest first, so the first row of each kind is the one that counts now.
+  const current = new Map<string, Choice>();
+  for (const c of history) if (!current.has(c.consent_type)) current.set(c.consent_type, c);
+  const agreed = Object.fromEntries([...current].map(([type, c]) => [type, c.granted]));
   const opened = (views.data ?? []) as View[];
 
   return (
     <div className="space-y-6">
       {params.accepted === "1" && accepted && <Alert tone="success">Thank you. Your choices are saved.</Alert>}
       {!accepted && customer.status === "active" && <NoticeReminder />}
+
+      {customer.status === "active" && (
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <Card id="clinic" className="scroll-mt-24 space-y-4">
+            <h2 className="font-display text-2xl font-light">Your clinic</h2>
+            <ClinicSharing linked={clinic} />
+          </Card>
+          <Card id="choices" className="scroll-mt-24 space-y-4">
+            <h2 className="font-display text-2xl font-light">Your choices</h2>
+            <ConsentForm consents={agreed} />
+          </Card>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="space-y-4">
@@ -118,22 +155,45 @@ async function PrivacyContent({ searchParams }: { searchParams: PageProps<"/port
       </div>
 
       <Card className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-2xl font-light">Your consents</h2>
-          <Link href="/portal/profile" className={link}>
-            Change your choices
-          </Link>
-        </div>
+        <h2 className="font-display text-2xl font-light">History of your choices</h2>
+        <p className="text-muted">Every choice, newest first, with the exact words you agreed to.</p>
         <ul className="divide-y divide-line text-sm">
-          {(consents ?? []).map((c) => (
-            <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
+          {history.map((c) => (
+            <li key={c.id} className="space-y-1 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span>
+                  <span className="font-medium">
+                    {title(c.consent_type)}
+                    {c.clinic_name && `, ${c.clinic_name}`}
+                  </span>{" "}
+                  <span className={c.granted ? "text-success" : "text-muted"}>
+                    {c.granted
+                      ? current.get(c.consent_type) === c
+                        ? "Agreed, active now"
+                        : "Agreed, replaced later"
+                      : c.wording_version
+                        ? "Withdrawn"
+                        : "Not agreed"}
+                  </span>
+                </span>
+                <span className="data text-muted">{formatDateTime(c.created_at)}</span>
+              </div>
+              {c.outcome && <p>Result: {c.outcome}.</p>}
+              <details className="text-muted">
+                <summary className="cursor-pointer text-action">Wording</summary>
+                <p className="mt-1 leading-relaxed">{c.wording ?? "The wording of this older choice was not stored."}</p>
+                <p className="mt-1">
+                  {c.wording_version && `Wording version ${c.wording_version}. `}Privacy notice version {c.notice_version}.
+                </p>
+              </details>
+            </li>
+          ))}
+          {(notices ?? []).map((n) => (
+            <li key={n.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-3">
               <span>
-                <span className="font-medium">{CONSENTS[c.consent_type as ConsentKey]?.title ?? c.consent_type}</span>{" "}
-                <span className={c.granted ? "text-success" : "text-muted"}>{c.granted ? "Agreed" : "Not agreed"}</span>
+                <span className="font-medium">Privacy notice read</span> <span className="text-muted">version {n.notice_version}</span>
               </span>
-              <span className="data text-muted">
-                {formatDate(c.created_at)} · notice {c.notice_version}
-              </span>
+              <span className="data text-muted">{formatDateTime(n.created_at)}</span>
             </li>
           ))}
         </ul>
@@ -144,18 +204,13 @@ async function PrivacyContent({ searchParams }: { searchParams: PageProps<"/port
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <Link href="/portal/profile" className={link}>
-              Correct your details, stop sharing with your clinic or delete your account
+              Correct your details or delete your account
             </Link>
           </li>
           <li>
             <Link href="/privacy" className={link}>
               Read the privacy notice
-            </Link>{" "}
-            (
-            <Link href="/privacy/ms" lang="ms" className={link}>
-              Bahasa Malaysia
             </Link>
-            )
           </li>
           <li>
             <Link href="/privacy#questions" className={link}>

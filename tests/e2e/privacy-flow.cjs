@@ -97,8 +97,8 @@ async function setUpTwoStep(page) {
   await cp.waitForURL(/\/portal$/);
   ok("A crafted sign-in link stays on AEVORO", cp.url() === BASE + "/portal", cp.url());
 
-  // 2. Health consent on the profile.
-  await cp.goto(BASE + "/portal/profile");
+  // 2. Health consent on the privacy page.
+  await cp.goto(BASE + "/portal/privacy");
   const health = cp.locator('input[name="health_information"]');
   ok("Health answers start switched off", !(await health.isChecked()));
   await health.check();
@@ -110,7 +110,7 @@ async function setUpTwoStep(page) {
 
   // A page left open from before must not undo the newer choice.
   const stale = await cp.context().newPage();
-  await stale.goto(BASE + "/portal/profile");
+  await stale.goto(BASE + "/portal/privacy");
   await stale.locator('input[name="marketing"]').check();
   await cp.reload();
   await cp.locator("form:has(input[name=health_information])").screenshot({ path: `${OUT}/privacy-choices.png` });
@@ -126,7 +126,6 @@ async function setUpTwoStep(page) {
 
   // 3. A new notice: nothing new can be analysed until it is accepted.
   const older = await admin.from("customer_consents").insert([
-    { customer_id: c.id, consent_type: "privacy_notice", granted: true, notice_version: "older" },
     { customer_id: c.id, consent_type: "overseas_transfer", granted: false, notice_version: "older" },
   ]);
   if (older.error) throw older.error;
@@ -168,7 +167,7 @@ async function setUpTwoStep(page) {
   ok("No sideways scroll on a phone", await cp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   const [file] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download my data" }).click()]);
   const copy = JSON.parse(fs.readFileSync(await file.path(), "utf8"));
-  ok("The data file holds the profile, consents and record views", copy.about.email === c.email && copy.profile_versions[0].full_name === "Test Linked Client" && copy.consents.length > 6 && copy.record_opened_by_staff.length === 1, file.suggestedFilename());
+  ok("The data file holds the profile, consents and record views", copy.about.email === c.email && copy.profile_versions[0].full_name === "Test Linked Client" && copy.consents.length > 6 && copy.privacy_notices_read.length === 1 && copy.record_opened_by_staff.length === 1, file.suggestedFilename());
   const [photo] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: /^Download the photo/ }).click()]);
   ok("A photo downloads", fs.readFileSync(await photo.path()).length === 4, photo.suggestedFilename());
   const stranger = await open("stranger");
@@ -180,13 +179,10 @@ async function setUpTwoStep(page) {
   const signedOut = await (await browser.newContext()).request.get(`${BASE}/portal/privacy/data`, { maxRedirects: 0 });
   ok("Signed-out visitors get no data", signedOut.status() !== 200 || !(await signedOut.text()).includes("profile_versions"), String(signedOut.status()));
 
-  // 5. The notice in both languages.
+  // 5. The notice.
   await cp.goto(BASE + "/privacy");
-  ok("The English notice states the United States", await seen(cp, "Your data is stored in Ohio, United States."));
-  await cp.getByRole("link", { name: "Baca dalam Bahasa Malaysia" }).click();
-  await cp.waitForURL(/\/privacy\/ms$/);
-  ok("The Bahasa Malaysia notice opens", await seen(cp, "Data anda disimpan di Ohio, Amerika Syarikat."));
-  await cp.screenshot({ path: `${OUT}/privacy-notice-ms.png` });
+  ok("The English notice states the United States", await seen(cp, "are stored in Ohio, United States."));
+  await cp.screenshot({ path: `${OUT}/privacy-notice.png`, fullPage: true });
 
   // 6. The customer asks for deletion.
   await cp.goto(BASE + "/portal/profile");

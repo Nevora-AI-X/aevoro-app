@@ -41,7 +41,8 @@ delete from auth.users u where u.id in (select id from gone) and not exists (sel
 delete from public.assessment_images where id in (select (x ->> 'id')::uuid from l, jsonb_array_elements(j -> 'items') x where x ->> 'scope' = 'image');
 delete from public.report_documents where id in (select (x ->> 'id')::uuid from l, jsonb_array_elements(j -> 'items') x where x ->> 'scope' = 'report');
 alter table public.customers disable trigger user;
-update public.customers c set status = x ->> 'status', clinic_id = (x ->> 'clinic_id')::uuid
+update public.customers c set status = x ->> 'status', clinic_id = (x ->> 'clinic_id')::uuid,
+    shared_categories = array(select jsonb_array_elements_text(x -> 'shared')), clinic_linked_at = (x ->> 'linked_at')::timestamptz
   from l, jsonb_array_elements(j -> 'customers') x where c.id = (x ->> 'id')::uuid;
 alter table public.customers enable trigger user;
 insert into public.customer_consents (customer_id, consent_type, granted, notice_version, created_at)
@@ -50,7 +51,12 @@ insert into public.customer_consents (customer_id, consent_type, granted, notice
   join public.customers c on c.id = (x ->> 'customer')::uuid
   left join public.current_consents now_ on now_.customer_id = c.id and now_.consent_type = (x ->> 'type')::public.consent_type
   where now_.created_at is null or (x ->> 'at')::timestamptz > now_.created_at;
-delete from public.consultation_answers a where a.is_health and not public.has_consent(a.customer_id, 'health_information');
+delete from public.consultation_answers a where not public.has_consent(a.customer_id,
+  case when a.is_health then 'health_information' else 'lifestyle_questionnaire' end::public.consent_type);
+-- Closed at once; the app's daily job then deletes them with their files.
+update public.skin_assessments a set expires_at = now()
+  where a.expires_at is null and not public.has_consent(a.customer_id, 'report_storage')
+    and not exists (select 1 from public.treatment_photos p where p.assessment_id = a.id);
 select json_build_object('accounts_removed_again', (select count(*) from gone), 'files_to_skip', (select coalesce(json_agg(bucket || '/' || name), '[]') from gone_files));
 select set_config('aevoro.deletion_process', 'off', true);
 commit;`;

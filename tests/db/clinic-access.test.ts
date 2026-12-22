@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { admin, newStaff, newUser, registeredCustomer } from './helpers'
+import { admin, newStaff, newUser, registeredCustomer, EVERYTHING } from './helpers'
 
 const NOTICE = '2026-12-test'
 const hash = () => createHash('sha256').update(randomUUID()).digest('hex')
@@ -135,7 +135,7 @@ describe('Switching access off and on', () => {
     const { id, code } = await addClinic(boss)
     const pro = await newStaff('ca-off-pro', 'clinic_professional', id)
     const c = await registeredCustomer('ca-off-client')
-    expect((await c.client.rpc('link_clinic', { p_code: code, p_notice_version: NOTICE })).error).toBeNull()
+    expect((await c.client.rpc('link_clinic', { p_code: code, p_notice_version: NOTICE, p_categories: EVERYTHING })).error).toBeNull()
     expect(await sees(pro, c.id)).toBe(true)
     const { data: types } = await admin.from('treatment_types').select('id').limit(1)
     const visit = { p_customer: c.id, p_treatment_type: types![0].id, p_performed_at: new Date().toISOString() }
@@ -157,7 +157,7 @@ describe('Switching access off and on', () => {
     expect(photo.error?.message).toMatch(/Not allowed/)
     expect((await admin.rpc('open_clinic_invite', { p_token_hash: openLink })).data).toEqual([])
     const late = await registeredCustomer('ca-late-client')
-    expect((await late.client.rpc('link_clinic', { p_code: code, p_notice_version: NOTICE })).error?.message).toMatch(/code not found/)
+    expect((await late.client.rpc('link_clinic', { p_code: code, p_notice_version: NOTICE, p_categories: EVERYTHING })).error?.message).toMatch(/code not found/)
     const invite = await boss.client.rpc('admin_invite_professional', { p_clinic: id, p_full_name: 'Dr Third', p_email: mail('third'), p_token_hash: hash() })
     expect(invite.error?.message).toMatch(/Switch the clinic on/)
     // The client keeps their own record.
@@ -175,7 +175,7 @@ describe('Switching access off and on', () => {
     const { id, code } = await addClinic(boss)
     const [leaver, stayer] = [await newStaff('ca-leaver', 'clinic_professional', id), await newStaff('ca-stayer', 'clinic_professional', id)]
     const c = await registeredCustomer('ca-one-client')
-    await c.client.rpc('link_clinic', { p_code: code, p_notice_version: NOTICE })
+    await c.client.rpc('link_clinic', { p_code: code, p_notice_version: NOTICE, p_categories: EVERYTHING })
     expect((await boss.client.rpc('admin_set_professional_active', { p_user: leaver.id, p_active: false })).error).toBeNull()
     expect([await sees(leaver, c.id), await sees(stayer, c.id)]).toEqual([false, true])
     expect((await boss.client.rpc('admin_set_professional_active', { p_user: leaver.id, p_active: true })).error).toBeNull()

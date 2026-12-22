@@ -34,6 +34,21 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   redirect("/check-email");
 }
 
+/** Sends the confirmation email again. The answer is the same whether or not the address has an account. */
+export async function resendConfirmation(_prev: FormState, form: FormData): Promise<FormState> {
+  const email = String(form.get("email") ?? "").trim();
+  const parsed = loginSchema.shape.email.safeParse(email);
+  if (!parsed.success) return { errors: { email: ["Enter a valid email address"] }, values: { email } };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: parsed.data,
+    options: { emailRedirectTo: `${await origin()}/auth/callback?next=/register` },
+  });
+  if (error) console.error("Confirmation email not sent:", error.code ?? error.name, error.status);
+  return { ok: true, message: "If that email has an account waiting to be confirmed, a new link is on its way. It works once, for 1 hour. Check your spam folder too." };
+}
+
 export async function signIn(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = loginSchema.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) {
@@ -45,9 +60,9 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
     const unconfirmed = /not confirmed/i.test(error.message);
     return {
       message: unconfirmed
-        ? "Please confirm your email first. Check your inbox for the link we sent."
+        ? "Please confirm your email first, with the link we sent you."
         : "That email and password don't match. Please try again.",
-      values: { email: parsed.data.email },
+      values: { email: parsed.data.email, unconfirmed },
     };
   }
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();

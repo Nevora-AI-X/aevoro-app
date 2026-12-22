@@ -27,7 +27,7 @@ async function PhotoContent({ params, searchParams }: PageProps<"/clinic/session
   if (!visit) notFound();
   const [{ data: profile }, { data: consents }] = await Promise.all([
     supabase.from("current_profiles").select("full_name, age_years").eq("customer_id", visit.customer_id).maybeSingle(),
-    supabase.from("current_consents").select("consent_type, granted").eq("customer_id", visit.customer_id).in("consent_type", ["image_processing", "overseas_transfer"]),
+    supabase.from("current_consents").select("consent_type, granted").eq("customer_id", visit.customer_id).in("consent_type", ["image_processing", "overseas_transfer", "report_storage"]),
   ]);
   if (!profile) notFound();
   const agreed = (type: string) => (consents ?? []).some((c) => c.consent_type === type && c.granted);
@@ -58,6 +58,11 @@ async function PhotoContent({ params, searchParams }: PageProps<"/clinic/session
       ) : !agreed("overseas_transfer") ? (
         <Alert tone="error">
           The client needs to accept AEVORO&apos;s new privacy notice in their own account before a new photo can be analysed.
+        </Alert>
+      ) : !agreed("report_storage") ? (
+        <Alert tone="error">
+          The client has not agreed to saving photos, so a before or after photo can&apos;t be kept. They can change this on
+          their own Privacy page.
         </Alert>
       ) : (
         <ScanFlow age={profile.age_years} submit={submitClinicScan.bind(null, id, timing)} audience="clinic" />

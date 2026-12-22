@@ -112,7 +112,7 @@ describe('the daily job for unused accounts', () => {
     expect((log ?? []).map((l) => l.action)).toEqual(expect.arrayContaining(['inactivity_email_sent', 'inactive_deletion_started', 'deletion_executed']))
 
     const { data: proof } = await admin.from('consent_evidence').select('*').eq('customer_code', c.code).single()
-    expect(proof.consents).toHaveLength(6)
+    expect(proof.consents.map((x: { type: string }) => x.type).sort()).toEqual(['image_processing', 'marketing', 'notice_read', 'overseas_transfer', 'report_storage'])
     expect(proof.email_fingerprint).toBe(createHash('sha256').update(c.email.toLowerCase()).digest('hex'))
     expect(JSON.stringify(proof)).not.toContain(c.email)
     expect(JSON.stringify(proof)).not.toMatch(/Test Customer|12-345/)

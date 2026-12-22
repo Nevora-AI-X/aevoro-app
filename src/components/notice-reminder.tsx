@@ -9,9 +9,6 @@ export function NoticeReminder() {
       <Link href="/portal/privacy/notice" className="font-medium text-action underline underline-offset-4">
         Review the new notice
       </Link>
-      <span lang="ms" className="mt-1 block text-muted">
-        Kami mempunyai notis privasi baharu. Sila baca dan terima notis ini sebelum analisis kulit anda yang seterusnya.
-      </span>
     </Alert>
   );
 }

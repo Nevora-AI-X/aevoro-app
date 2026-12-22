@@ -1,26 +1,28 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CONSENTS, FAQ, NOTICE, PHOTO_DISCLOSURE } from '@/lib/notice'
+import { CONSENTS, SHARING, sharingWording, WORDING_VERSION } from '@/lib/notice'
 import { COUNTRIES } from '@/lib/options'
 import { registrationSchema } from '@/lib/validation'
 
-describe('privacy notice', () => {
-  it('has the same sections, lists and blanks in both languages', () => {
-    const shape = (sections: (typeof NOTICE)['en' | 'ms']) =>
-      sections.map((s) => s.body.map((b) => {
-        const text = JSON.stringify(b)
-        return [typeof b === 'string' ? 'text' : b.list.map((l) => (typeof l === 'string' ? 'line' : 'label')), text.match(/\[[^\]"]+\]/g)?.length ?? 0].flat()
-      }).map((x) => x.join()))
-    expect(shape(NOTICE.ms)).toEqual(shape(NOTICE.en))
-    expect(FAQ.ms).toHaveLength(FAQ.en.length)
-    expect(PHOTO_DISCLOSURE.ms).toHaveLength(PHOTO_DISCLOSURE.en.length)
+const sql = readdirSync('supabase/migrations').sort().map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8')).join('\n')
+const stored = [...sql.matchAll(/^ {2}\('(\w+)', '([^']+)', '((?:[^']|'')*)'\)/gm)]
+  .filter((m) => m[2] === WORDING_VERSION)
+  .map((m) => [m[1], m[3].replaceAll("''", "'")])
+
+describe('consent wording', () => {
+  it('is on the page exactly as the database stores it', () => {
+    expect(Object.fromEntries(stored)).toEqual(Object.fromEntries(Object.entries(CONSENTS).map(([k, c]) => [k, c.wording])))
   })
 
-  it('has wording in both languages for every consent', () => {
-    for (const c of Object.values(CONSENTS)) {
-      expect(c.en).toBeTruthy()
-      expect(c.ms).toBeTruthy()
-      expect(c.ms).not.toBe(c.en)
-    }
+  it('names the clinic and only what was chosen', () => {
+    const text = sharingWording('Klinik Contoh', ['profile', 'reports'])
+    expect(text).toContain('with Klinik Contoh through')
+    expect(text).not.toMatch(/\[|original photographs|health/)
+    for (const s of SHARING) expect(sql).toContain(`when '${s.key}' then '${s.label}'`)
+  })
+
+  it('does not call reading the notice a consent', () => {
+    expect(Object.keys(CONSENTS)).not.toContain('privacy_notice')
   })
 })
 
@@ -32,6 +34,9 @@ describe('registration', () => {
   it('needs the overseas transfer consent', () => {
     expect(registrationSchema.safeParse(form).success).toBe(true)
     expect(registrationSchema.safeParse({ ...form, consentTransfer: undefined }).success).toBe(false)
+  })
+  it('does not make saving photos or marketing a condition', () => {
+    expect(registrationSchema.safeParse({ ...form, consentReports: undefined, consentMarketing: undefined }).success).toBe(true)
   })
   it('is open to people in Malaysia only', () => {
     for (const { value } of COUNTRIES) {

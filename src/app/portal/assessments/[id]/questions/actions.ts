@@ -13,9 +13,8 @@ export type QuestionsState = { message?: string };
 
 /**
  * Saves the client's answers as a new consultation for this assessment. Every question is
- * optional: only answered questions are stored. Health answers are stored only with the client's
- * consent to health information, which they can give on the same form (the database refuses them
- * otherwise).
+ * optional: only answered questions are stored. Lifestyle and health answers each need the client's
+ * agreement, which they can give on the same form (the database refuses them otherwise).
  */
 export async function saveAnswers(_prev: QuestionsState, form: FormData): Promise<QuestionsState> {
   const { user, customer } = await requireCustomer();
@@ -26,21 +25,17 @@ export async function saveAnswers(_prev: QuestionsState, form: FormData): Promis
   const { data: a } = await supabase.from("skin_assessments").select("customer_id, status").eq("id", id).maybeSingle();
   if (!a || a.customer_id !== customer.id || a.status !== "completed") return { message: "We couldn't find this analysis." };
 
-  if (form.get("health_consent") === "on") {
-    const { error } = await supabase.rpc("set_consent", {
-      p_type: "health_information",
-      p_granted: true,
-      p_notice_version: NOTICE_VERSION,
-    });
+  for (const [box, type] of [["lifestyle_consent", "lifestyle_questionnaire"], ["health_consent", "health_information"]] as const) {
+    if (form.get(box) !== "on") continue;
+    const { error } = await supabase.rpc("set_consent", { p_type: type, p_granted: true, p_notice_version: NOTICE_VERSION });
     if (error) return { message: "We couldn't save your consent. Please try again." };
   }
-  const { data: consent } = await supabase
+  const { data: consents } = await supabase
     .from("current_consents")
-    .select("granted")
+    .select("consent_type, granted")
     .eq("customer_id", customer.id)
-    .eq("consent_type", "health_information")
-    .maybeSingle();
-  const healthConsent = consent?.granted === true;
+    .in("consent_type", ["lifestyle_questionnaire", "health_information"]);
+  const agreed = (type: string) => (consents ?? []).some((c) => c.consent_type === type && c.granted);
 
   const keys = new Set<string>();
   for (const name of form.keys()) if (name.startsWith("q:")) keys.add(name.slice(2));
@@ -50,7 +45,7 @@ export async function saveAnswers(_prev: QuestionsState, form: FormData): Promis
     const values = form.getAll(`q:${key}`).map(String);
     const answer = validAnswer(key, q?.multiple ? values : values[0]);
     if (!q || !answer) continue;
-    if (q.health && !healthConsent) continue;
+    if (!agreed(q.health ? "health_information" : "lifestyle_questionnaire")) continue;
     rows.push({ question_key: key, answer, is_health: !!q.health });
   }
   if (!rows.length) redirect(`/portal/assessments/${id}`);

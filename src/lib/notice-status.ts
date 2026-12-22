@@ -2,17 +2,12 @@ import "server-only";
 import { NOTICE_VERSION } from "./options";
 import { createClient } from "./supabase/server";
 
-/** Whether the customer accepted the current privacy notice and the overseas transfer. Needed for a new analysis. */
+/** Whether the customer has read the current privacy notice and agreed to the overseas transfer. Needed for a new analysis. */
 export async function noticeAccepted(customerId: string) {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("current_consents")
-    .select("consent_type, granted, notice_version")
-    .eq("customer_id", customerId)
-    .in("consent_type", ["privacy_notice", "overseas_transfer"]);
-  const rows = data ?? [];
-  return (
-    rows.some((c) => c.consent_type === "privacy_notice" && c.granted && c.notice_version === NOTICE_VERSION) &&
-    rows.some((c) => c.consent_type === "overseas_transfer" && c.granted)
-  );
+  const [read, transfer] = await Promise.all([
+    supabase.from("notice_acknowledgements").select("id").eq("customer_id", customerId).eq("notice_version", NOTICE_VERSION).maybeSingle(),
+    supabase.from("current_consents").select("granted").eq("customer_id", customerId).eq("consent_type", "overseas_transfer").maybeSingle(),
+  ]);
+  return Boolean(read.data) && transfer.data?.granted === true;
 }

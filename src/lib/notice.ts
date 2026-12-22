@@ -1,330 +1,293 @@
-// The privacy notice, the common questions and the consent wording, in English and Bahasa Malaysia.
-// Every statement must match what the app really does. Text in [square brackets] is still missing
-// or not true yet, and is highlighted on the page. After any change, bump NOTICE_VERSION in options.ts.
+// The privacy notice, the common questions and the consent wording. English only.
+// The notice is AEVORO's own text (version 1.0). Text in [square brackets] is still missing, or not true yet, and is
+// highlighted on the page. After any change, bump NOTICE_VERSION in options.ts. A new consent wording also needs a new
+// row in the consent_wordings table: the database keeps the exact words each customer agreed to.
 
-export type Lang = "en" | "ms";
 /** A plain line, or one that starts with a bold label. */
 export type Line = string | readonly [label: string, text: string];
 export type Section = { title: string; body: readonly (string | { list: readonly Line[] })[] };
 
-const en: readonly Section[] = [
+export const NOTICE: readonly Section[] = [
   {
     title: "1. Who we are",
     body: [
-      "AEVORO AI Skin Intelligence is run by [registered company name] ([company number]), [address], Malaysia. For privacy questions, requests or complaints, contact [privacy contact] at [privacy email] or [phone].",
-    ],
-  },
-  {
-    title: "2. What we collect",
-    body: [
+      "AEVORO AI Skin Intelligence is operated by [full registered company name], company registration number [number], with its registered address at [registered address], Malaysia (“AEVORO”, “we”, “us” or “our”).",
+      "We provide an AI-assisted cosmetic skin-analysis service that describes visible skin characteristics and generates personal skin-analysis reports.",
+      "For privacy enquiries, requests or complaints, contact:",
       {
         list: [
-          ["Account:", "name, age, email, mobile number, country and sign-in details."],
-          ["Skin profile:", "your main skin concerns. If you choose: gender, skin type, routine, sensitivities, previous treatments and notes."],
-          ["Face photos:", "the photos you take or upload. We remove location and camera details before storing them."],
-          ["Face area outlines and photo quality checks:", "used to place results on your face map. We do not use them to recognise you."],
-          ["Results and reports:", "AI observations about how your skin looks, suggestions to have an area checked by a doctor, and your PDF reports."],
-          ["Lifestyle answers (optional):", "such as sun, sleep, food, smoking, stress and exercise."],
-          ["Health answers (optional, separate consent):", "allergies, hormonal changes, pregnancy or breastfeeding, and prescription skin treatment."],
-          ["Clinic records, if you link a clinic:", "visits, notes, before and after photos, and plans."],
-          ["Technical and security records:", "IP address, browser type, sign-ins, consent choices, account changes and when staff open your record."],
-        ],
-      },
-      "Most of this comes from you or your device. Clinic records come from your clinic. Results are produced from your photos.",
-    ],
-  },
-  {
-    title: "3. What is required",
-    body: [
-      "We need your name, age, email, mobile number, country, main skin concerns and a face photo to provide a skin analysis. Without them we cannot provide it. Everything marked optional is your choice. You must be 18 or over.",
-    ],
-  },
-  {
-    title: "4. Why we use it",
-    body: [
-      {
-        list: [
-          "To describe how your skin looks and prepare your report.",
-          "To keep your history so you can compare reports.",
-          "To suggest general skincare and daily steps.",
-          "To let the clinic you choose advise you and record its work.",
-          "To run and protect your account and meet our legal duties.",
-          "To send news and offers, only if you agree.",
-        ],
-      },
-      "The service describes appearance for cosmetic purposes. It is not a medical diagnosis.",
-    ],
-  },
-  {
-    title: "5. Sensitive data and AI",
-    body: [
-      "We treat face photos, skin results and health answers as sensitive. We use them only with your explicit consent, unless the law allows or requires otherwise.",
-      "An AI model grades visible signs in the face part of your photo. Our software turns the grades into your report. The AI can be wrong, and light, make-up and camera quality affect it. We do not use your photos to train AI models. [You can ask for a person to review a result.]",
-    ],
-  },
-  {
-    title: "6. Who receives it",
-    body: [
-      {
-        list: [
-          ["Your linked clinic,", "only while sharing is on. It sees your profile, photos, reports, answers and its own notes. It does not see another clinic’s treatment notes. Access ends when you stop sharing, change clinic or ask us to delete your account."],
-          ["Authorised AEVORO administrators,", "for support and security."],
-          ["Database and storage provider:", "Supabase."],
-          ["App hosting provider:", "Netlify, which also passes the face part of your photo to the AI service."],
-          ["AI provider:", "Anthropic. We do not send it your name, age or contact details."],
-          ["Email provider:", "Spaceship, for account emails."],
-          ["Authorities and advisers,", "where the law requires it or to protect legal rights."],
-        ],
-      },
-      "We do not sell your data. If you share a report by WhatsApp or email, that service’s own terms apply.",
-    ],
-  },
-  {
-    title: "7. Data sent outside Malaysia",
-    body: [
-      "Your data is stored in Ohio, United States. Hosting and AI processing also happen in the United States. Laws there may protect your data differently from Malaysian law. We ask for your separate, explicit consent to this transfer and use provider contracts to protect the data. The service cannot run without this transfer.",
-    ],
-  },
-  {
-    title: "8. How long we keep it",
-    body: [
-      {
-        list: [
-          ["Account, photos and reports:", "while your account is open."],
-          ["Health answers:", "until you withdraw consent or your account is deleted."],
-          ["Unused accounts:", "after 24 months without use, we email you. If the account stays unused for 30 days after that email, we delete it."],
-          ["Deletion requests:", "finished within 21 days."],
-          ["Security records:", "24 months. They hold no photos or skin results, but may keep your customer ID."],
-          ["AI provider:", "states that it deletes requests within 30 days, or up to 2 years if its safety systems flag one."],
+          ["Privacy contact:", "[name or position]"],
+          ["Email:", "[privacy email]"],
+          ["Telephone:", "[telephone number]"],
+          ["Address:", "[business address]"],
         ],
       },
     ],
   },
   {
-    title: "9. How we protect it",
+    title: "2. Personal data we collect",
     body: [
-      "Photos and reports are private and need a sign-in. Clinic staff and administrators must use two-step sign-in. When they open your record in the app, we keep a note of it, and you can see those notes on your Privacy page. No system is completely secure. If a breach is likely to cause you significant harm, we will tell you and the Commissioner as the law requires.",
+      "Depending on the features you use, we may collect:",
+      {
+        list: [
+          ["Account information:", "name, age, email address, mobile number and country, and your sign-in credentials and records."],
+          ["Skin profile:", "your main skin concerns and, if you choose, your skin type, skincare routine, gender, sensitivities, previous aesthetic treatments and other information you provide."],
+          ["Face photographs and analysis information:", "photographs submitted for skin analysis, the image crop and technical image data used for the analysis, outlines of face areas such as the forehead, cheeks and nose, and the observations and levels generated from the photographs. The outlines are used to place results on your face map, not to recognise you."],
+          ["Reports and recommendations:", "skin-analysis results and PDF reports, general cosmetic skincare suggestions and notes advising you to seek a professional medical assessment where appropriate."],
+          ["Optional lifestyle questionnaire:", "what you choose to tell us about sun exposure, sleep, skincare, diet, supplements, smoking, stress, exercise, surroundings and family tendencies relevant to visible skin concerns."],
+          ["Optional health information:", "only with your separate consent: allergies, pregnancy or breastfeeding, skin changes with your menstrual cycle, pregnancy or contraception, and recent prescription skin treatments."],
+          ["Clinic information, if you link a clinic:", "treatment dates and areas, professional notes, before-and-after photographs and action plans."],
+          ["Security and consent information:", "your consent choices and the versions of notices accepted, sign-in, account and security events, records of access to your information, and privacy requests, withdrawals and deletion records."],
+        ],
+      },
+      "We do not request your identity card number or payment-card details for the skin-analysis function.",
     ],
   },
   {
-    title: "10. Your choices and rights",
+    title: "3. Information you must provide",
     body: [
-      "You can see and correct your data, withdraw consent, stop sharing with a clinic and stop marketing. You can object to use that causes you damage or distress. You can ask for a copy, ask us to send data to another organisation where technically possible, or delete your account.",
-      "Use your Profile and Privacy pages or contact us. We answer access and correction requests within 21 days; the law allows a short extension if we explain why. Turning off health answers deletes them at once. Turning off photo processing stops new analyses, but saved reports stay until you ask us to delete them.",
-      "You may also complain to the Personal Data Protection Commissioner of Malaysia.",
+      "To create an account and receive a skin analysis, we need your name, age, email address, mobile number, country, main skin concerns and a face photograph. Without them we may not be able to generate your report.",
+      "Optional questions and optional consent choices are not required to use the core service unless a feature clearly explains otherwise.",
+      "You must be at least 18 years old to use the account-based service.",
     ],
   },
   {
-    title: "11. Cookies",
-    body: ["The app uses only cookies needed to keep you signed in. It has no advertising or analytics cookies."],
+    title: "4. Why we use your information",
+    body: [
+      {
+        list: [
+          "To create and administer your account.",
+          "To analyse the visible appearance of your skin and generate your report.",
+          "To retain reports and photographs where you have chosen to save them.",
+          "To allow you to compare your skin-analysis history over time.",
+          "To provide general cosmetic skincare information based on the information you provide.",
+          "To enable you to share selected information with a clinic you choose.",
+          "To support clinic consultations and treatment records.",
+          "To provide customer support and respond to privacy requests.",
+          "To protect the security and integrity of the platform.",
+          "To comply with legal obligations and establish, exercise or defend legal rights.",
+          "To send marketing communications only where you have separately opted in.",
+        ],
+      },
+      "AEVORO's skin-analysis service is intended for cosmetic and informational purposes. It does not provide a medical diagnosis or replace advice from a qualified healthcare professional.",
+    ],
   },
   {
-    title: "12. Changes and language",
+    title: "5. Sensitive personal data and consent",
     body: [
-      "We show the version of this notice and tell you about important changes. We ask again when a change needs consent. This notice is available in English and Bahasa Malaysia. If they differ, [English / Bahasa Malaysia] applies.",
+      "Some information processed by AEVORO may constitute sensitive personal data under Malaysian law. This may include health information, and biometric data where the relevant technical processing falls within the statutory definition.",
+      "Where explicit consent is required, we obtain it separately before processing the relevant information.",
+      "We will not use your photographs to train general AI models or to develop unrelated products unless we first obtain a separate, specific permission where required by law.",
+      "You may withdraw consent by using the privacy controls or contacting us. Withdrawal does not make earlier processing unlawful, but we will stop future processing that depends on the withdrawn consent, subject to applicable legal requirements and any other lawful basis that may apply.",
+    ],
+  },
+  {
+    title: "6. How AI analysis works",
+    body: [
+      "When you request a skin analysis:",
+      {
+        list: [
+          "Your photograph is processed to identify the face and skin areas.",
+          "The part of the image showing your face is sent through our hosting provider to the AI model provider. Your name, age and contact details are not sent with it.",
+          "The AI model evaluates the visible appearance of selected skin characteristics.",
+          "AEVORO's software uses the output to generate your report.",
+        ],
+      },
+      "The AI may produce inaccurate or incomplete observations. Lighting, camera quality, make-up, image angle and other factors may affect the results.",
+      "The report is intended to support cosmetic skin discussions. It is not a medical diagnosis, and it should not be used as the sole basis for a medical or treatment decision.",
+      "You may contact us if you believe a report is inaccurate or wish to raise a concern.",
+    ],
+  },
+  {
+    title: "7. Who may receive or access your information",
+    body: [
+      {
+        list: [
+          ["A clinic you select:", "it may access the kinds of information you chose to share while your sharing permission remains active. We record when the clinic opens your record in the app. When you stop sharing, the clinic's future access through AEVORO is revoked. This does not delete copies the clinic has already downloaded or records it must retain independently."],
+          ["AEVORO personnel:", "authorised personnel may access limited information when necessary for customer support, security, maintenance, compliance or legal purposes."],
+          ["Supabase:", "database, sign-in, photographs and report storage."],
+          ["Netlify:", "app hosting, and passing AI requests to the AI provider."],
+          ["Anthropic:", "AI model services used to analyse submitted image content. It states that it deletes requests within 30 days, or keeps them for up to 2 years if its safety systems flag one."],
+          ["Spaceship / Spacemail:", "account-related emails and business communications."],
+          ["Authorities and professional advisers:", "where required by law, a lawful request or legal proceedings, or where necessary to obtain professional advice or protect legal rights."],
+        ],
+      },
+      "We do not sell your personal data.",
+      "If you or your clinic choose to send reports using WhatsApp, email or another external service, that service will process the information under its own privacy terms.",
+    ],
+  },
+  {
+    title: "8. Overseas processing and storage",
+    body: [
+      "Your account information, photographs and reports are stored in Ohio, United States. Application hosting also takes place in the United States. AI processing takes place [in the United States: to be confirmed with the AI and hosting providers].",
+      "Your personal data is therefore transferred outside Malaysia where necessary for the services described in this notice.",
+      "[Before such transfers take place, AEVORO will assess and document the applicable conditions under section 129 of the Personal Data Protection Act 2010, including the safeguards and due diligence applicable to the relevant providers.]",
+      "We will update this notice if the countries, providers or purposes of overseas processing materially change.",
+    ],
+  },
+  {
+    title: "9. How long we keep your information",
+    body: [
+      "We keep personal data only for as long as reasonably necessary for the purposes for which it was collected, subject to legal obligations and legitimate retention requirements.",
+      {
+        list: [
+          ["Account information:", "while your account remains active."],
+          ["Photographs, analysis records and reports you chose to save:", "while your account is active, unless you withdraw the permission to save them or ask for deletion."],
+          ["Analyses you did not choose to save:", "open to you for 24 hours, then deleted within a further day."],
+          ["Lifestyle and health answers:", "until you withdraw the relevant consent or your account is deleted. They are deleted at once when you withdraw."],
+          ["Clinic records:", "according to the responsibilities of AEVORO and the clinic, the nature of the records and any applicable legal retention requirements."],
+          ["Security records:", "24 months."],
+          ["Proof of consent:", "[72 months after an account is deleted: your customer ID, a coded form of your email address and your consent choices, without photographs or results]."],
+          ["Backups:", "[30 days]. Deleted data may remain in protected backups until the backup expires. Deletions are applied again if a backup is ever restored."],
+        ],
+      },
+      "[If an account is not used for 24 months, we email a reminder. If it stays unused for a further 30 days, we delete it.]",
+      "You may request account deletion in your profile or by contacting us. We finish within 21 days, subject to legal retention requirements and the backup period above.",
+    ],
+  },
+  {
+    title: "10. How we protect your information",
+    body: [
+      "We use appropriate technical and organisational safeguards designed to protect personal data against unauthorised access, loss, misuse, alteration or disclosure:",
+      {
+        list: [
+          "Access controls and individual user accounts.",
+          "Private storage for photographs and reports.",
+          "Encryption in transit and at rest.",
+          "Two-step sign-in for clinic and administrator accounts.",
+          "Records of when clinics and administrators open your record in the app.",
+          "[Backup and recovery controls.]",
+          "[Staff confidentiality undertakings.]",
+        ],
+      },
+      "No internet-based service can guarantee absolute security. If a personal data breach occurs, AEVORO will assess it and notify the Commissioner and affected individuals where required by Malaysian law.",
+    ],
+  },
+  {
+    title: "11. Your rights and choices",
+    body: [
+      "Subject to the applicable law, you may:",
+      {
+        list: [
+          "Request access to your personal data.",
+          "Request correction of inaccurate or incomplete personal data.",
+          "Withdraw consent to processing.",
+          "Request that certain processing be stopped or limited where the law provides that right.",
+          "Stop sharing information with a linked clinic.",
+          "Opt out of marketing communications.",
+          "Request deletion of your account and of information that no longer needs to be retained.",
+          "Request data portability, subject to technical feasibility, compatibility and applicable legal requirements.",
+        ],
+      },
+      "You can use the Privacy and Profile pages in your account or contact us using the details in section 1.",
+      "If you withdraw consent for the processing of photographs, you will no longer be able to request a new analysis.",
+      "Withdrawal of consent does not automatically require AEVORO or a clinic to erase records that must lawfully be retained for another purpose. We will explain any relevant retention where applicable.",
+      "You may also lodge a complaint with the Personal Data Protection Commissioner of Malaysia.",
+    ],
+  },
+  {
+    title: "12. Cookies and similar technologies",
+    body: ["The app uses only the cookies needed to keep you signed in and secure. It has no advertising, analytics or performance-tracking cookies or scripts."],
+  },
+  {
+    title: "13. Changes and contact",
+    body: [
+      "We may update this notice when our services, providers, processing purposes or legal obligations change.",
+      "We display the current version and effective date. Where a change requires fresh consent, we will request it before the relevant processing continues.",
+      "For privacy questions, requests or complaints, please contact the privacy contact listed in section 1.",
     ],
   },
 ];
-
-const ms: readonly Section[] = [
-  {
-    title: "1. Siapa kami",
-    body: [
-      "AEVORO AI Skin Intelligence dikendalikan oleh [nama syarikat berdaftar] ([nombor syarikat]), [alamat], Malaysia. Untuk pertanyaan, permintaan atau aduan privasi, hubungi [pegawai privasi] di [e-mel privasi] atau [telefon].",
-    ],
-  },
-  {
-    title: "2. Data yang kami kumpul",
-    body: [
-      {
-        list: [
-          ["Akaun:", "nama, umur, e-mel, nombor telefon bimbit, negara dan butiran log masuk."],
-          ["Profil kulit:", "masalah kulit utama anda. Jika anda memilih untuk memberi: jantina, jenis kulit, rutin, kepekaan, rawatan terdahulu dan nota."],
-          ["Foto wajah:", "foto yang anda ambil atau muat naik. Kami membuang maklumat lokasi dan kamera sebelum menyimpannya."],
-          ["Garis kawasan wajah dan semakan kualiti foto:", "digunakan untuk meletakkan keputusan pada peta wajah anda. Kami tidak menggunakannya untuk mengenal pasti anda."],
-          ["Keputusan dan laporan:", "pemerhatian AI tentang rupa kulit anda, cadangan supaya sesuatu kawasan diperiksa oleh doktor, dan laporan PDF anda."],
-          ["Jawapan gaya hidup (pilihan):", "seperti pendedahan matahari, tidur, makanan, merokok, tekanan dan senaman."],
-          ["Jawapan kesihatan (pilihan, dengan persetujuan berasingan):", "alahan, perubahan hormon, kehamilan atau penyusuan, dan rawatan kulit preskripsi."],
-          ["Rekod klinik, jika anda memautkan klinik:", "lawatan, nota, foto sebelum dan selepas, dan pelan."],
-          ["Rekod teknikal dan keselamatan:", "alamat IP, jenis pelayar, log masuk, pilihan persetujuan, perubahan akaun dan masa kakitangan membuka rekod anda."],
-        ],
-      },
-      "Kebanyakan data ini datang daripada anda atau peranti anda. Rekod klinik datang daripada klinik anda. Keputusan dihasilkan daripada foto anda.",
-    ],
-  },
-  {
-    title: "3. Data yang wajib",
-    body: [
-      "Kami memerlukan nama, umur, e-mel, nombor telefon bimbit, negara, masalah kulit utama dan foto wajah anda untuk menyediakan analisis kulit. Tanpanya, kami tidak dapat menyediakan perkhidmatan ini. Semua perkara yang ditandakan sebagai pilihan terpulang kepada anda. Anda mesti berumur 18 tahun ke atas.",
-    ],
-  },
-  {
-    title: "4. Tujuan penggunaan",
-    body: [
-      {
-        list: [
-          "Untuk menerangkan rupa kulit anda dan menyediakan laporan anda.",
-          "Untuk menyimpan sejarah anda supaya anda boleh membandingkan laporan.",
-          "Untuk mencadangkan penjagaan kulit umum dan langkah harian.",
-          "Untuk membolehkan klinik pilihan anda memberi nasihat dan merekodkan kerjanya.",
-          "Untuk mengendalikan dan melindungi akaun anda serta memenuhi kewajipan undang-undang kami.",
-          "Untuk menghantar berita dan tawaran, hanya jika anda bersetuju.",
-        ],
-      },
-      "Perkhidmatan ini menerangkan rupa kulit bagi tujuan kosmetik. Ia bukan diagnosis perubatan.",
-    ],
-  },
-  {
-    title: "5. Data sensitif dan AI",
-    body: [
-      "Kami menganggap foto wajah, keputusan kulit dan jawapan kesihatan sebagai data sensitif. Kami menggunakannya hanya dengan persetujuan nyata anda, kecuali jika undang-undang membenarkan atau menghendaki sebaliknya.",
-      "Model AI menilai tanda yang kelihatan pada bahagian wajah dalam foto anda. Perisian kami menukarkan penilaian itu menjadi laporan anda. AI boleh tersilap, dan cahaya, solekan serta kualiti kamera boleh mempengaruhinya. Kami tidak menggunakan foto anda untuk melatih model AI. [Anda boleh meminta supaya keputusan disemak oleh manusia.]",
-    ],
-  },
-  {
-    title: "6. Siapa yang menerima data anda",
-    body: [
-      {
-        list: [
-          ["Klinik yang anda pautkan,", "hanya semasa perkongsian dihidupkan. Klinik melihat profil, foto, laporan, jawapan anda dan notanya sendiri. Klinik tidak melihat nota rawatan klinik lain. Akses tamat apabila anda berhenti berkongsi, menukar klinik atau meminta akaun anda dipadamkan."],
-          ["Pentadbir AEVORO yang diberi kuasa,", "untuk sokongan dan keselamatan."],
-          ["Penyedia pangkalan data dan storan:", "Supabase."],
-          ["Penyedia pengehosan aplikasi:", "Netlify, yang turut menghantar bahagian wajah dalam foto anda kepada perkhidmatan AI."],
-          ["Penyedia AI:", "Anthropic. Kami tidak menghantar nama, umur atau butiran hubungan anda kepadanya."],
-          ["Penyedia e-mel:", "Spaceship, untuk e-mel akaun."],
-          ["Pihak berkuasa dan penasihat,", "jika dikehendaki undang-undang atau untuk melindungi hak undang-undang."],
-        ],
-      },
-      "Kami tidak menjual data anda. Jika anda berkongsi laporan melalui WhatsApp atau e-mel, terma perkhidmatan tersebut terpakai.",
-    ],
-  },
-  {
-    title: "7. Data yang dihantar ke luar Malaysia",
-    body: [
-      "Data anda disimpan di Ohio, Amerika Syarikat. Pengehosan dan pemprosesan AI juga berlaku di Amerika Syarikat. Undang-undang di sana mungkin melindungi data anda secara berbeza daripada undang-undang Malaysia. Kami meminta persetujuan nyata yang berasingan untuk pemindahan ini dan menggunakan kontrak dengan penyedia untuk melindungi data. Perkhidmatan ini tidak dapat berfungsi tanpa pemindahan tersebut.",
-    ],
-  },
-  {
-    title: "8. Tempoh penyimpanan",
-    body: [
-      {
-        list: [
-          ["Akaun, foto dan laporan:", "selagi akaun anda dibuka."],
-          ["Jawapan kesihatan:", "sehingga anda menarik balik persetujuan atau akaun anda dipadamkan."],
-          ["Akaun yang tidak digunakan:", "selepas 24 bulan tidak digunakan, kami menghantar e-mel kepada anda. Jika akaun itu masih tidak digunakan dalam tempoh 30 hari selepas e-mel tersebut, kami memadamkannya."],
-          ["Permintaan pemadaman:", "diselesaikan dalam 21 hari."],
-          ["Rekod keselamatan:", "24 bulan. Rekod ini tidak mengandungi foto atau keputusan kulit, tetapi mungkin menyimpan ID pelanggan anda."],
-          ["Penyedia AI:", "menyatakan bahawa ia memadamkan permintaan dalam 30 hari, atau sehingga 2 tahun jika sistem keselamatannya menandakan sesuatu permintaan."],
-        ],
-      },
-    ],
-  },
-  {
-    title: "9. Cara kami melindungi data",
-    body: [
-      "Foto dan laporan adalah peribadi dan memerlukan log masuk. Kakitangan klinik dan pentadbir mesti menggunakan log masuk dua langkah. Apabila mereka membuka rekod anda dalam aplikasi, kami mencatatkannya, dan anda boleh melihat catatan itu pada halaman Privacy anda. Tiada sistem yang selamat sepenuhnya. Jika pelanggaran data berkemungkinan menyebabkan kemudaratan yang ketara kepada anda, kami akan memaklumkan anda dan Pesuruhjaya seperti yang dikehendaki undang-undang.",
-    ],
-  },
-  {
-    title: "10. Pilihan dan hak anda",
-    body: [
-      "Anda boleh melihat dan membetulkan data anda, menarik balik persetujuan, berhenti berkongsi dengan klinik dan menghentikan pemasaran. Anda boleh membantah penggunaan yang menyebabkan kerosakan atau distres. Anda boleh meminta salinan, meminta kami menghantar data kepada organisasi lain jika boleh dilakukan secara teknikal, atau memadamkan akaun anda.",
-      "Gunakan halaman Profile dan Privacy anda atau hubungi kami. Kami menjawab permintaan akses dan pembetulan dalam 21 hari; undang-undang membenarkan lanjutan singkat jika kami menjelaskan sebabnya. Mematikan jawapan kesihatan akan memadamkannya serta-merta. Mematikan pemprosesan foto menghentikan analisis baharu, tetapi laporan yang disimpan kekal sehingga anda meminta kami memadamkannya.",
-      "Anda juga boleh membuat aduan kepada Pesuruhjaya Perlindungan Data Peribadi Malaysia.",
-    ],
-  },
-  {
-    title: "11. Kuki",
-    body: ["Aplikasi ini hanya menggunakan kuki yang diperlukan untuk mengekalkan log masuk anda. Tiada kuki pengiklanan atau analitik."],
-  },
-  {
-    title: "12. Perubahan dan bahasa",
-    body: [
-      "Kami memaparkan versi notis ini dan memaklumkan perubahan penting. Kami akan meminta persetujuan semula apabila perubahan memerlukannya. Notis ini tersedia dalam Bahasa Inggeris dan Bahasa Malaysia. Jika terdapat perbezaan, versi [Bahasa Inggeris / Bahasa Malaysia] terpakai.",
-    ],
-  },
-];
-
-export const NOTICE = { en, ms } as const;
 
 /** Common questions, including how to withdraw a consent. */
-export const FAQ: Record<Lang, readonly (readonly [question: string, answer: string])[]> = {
-  en: [
-    ["How do I withdraw a consent?", "Sign in and open Profile, then Your choices. Untick photo processing, health answers, clinic sharing or news and offers, and press Save choices. It takes effect at once. The app can’t run without the privacy notice, report storage and overseas transfer, so to withdraw those, ask for your account to be deleted at the bottom of the same page."],
-    ["What happens to my data when I withdraw?", "Health answers are deleted at once. Without photo processing you can’t start a new analysis, but your saved reports stay. Without clinic sharing your clinic can’t open your record any more, though the treatments it recorded stay in your history."],
-    ["Can my clinic see my record because it uses AEVORO or VYRA?", "No. A clinic sees your record only after you enter its code and only while sharing is on."],
-    ["How do I know who opened my record?", "Your Privacy page lists each time a clinic or AEVORO opened your record in the app."],
-    ["Do you use my face to identify me?", "No. The app looks at how the skin appears. It does not compare your face with other people or use it to sign you in."],
-    ["Is my skin report a medical diagnosis?", "No. It describes how your skin looks in a photo, and it can be wrong. See a doctor about anything that worries you."],
-    ["How do I get a copy of my data?", "Open Privacy and press Download my data. You can also download each photo there, and each PDF report from its own page."],
-    ["How do I correct something?", "Change your details in Profile. For a mistake in a clinic’s record or anything you can’t change yourself, contact us."],
-    ["How do I delete everything?", "Open Profile and choose Request account deletion. Your clinic loses access straight away and we finish within 21 days."],
-  ],
-  ms: [
-    ["Bagaimanakah saya menarik balik persetujuan?", "Log masuk dan buka Profile, kemudian Your choices. Nyahtanda pemprosesan foto, jawapan kesihatan, perkongsian klinik atau berita dan tawaran, dan tekan Save choices. Perubahan berkuat kuasa serta-merta. Aplikasi ini tidak dapat berfungsi tanpa notis privasi, penyimpanan laporan dan pemindahan ke luar negara. Untuk menarik balik persetujuan tersebut, minta akaun anda dipadamkan di bahagian bawah halaman yang sama."],
-    ["Apakah yang berlaku kepada data saya selepas itu?", "Jawapan kesihatan dipadamkan serta-merta. Tanpa pemprosesan foto, anda tidak boleh memulakan analisis baharu, tetapi laporan yang disimpan kekal. Tanpa perkongsian klinik, klinik anda tidak lagi boleh membuka rekod anda, tetapi rawatan yang direkodkannya kekal dalam sejarah anda."],
-    ["Bolehkah klinik melihat rekod saya kerana klinik itu menggunakan AEVORO atau VYRA?", "Tidak. Klinik melihat rekod anda hanya selepas anda memasukkan kodnya dan hanya semasa perkongsian dihidupkan."],
-    ["Bagaimanakah saya tahu siapa yang membuka rekod saya?", "Halaman Privacy anda menyenaraikan setiap kali klinik atau AEVORO membuka rekod anda dalam aplikasi."],
-    ["Adakah anda menggunakan wajah saya untuk mengenal pasti saya?", "Tidak. Aplikasi ini melihat rupa kulit. Ia tidak membandingkan wajah anda dengan orang lain atau menggunakannya untuk log masuk."],
-    ["Adakah laporan kulit saya diagnosis perubatan?", "Tidak. Laporan ini menerangkan rupa kulit anda dalam foto dan boleh tersilap. Jumpa doktor tentang apa-apa yang membimbangkan anda."],
-    ["Bagaimanakah saya mendapatkan salinan data saya?", "Buka Privacy dan tekan Download my data. Anda juga boleh memuat turun setiap foto di situ, dan setiap laporan PDF daripada halamannya sendiri."],
-    ["Bagaimanakah saya membetulkan sesuatu?", "Ubah butiran anda di Profile. Untuk kesilapan dalam rekod klinik atau perkara yang anda tidak boleh ubah sendiri, hubungi kami."],
-    ["Bagaimanakah saya memadamkan semuanya?", "Buka Profile dan pilih Request account deletion. Klinik anda hilang akses serta-merta dan kami selesaikannya dalam 21 hari."],
-  ],
-};
+export const FAQ: readonly (readonly [question: string, answer: string])[] = [
+  ["How do I withdraw a consent?", "Sign in, open Privacy and go to Your choices. Untick what you no longer agree to and press Save choices. It takes effect at once. The app can’t work without sending data overseas, so to withdraw that, ask for your account to be deleted in your Profile."],
+  ["What happens to my data when I withdraw?", "Lifestyle and health answers are deleted at once. If you stop saving photos and reports, the saved ones stay open for 24 hours so you can download them, and are then deleted. Without photo processing you can’t start a new analysis. Your Privacy page shows the date, time and result of each change."],
+  ["Can I use AEVORO without saving my photos?", "Yes. Leave that choice unticked. You can open and download each report for 24 hours, and it is then deleted with its photo. You won’t be able to compare it with later ones."],
+  ["Can my clinic see my record because it uses AEVORO or VYRA?", "No. A clinic sees your record only after you enter its code, choose what to share and agree, and only while sharing is on."],
+  ["What does my clinic keep when I stop sharing?", "It can’t open your record any more. Copies it already downloaded and its own treatment records are not deleted by AEVORO. Ask the clinic about those."],
+  ["How do I know who opened my record?", "Your Privacy page lists each time a clinic or AEVORO opened your record in the app."],
+  ["Do you use my face to identify me?", "No. The app looks at how the skin appears. It does not compare your face with other people or use it to sign you in."],
+  ["Is my skin report a medical diagnosis?", "No. It describes how your skin looks in a photo, and it can be wrong. See a doctor about anything that worries you."],
+  ["How do I get a copy of my data?", "Open Privacy and press Download my data. You can also download each photo there, and each PDF report from its own page."],
+  ["How do I correct something?", "Change your details in Profile. For a mistake in a clinic’s record or anything you can’t change yourself, contact us."],
+  ["How do I delete everything?", "Open Profile and choose Request account deletion. Your clinic loses access straight away and we finish within 21 days."],
+];
 
-export type ConsentKey = "privacy_notice" | "image_processing" | "report_storage" | "overseas_transfer" | "health_information" | "clinic_sharing" | "marketing";
+/** Shown with the first box. Reading the notice is recorded as an acknowledgement, not as a consent. */
+export const ACKNOWLEDGEMENT = "I confirm that I have been given access to and have read the AEVORO Privacy Notice.";
 
-export const CONSENTS: Record<ConsentKey, { title: string; en: string; ms: string }> = {
-  privacy_notice: {
-    title: "Privacy notice",
-    en: "I have read the AEVORO privacy notice.",
-    ms: "Saya telah membaca notis privasi AEVORO.",
-  },
+export const WORDING_VERSION = "1.0-draft";
+
+export type ConsentKey = "image_processing" | "overseas_transfer" | "report_storage" | "lifestyle_questionnaire" | "health_information" | "clinic_sharing" | "marketing";
+
+/** The exact words of each consent, a short reason, and what a withdrawal does. */
+export const CONSENTS: Record<ConsentKey, { title: string; wording: string; why: string; withdrawn: string }> = {
   image_processing: {
-    title: "Photo processing",
-    en: "I agree that AEVORO may process my face photos with AI to describe how my skin looks. I can withdraw this at any time.",
-    ms: "Saya bersetuju AEVORO memproses foto wajah saya menggunakan AI untuk menerangkan rupa kulit saya. Saya boleh menarik balik persetujuan ini pada bila-bila masa.",
-  },
-  report_storage: {
-    title: "Report storage",
-    en: "I agree that AEVORO may store my photos and skin reports so I can see and compare my history.",
-    ms: "Saya bersetuju AEVORO menyimpan foto dan laporan kulit saya supaya saya boleh melihat dan membandingkan sejarah saya.",
+    title: "Photo and AI analysis",
+    wording: "I explicitly agree that AEVORO may process my face photograph and related image information to analyse the visible appearance of my skin and generate my cosmetic skin-analysis report. This processing may involve AI services provided by Anthropic and infrastructure providers identified in the AEVORO Privacy Notice. I understand that some image-derived information may constitute sensitive personal data under applicable law. I understand that AI results may be inaccurate and are not a medical diagnosis.",
+    why: "Needed for every skin analysis: without it there is nothing to analyse.",
+    withdrawn: "New analyses are blocked. Reports you saved stay.",
   },
   overseas_transfer: {
-    title: "Overseas transfer",
-    en: "I agree that my personal data, including face photos, skin results and any health answers I give, may be sent to AEVORO’s database, hosting, AI and email providers in the United States to provide this service.",
-    ms: "Saya bersetuju data peribadi saya, termasuk foto wajah, keputusan kulit dan apa-apa jawapan kesihatan yang saya berikan, dihantar kepada penyedia pangkalan data, pengehosan, AI dan e-mel AEVORO di Amerika Syarikat untuk menyediakan perkhidmatan ini.",
+    title: "Sending data overseas",
+    wording: "I explicitly agree that AEVORO may transfer my personal data, including the information described in the AEVORO Privacy Notice, to the overseas service providers and countries identified in that notice for the purposes of hosting, storage, AI analysis and operation of the service. I understand that the applicable safeguards and transfer arrangements are explained in the Privacy Notice.",
+    why: "Needed for every part of the service: AEVORO’s database, hosting and AI run outside Malaysia.",
+    withdrawn: "The service can’t work without it. To withdraw, ask us to delete your account.",
+  },
+  report_storage: {
+    title: "Saving photos and reports",
+    wording: "I agree that AEVORO may securely save my submitted photographs, image-analysis information and skin reports in my account so that I can review my history and compare results over time. I understand that I can withdraw this permission or request account deletion, subject to applicable legal retention requirements.",
+    why: "If you don’t agree, you still get your report. You can open and download it for 24 hours, and then it is deleted with its photo.",
+    withdrawn: "Everything saved stays open for 24 hours so you can download it, and is then deleted. Photos a clinic took at a visit are part of its treatment record and stay.",
+  },
+  lifestyle_questionnaire: {
+    title: "Lifestyle questionnaire",
+    wording: "I choose to provide answers to AEVORO's optional lifestyle questionnaire. I understand that these answers will be used to provide additional context for my cosmetic skin-analysis report. I may leave these questions unanswered.",
+    why: "Optional questions after an analysis, such as sun, sleep and food.",
+    withdrawn: "Your lifestyle answers are deleted at once.",
   },
   health_information: {
     title: "Health answers",
-    en: "I agree that AEVORO may keep my health answers and show them to my linked clinic. If I withdraw this, they are deleted.",
-    ms: "Saya bersetuju AEVORO menyimpan jawapan kesihatan saya dan menunjukkannya kepada klinik yang saya pautkan. Jika saya menarik balik persetujuan, jawapan itu akan dipadamkan.",
+    wording: "I explicitly agree that AEVORO may collect and process the health information I choose to provide, such as allergies, pregnancy or breastfeeding status, menstrual-cycle-related skin changes and recent prescription skin treatments. I understand that this information may constitute sensitive personal data. It will be used only for the purposes explained in the AEVORO Privacy Notice. I may withdraw this consent through the available privacy controls or by contacting AEVORO.",
+    why: "Optional questions about allergies, pregnancy, hormonal skin changes and skin medicines.",
+    withdrawn: "Your health answers are deleted at once.",
   },
   clinic_sharing: {
     title: "Clinic sharing",
-    en: "Share my profile, photos, reports and answers with the clinic I link, so it can advise me.",
-    ms: "Kongsi profil, foto, laporan dan jawapan saya dengan klinik yang saya pautkan supaya klinik itu boleh menasihati saya.",
+    wording: "I authorise AEVORO to share the information I have selected ([selected information]) with [clinic] through the AEVORO platform so that its authorised professionals can discuss my cosmetic skin concerns and provide relevant services. I understand that the clinic may maintain its own treatment records and that stopping sharing will revoke future access through AEVORO but may not delete copies already downloaded or records the clinic is required to retain.",
+    why: "You choose the clinic and what it can see.",
+    withdrawn: "The clinic can’t open your record any more. Copies it downloaded and its own records stay with it.",
   },
   marketing: {
     title: "News and offers",
-    en: "Send me AEVORO news and offers by email.",
-    ms: "Hantar berita dan tawaran AEVORO kepada saya melalui e-mel.",
+    wording: "I agree to receive marketing news, product updates and promotional offers from AEVORO by email. I can unsubscribe at any time.",
+    why: "You can unsubscribe at any time.",
+    withdrawn: "No more marketing emails.",
   },
 };
 
+/** What a customer can share with a clinic. The label is the one the database writes into the wording. */
+export const SHARING = [
+  { key: "profile", title: "Contact details and skin profile", label: "my contact details and skin profile", body: "Name, age, contact details, main concerns and the skin details in your profile. Always shared, so the clinic knows who you are." },
+  { key: "reports", title: "Skin results and PDF reports", label: "my skin results and PDF reports, which show the photograph they were made from", body: "Results from the day you link the clinic. Each PDF report shows the photo it was made from." },
+  { key: "photos", title: "Original photos", label: "my original photographs", body: "The full photo of each shared result, larger than in the report." },
+  { key: "lifestyle", title: "Lifestyle answers", label: "my lifestyle answers", body: "Only if you answered the questionnaire." },
+  { key: "health", title: "Health answers", label: "my health answers", body: "Only if you also agreed to health answers." },
+  { key: "history", title: "Earlier results", label: "results from before I linked this clinic", body: "The kinds ticked above, from before you linked this clinic." },
+] as const;
+export type SharingKey = (typeof SHARING)[number]["key"];
+
+/** The clinic wording with the clinic and the chosen information filled in, as the database stores it. */
+export function sharingWording(clinic: string, chosen: readonly string[]) {
+  const labels = SHARING.filter((s) => chosen.includes(s.key)).map((s) => s.label);
+  return CONSENTS.clinic_sharing.wording.replace("[clinic]", clinic).replace("[selected information]", labels.join("; "));
+}
+
 /** Shown beside the camera, before a photo is taken or uploaded. */
-export const PHOTO_DISCLOSURE: Record<Lang, readonly string[]> = {
-  en: [
-    "Use a photo of your own face only, not someone else’s and not a child’s.",
-    "The face part of your photo goes to an AI model run by Anthropic in the United States. Your name and contact details are not sent.",
-    "The photo and report are saved privately in your record, also in the United States. A clinic can see them only if you share your record with it.",
-    "The AI describes how skin looks and can be wrong. It is not a medical diagnosis. Your photo is not used to train AI models.",
-  ],
-  ms: [
-    "Gunakan foto wajah anda sendiri sahaja, bukan wajah orang lain dan bukan wajah kanak-kanak.",
-    "Bahagian wajah dalam foto anda dihantar kepada model AI yang dikendalikan oleh Anthropic di Amerika Syarikat. Nama dan butiran hubungan anda tidak dihantar.",
-    "Foto dan laporan disimpan secara peribadi dalam rekod anda, juga di Amerika Syarikat. Klinik boleh melihatnya hanya jika anda berkongsi rekod anda dengannya.",
-    "AI menerangkan rupa kulit dan boleh tersilap. Ia bukan diagnosis perubatan. Foto anda tidak digunakan untuk melatih model AI.",
-  ],
-};
+export const PHOTO_DISCLOSURE: readonly string[] = [
+  "Use a photo of your own face only, not someone else’s and not a child’s.",
+  "The part of your photo showing your face goes to an AI model run by Anthropic, outside Malaysia. Your name and contact details are not sent.",
+  "The photo and report are stored privately in the United States. A clinic can see them only if you share them with it.",
+  "The AI describes how skin looks and can be wrong. It is not a medical diagnosis. Your photo is not used to train AI models.",
+];

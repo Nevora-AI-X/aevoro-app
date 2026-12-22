@@ -34,7 +34,7 @@ async function TreatmentList() {
             {link?.clinic_id ? "" : " To let a clinic record your treatments, link the clinic in your profile with the code they give you."}
           </p>
           {!link?.clinic_id && (
-            <Link href="/portal/profile#clinic" className="inline-block text-action underline-offset-4 hover:underline">
+            <Link href="/portal/privacy#clinic" className="inline-block text-action underline-offset-4 hover:underline">
               Link your clinic
             </Link>
           )}

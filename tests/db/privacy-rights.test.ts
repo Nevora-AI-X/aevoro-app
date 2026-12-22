@@ -1,19 +1,18 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { customerExport } from '@/lib/data-export'
-import { admin, anonClient, completeAssessment, DEMO_CLINIC, newStaff, registeredCustomer, startAssessment, type TestUser } from './helpers'
+import { admin, anonClient, completeAssessment, DEMO_CLINIC, newStaff, registeredCustomer, startAssessment, type TestUser, EVERYTHING } from './helpers'
 
 /** A customer from before the overseas transfer consent existed. */
 async function olderCustomer(label: string) {
   const c = await registeredCustomer(label, { p_consent_marketing: true })
   const { error } = await admin.from('customer_consents').insert([
     { customer_id: c.id, consent_type: 'overseas_transfer', granted: false, notice_version: 'old' },
-    { customer_id: c.id, consent_type: 'privacy_notice', granted: true, notice_version: 'old' },
   ])
   if (error) throw error
   return c
 }
 const share = async (c: TestUser) => {
-  const { error } = await c.client.rpc('link_clinic', { p_code: 'DEMO01', p_notice_version: 'test' })
+  const { error } = await c.client.rpc('link_clinic', { p_code: 'DEMO01', p_notice_version: 'test', p_categories: EVERYTHING })
   if (error) throw error
 }
 
@@ -23,13 +22,14 @@ describe('overseas transfer consent', () => {
     await expect(startAssessment(c.id)).rejects.toMatchObject({ message: expect.stringMatching(/overseas transfer/) })
 
     const half = await c.client.rpc('accept_notice', { p_notice_version: 'new', p_consent_privacy: true, p_consent_overseas_transfer: false })
-    expect(half.error?.message).toMatch(/Both consents/)
+    expect(half.error?.message).toMatch(/Both are needed/)
     for (let i = 0; i < 2; i++) {
       const { error } = await c.client.rpc('accept_notice', { p_notice_version: 'new', p_consent_privacy: true, p_consent_overseas_transfer: true })
       expect(error).toBeNull()
     }
     const { data } = await c.client.from('customer_consents').select('consent_type').eq('notice_version', 'new')
-    expect((data ?? []).map((r) => r.consent_type).sort()).toEqual(['overseas_transfer', 'privacy_notice'])
+    expect(data).toEqual([{ consent_type: 'overseas_transfer' }])
+    expect((await c.client.from('notice_acknowledgements').select('id').eq('notice_version', 'new')).data).toHaveLength(1)
     const { data: marketing } = await c.client.from('current_consents').select('granted').eq('consent_type', 'marketing').single()
     expect(marketing?.granted).toBe(true)
     expect((await startAssessment(c.id)).id).toBeTruthy()
@@ -70,7 +70,8 @@ describe('the customer’s copy of their data', () => {
     const copy = await customerExport(c.client, { id: c.id, customer_code: c.code, created_at: '2026-01-01' }, c.email) as unknown as Record<string, unknown[]>
     expect(copy.profile_versions).toHaveLength(1)
     expect(copy.skin_analyses).toHaveLength(1)
-    expect(copy.consents).toHaveLength(6)
+    expect(copy.consents).toHaveLength(4)
+    expect(copy.privacy_notices_read).toHaveLength(1)
     const text = JSON.stringify(copy)
     expect(text).toContain('Export Person')
     expect(text).not.toContain('Someone Else')

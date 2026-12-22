@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const TABLES = {
   profile_versions: ["customer_profiles", "version"],
   consents: ["customer_consents", "seq"],
+  privacy_notices_read: ["notice_acknowledgements", "created_at"],
   skin_analyses: ["skin_assessments", "assessed_at"],
   skin_measurements: ["skin_metrics", "id"],
   skin_observations: ["area_findings", "id"],
@@ -64,7 +65,7 @@ export async function customerExport(db: SupabaseClient, customer: { id: string;
       email,
       account_created_at: customer.created_at,
       not_in_this_file:
-        "Photos and PDF reports are separate downloads in the app. For technical sign-in records (such as IP addresses), contact AEVORO.",
+        "Photos and PDF reports are separate downloads in the app. AEVORO's internal references and staff names are left out. For technical sign-in records (such as IP addresses), contact AEVORO.",
     },
     ...Object.fromEntries(tables),
     record_opened_by_staff: views.data,

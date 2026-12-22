@@ -13,7 +13,7 @@ export default function CheckEmailPage() {
       </div>
       <Card className="space-y-4">
         <p>
-          We&apos;ve sent a confirmation link to your email. Open it on this device to continue to your profile.
+          We&apos;ve sent a confirmation link to your email. It works once, for 1 hour. Open it to continue to your profile.
         </p>
         <p className="text-sm text-muted">
           Already have an AEVORO account with this email? Then no new email is sent.{" "}
@@ -28,8 +28,8 @@ export default function CheckEmailPage() {
         </p>
         <p className="text-sm text-muted">
           No email after a few minutes? Check your spam folder, or{" "}
-          <Link href="/signup" className="text-action underline-offset-4 hover:underline">
-            try again
+          <Link href="/confirm-email" className="text-action underline-offset-4 hover:underline">
+            get a new link
           </Link>
           .
         </p>

@@ -17,7 +17,8 @@ const LEDGER = `
                  from public.deletion_requests where status = 'executed' and scope = 'account'),
     'items', (select coalesce(json_agg(json_build_object('scope', scope, 'id', target_id, 'at', executed_at)), '[]')
               from public.deletion_requests where status = 'executed' and scope <> 'account'),
-    'customers', (select coalesce(json_agg(json_build_object('id', id, 'status', status, 'clinic_id', clinic_id)), '[]') from public.customers),
+    'customers', (select coalesce(json_agg(json_build_object('id', id, 'status', status, 'clinic_id', clinic_id,
+                  'shared', shared_categories, 'linked_at', clinic_linked_at)), '[]') from public.customers),
     'consents', (select coalesce(json_agg(json_build_object('customer', customer_id, 'type', consent_type, 'granted', granted,
                  'version', notice_version, 'at', created_at)), '[]') from public.current_consents)
   )`;

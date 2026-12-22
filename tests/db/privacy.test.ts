@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { carryOutDeletion } from '@/lib/deletion'
-import { admin, anonClient, completeAssessment, DEMO_CLINIC, newStaff, registeredCustomer, startAssessment, type TestUser } from './helpers'
+import { admin, anonClient, completeAssessment, DEMO_CLINIC, newStaff, registeredCustomer, startAssessment, type TestUser, EVERYTHING } from './helpers'
 
 const consent = async (u: TestUser, type: string, granted: boolean) => {
   const { error } = await u.client.rpc('set_consent', { p_type: type, p_granted: granted, p_notice_version: 'test' })
   if (error) throw error
 }
 const linkTo = async (u: TestUser, code: string) => {
-  const { error } = await u.client.rpc('link_clinic', { p_code: code, p_notice_version: 'test' })
+  const { error } = await u.client.rpc('link_clinic', { p_code: code, p_notice_version: 'test', p_categories: EVERYTHING })
   if (error) throw error
 }
 async function otherClinic() {
@@ -42,6 +42,7 @@ describe('withdrawing health consent', () => {
     await consent(c, 'health_information', true)
     await linkTo(c, 'DEMO01')
     const staff = await newStaff('hw', 'clinic_professional', DEMO_CLINIC)
+    await consent(c, 'lifestyle_questionnaire', true)
     const { answer } = await consultation(c)
     expect((await answer('health_allergies', true)).error).toBeNull()
     expect((await answer('sleep_hours', false)).error).toBeNull()

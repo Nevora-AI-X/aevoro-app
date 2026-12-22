@@ -67,7 +67,7 @@ export const COUNTRIES = [
 
 // Version of the privacy notice and consent wording the customer agreed to.
 // Bump on every change to src/lib/notice.ts: customers are then asked to accept the new version.
-export const NOTICE_VERSION = "2026-12-draft-4";
+export const NOTICE_VERSION = "1.0-draft";
 
 export const labelFor = (
   list: readonly { value: string; label: string }[],

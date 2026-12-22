@@ -9,7 +9,7 @@ import { fieldErrors, type FormState } from "@/lib/validation";
 
 const schema = z.object({
   consentPrivacy: z.literal("on", { message: "Tick this once you have read the notice" }),
-  consentTransfer: z.literal("on", { message: "This consent is needed, because AEVORO's systems are in the United States" }),
+  consentTransfer: z.literal("on", { message: "This consent is needed, because AEVORO's systems are outside Malaysia" }),
 });
 
 export async function acceptNotice(_prev: FormState, form: FormData): Promise<FormState> {

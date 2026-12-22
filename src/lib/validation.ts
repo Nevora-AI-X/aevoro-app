@@ -48,12 +48,11 @@ const required = (message: string) => z.literal("on", { message });
 
 export const registrationSchema = profileSchema.extend({
   country: z.literal(CUSTOMER_COUNTRY, { message: "AEVORO is available in Malaysia only for now" }),
-  consentPrivacy: required("Please read and accept the privacy notice"),
+  consentPrivacy: required("Please tick this once you have read the privacy notice"),
   consentImages: required("Photo processing consent is needed to analyse your skin"),
-  consentReports: required("Report storage consent is needed to keep your skin record"),
-  consentTransfer: required("This consent is needed, because AEVORO's systems are in the United States"),
+  consentTransfer: required("This consent is needed, because AEVORO's systems are outside Malaysia"),
   consentMarketing: z.literal("on").optional(),
-  consentClinic: z.literal("on").optional(),
+  consentReports: z.literal("on").optional(),
 });
 
 export const passwordSchema = z
