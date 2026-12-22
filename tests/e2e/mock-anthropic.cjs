@@ -37,15 +37,16 @@ function regions(second) {
     chin: { breakouts: ["2", "scattered", ["closed_bumps"]] },
     jawline: { breakouts: ["1", "single", ["red_bumps"]] },
   };
-  const out = {};
+  // The list format the engine asks for (RegionObservationsWire).
+  const out = [];
   for (const r of REGIONS) {
     const kind = r.replace(/_image_(left|right)$/, "");
-    const signs = {};
+    const signs = [];
     for (const s of SIGNS[kind]) {
       const [grade, spread, features] = set[r]?.[s] ?? ["0", "none", []];
-      signs[s] = { grade, spread, features };
+      signs.push({ sign: s, grade, spread, features });
     }
-    out[r] = { visibility: "full", signs };
+    out.push({ region: r, visibility: "full", signs });
   }
   return { redness_judgeable: "yes", regions: out, referrals: [] };
 }
@@ -75,6 +76,13 @@ http
       const sent = JSON.parse(body);
       const image = sent.messages?.[0]?.content?.find((x) => x.type === "image");
       console.log(`call ${calls}: model ${sent.model}, image ${Math.round((image?.source?.data?.length ?? 0) * 0.75 / 1024)} KB`);
+      // Like the real API, refuse an answer format whose grammar would be too large. The real limit
+      // isn't published; the live API refused the 24 KB schema of 22 Dec 2026, so this refuses 10 KB and up.
+      const schema = sent.output_config?.format?.schema;
+      if (schema && JSON.stringify(schema).length > Number(process.env.MOCK_MAX_SCHEMA || 10000)) {
+        res.writeHead(400, { "content-type": "application/json", "request-id": `req_mock_${calls}` });
+        return res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools." } }));
+      }
       res.writeHead(200, { "content-type": "application/json", "request-id": `req_mock_${calls}` });
       res.end(
         JSON.stringify({

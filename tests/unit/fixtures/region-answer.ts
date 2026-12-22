@@ -25,3 +25,15 @@ export function regionAnswer(overrides: RegionOverrides = {}, extra: Partial<Reg
   ) as RegionObservationsAnswer['regions']
   return { redness_judgeable: 'yes', regions, referrals: [], ...extra }
 }
+
+/** The same answer in the list format the model writes (RegionObservationsWire). */
+export function toWire<T extends RegionObservationsAnswer>(a: T) {
+  return {
+    ...a,
+    regions: Object.entries(a.regions).map(([region, r]) => ({
+      region,
+      visibility: r.visibility,
+      signs: Object.entries(r.signs).map(([sign, s]) => ({ sign, ...s })),
+    })),
+  }
+}

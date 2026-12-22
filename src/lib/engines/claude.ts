@@ -7,6 +7,8 @@ import { faceCrop } from "@/lib/face-crop";
 import type { MetricKey, Zone } from "@/lib/metrics";
 import {
   customerRightOnImage,
+  fromWire,
+  RegionObservationsWire,
   levelOfGrade,
   REGION_PROMPT,
   RegionObservations,
@@ -72,6 +74,18 @@ export const Observations = RegionObservations.extend({
   whole_face: signs(CLAUDE_SIGNS),
 });
 export type ObservationsAnswer = z.infer<typeof Observations>;
+
+/** What the model is asked to write: the same answer, with regions and signs as lists (see RegionObservationsWire). */
+export const ObservationsWire = RegionObservationsWire.extend({
+  photo: Observations.shape.photo,
+  whole_face: Observations.shape.whole_face,
+});
+
+/** Reads the model's answer: the list format, turned into the fixed one and checked against it. */
+export function readAnswer(json: unknown): ObservationsAnswer {
+  const wire = ObservationsWire.parse(json);
+  return Observations.parse({ ...fromWire(wire), photo: wire.photo, whole_face: wire.whole_face });
+}
 export type PhotoNotes = ObservationsAnswer["photo"];
 
 const SYSTEM = `You describe the visible appearance of facial skin in one photo for AEVORO, a skincare company. Your answer is shown to the person as "AI observations" next to a map of their face.
@@ -106,6 +120,42 @@ Photo:
 ${REGION_PROMPT}
 
 Features, where the name is not plain: fanning = lines spreading out from the corner of the eye; deeper_set = lines that look deep rather than fine; closed_bumps = small skin-coloured bumps; marks_after_blemishes and marks_at_blemish_sites = flat marks where blemishes were; fine_visible_vessels = fine red lines; shadow_from_hollow = darkness that comes from a hollow, not from the skin's colour.`;
+
+/** Said when the answer format can't be enforced by the API: the same format, as a JSON schema. */
+const PLAIN_JSON = `Answer with one JSON object and nothing else: no words before or after it, no code fence. It must match this JSON schema exactly, with every key present:
+${JSON.stringify(z.toJSONSchema(ObservationsWire))}`;
+
+/** The JSON object in a reply, without anything around it. */
+export function jsonPart(text: string) {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  return start >= 0 && end > start ? text.slice(start, end + 1) : text;
+}
+
+async function ask(image: Buffer, enforceFormat: boolean, signal: AbortSignal) {
+  const sent = await anthropic()
+    .messages.create(
+      {
+        model: CLAUDE_MODEL,
+        max_tokens: 8000,
+        thinking: { type: "adaptive" },
+        output_config: enforceFormat ? { effort: "low", format: zodOutputFormat(ObservationsWire) } : { effort: "low" },
+        system: enforceFormat ? SYSTEM : `${SYSTEM}\n\n${PLAIN_JSON}`,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image.toString("base64") } },
+              { type: "text", text: "Describe the visible skin in this photo." },
+            ],
+          },
+        ],
+      },
+      { signal },
+    )
+    .withResponse();
+  return { reply: sent.data as Awaited<ReturnType<Anthropic["messages"]["create"]>>, requestId: sent.request_id };
+}
 
 let client: Anthropic | null = null;
 function anthropic() {
@@ -182,29 +232,16 @@ export const claudeEngine: SkinEngine = {
     let reply: Awaited<ReturnType<Anthropic["messages"]["create"]>>;
     let requestId: string | null | undefined;
     try {
-      const sent = await anthropic()
-        .messages.create(
-          {
-            model: CLAUDE_MODEL,
-            max_tokens: 8000,
-            thinking: { type: "adaptive" },
-            output_config: { effort: "low", format: zodOutputFormat(Observations) },
-            system: SYSTEM,
-            messages: [
-              {
-                role: "user",
-                content: [
-                  { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image.data.toString("base64") } },
-                  { type: "text", text: "Describe the visible skin in this photo." },
-                ],
-              },
-            ],
-          },
-          { signal },
-        )
-        .withResponse();
-      reply = sent.data as typeof reply;
-      requestId = sent.request_id;
+      try {
+        ({ reply, requestId } = await ask(image.data, true, signal));
+      } catch (error) {
+        // If the API refuses the answer format itself (a 400 such as "compiled grammar is too
+        // large"), ask once more without it. The answer is then checked against the same format
+        // in code, so nothing outside it can reach a customer. A refused request is not billed.
+        if (!(error instanceof Anthropic.BadRequestError)) throw error;
+        console.error("Claude refused the answer format, asking again without it", error.message);
+        ({ reply, requestId } = await ask(image.data, false, signal));
+      }
     } catch (error) {
       if (error instanceof EngineUnavailableError) throw error;
       if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
@@ -227,7 +264,7 @@ export const claudeEngine: SkinEngine = {
     const text = reply.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
     let answer: ObservationsAnswer;
     try {
-      answer = Observations.parse(JSON.parse(text));
+      answer = readAnswer(JSON.parse(jsonPart(text)));
     } catch {
       console.error("Claude answer could not be read", { stop: reply.stop_reason, requestId });
       throw new EngineNoResultError("failed", usage);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { monthStartInMalaysia } from '@/lib/assessments/allowance'
-import { costOf, Observations, toMetrics, type ObservationsAnswer } from '@/lib/engines/claude'
+import { z } from 'zod'
+import { costOf, jsonPart, Observations, ObservationsWire, readAnswer, toMetrics, type ObservationsAnswer } from '@/lib/engines/claude'
 import { confidenceOf, customerRightOnImage, regionFindings } from '@/lib/engines/regions'
 import { regionAnswer } from './fixtures/region-answer'
 import { readingBand, readingOf, readingValue } from '@/lib/metrics'
@@ -41,9 +42,36 @@ describe('Claude AI observations', () => {
     const bad = answer()
     ;(bad.regions.nose.signs.pores as { grade: string }).grade = '5'
     expect(Observations.safeParse(bad).success).toBe(false)
+    // Features outside the fixed lists are dropped before anything is stored or shown.
     const note = answer()
-    ;(note.regions.nose.signs.pores as { features: string[] }).features = ['looks like rosacea']
-    expect(Observations.safeParse(note).success).toBe(false)
+    ;(note.regions.nose.signs.pores as { features: string[] }).features = ['looks like rosacea', 'with_blackheads']
+    const { findings } = regionFindings(note, note.photo, 'left')
+    expect(findings.find((f) => f.area === 'nose' && f.concern === 'pores')!.features).toEqual(['with_blackheads'])
+  })
+
+  it('asks for a compact list format, and reads it into the fixed one', () => {
+    // The live API refused the old one-object-per-region format as too large (22 Dec 2026).
+    expect(JSON.stringify(z.toJSONSchema(ObservationsWire)).length).toBeLessThan(6000)
+    const a = answer()
+    const wire = {
+      photo: a.photo,
+      whole_face: a.whole_face,
+      redness_judgeable: 'yes',
+      referrals: [],
+      regions: [
+        { region: 'nose', visibility: 'full', signs: [{ sign: 'pores', grade: '4', spread: 'widespread', features: [] }, { sign: 'lines', grade: '3', spread: 'single', features: [] }] },
+        { region: 'forehead', visibility: 'partial', signs: [{ sign: 'lines', grade: '2', spread: 'scattered', features: ['horizontal'] }] },
+      ],
+    }
+    const read = readAnswer(wire)
+    expect(read.regions.nose.signs.pores).toEqual({ grade: '4', spread: 'widespread', features: [] })
+    // A sign that doesn't belong to the region is dropped; anything left out counts as unclear, never as clear.
+    expect('lines' in read.regions.nose.signs).toBe(false)
+    expect(read.regions.nose.signs.oiliness.grade).toBe('unclear')
+    expect(read.regions.chin.signs.breakouts.grade).toBe('unclear')
+    expect(read.regions.forehead.visibility).toBe('partial')
+    expect(() => readAnswer({ ...wire, regions: [{ region: 'nose', visibility: 'full', signs: [{ sign: 'pores', grade: '5', spread: 'none', features: [] }] }] })).toThrow()
+    expect(jsonPart('Here it is:\n{"a":1}\nDone')).toBe('{"a":1}')
   })
 
   it("names regions by the customer's own side, from where the cheeks are in the photo", () => {
