@@ -75,7 +75,7 @@ async function scan(page) {
 
   await page.goto(BASE + "/portal/scan");
   ok("Scan page has no DEMO DATA notice", !(await seen(page, "DEMO DATA.", 3000)));
-  ok("Scan page names the AI provider", await seen(page, "an AI model run by Anthropic in the United States"));
+  ok("Scan page names the AI provider", await seen(page, "an AI model run by Anthropic, outside Malaysia"));
   ok("Scan page shows the analyses left this month", await seen(page, "You have 5 of 5 skin analyses left this month."));
 
   const first = await scan(page);
@@ -83,10 +83,13 @@ async function scan(page) {
   ok("Results are labelled AI observations", await seen(page, "AI observations"));
   ok("Results say they are observations, not measurements", await seen(page, "An AI model's observations, not measurements."));
   const cards = page.locator("ul.grid > li");
-  ok("Shows the 10 signs the AI observed", (await cards.count()) === 10, String(await cards.count()));
+  // The page groups signs by level, then by face area, then explains each one, so a sign can appear more than once.
+  const SIGNS = ["Blemishes", "Dark circles", "Evenness of tone", "Lines and wrinkles", "Shine", "Visible pores", "Radiance", "Redness", "Spots and pigmentation", "Texture"];
+  const names = (await cards.allInnerTexts()).map((t) => t.split("\n")[0].replace("Your concern", ""));
+  ok("Shows the 10 signs the AI observed", SIGNS.every((n) => names.includes(n)), SIGNS.filter((n) => !names.includes(n)).join(", "));
   const cardText = (await cards.allInnerTexts()).join("\n");
   ok("Each sign has a level in words", /More visible signs/.test(cardText) && /Some visible signs/.test(cardText) && /Few visible signs/.test(cardText));
-  ok("No scores: no numbers on the cards", !/\b\d{1,3}\b/.test(cardText), cardText.slice(0, 80));
+  ok("No scores: no numbers on the cards", !/\b\d{1,3}\b/.test(cardText.replaceAll("SPF 30 to 50", "SPF")), (cardText.match(/.{0,40}\b\d{1,3}\b.{0,20}/g) ?? []).join(" / "));
   ok("Photo note from the AI is shown", await seen(page, "The light was uneven across the face"));
   const body = await page.locator("main").innerText();
   ok("No hidden measurements or diagnoses", !/hydration|moisture|collagen|elastin|firmness|skin age|rosacea|melasma|acne/i.test(body));
