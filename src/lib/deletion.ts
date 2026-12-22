@@ -92,4 +92,6 @@ export async function carryOutDeletion(admin: Admin, requestId: string, executed
   if (customer.data || staff.data) return;
   const { error: signIn } = await admin.auth.admin.deleteUser(customerId);
   if (signIn && signIn.status !== 404) throw new Error(`Could not delete the sign-in: ${signIn.message}`);
+  const { error: log } = await admin.rpc("remove_sign_in_log", { p_customer: customerId });
+  if (log) throw new Error(`Could not clear the sign-in log: ${log.message}`);
 }
