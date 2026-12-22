@@ -59,6 +59,9 @@ export async function ActionPlan({ id, staff }: { id: string; staff: boolean }) 
         <ButtonLink variant="secondary" href={`/clinic/assessments/${id}/insights?mode=client`} download>
           Client insights preview (PDF)
         </ButtonLink>
+        <ButtonLink variant="secondary" href={`/clinic/assessments/${id}/coach`}>
+          Skin Coach preview
+        </ButtonLink>
       </div>
       <div className="space-y-2">
         <h3 className="font-medium">Top 5 actions</h3>

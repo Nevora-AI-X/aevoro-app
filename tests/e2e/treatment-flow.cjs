@@ -214,6 +214,17 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   const sheetText = execFileSync("pdftotext", ["-layout", `${OUT}/therapist-sheet.pdf`, "-"]).toString();
   ok("Therapist sheet has the consultation guide and the saved Top 5, marked draft", sheetText.includes("Consultation guide") && sheetText.includes("Book your next VYRA session in four weeks.") && sheetText.includes("DRAFT CONTENT"));
 
+  // Phase 9: Skin Coach preview, answers from reviewed blocks only.
+  await sp.getByRole("link", { name: "Skin Coach preview" }).click();
+  await sp.waitForURL(/\/coach$/);
+  ok("Skin Coach preview is marked draft", await seen(sp, "DRAFT answers"));
+  await sp.getByRole("link", { name: "What should I focus on first?" }).click();
+  ok("Coach answers with the saved Top 5", await seen(sp, "Your skin professional's first action for you is"));
+  await sp.getByLabel("Your question").fill("Is this rash an infection?");
+  await sp.getByRole("button", { name: "Ask" }).click();
+  ok("Coach sends health questions to a doctor", await seen(sp, "Please speak to a doctor or pharmacist"));
+  await sp.goto(`${BASE}/clinic/assessments/${afterId}`);
+
   // 5. A second visit is numbered 2; a mistaken one is marked, not deleted.
   await sp.goto(`${BASE}/clinic/customers/${c.id}`);
   await sp.getByLabel("Treatment").selectOption({ label: "VYRA" });
@@ -247,6 +258,10 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Client does not see draft insights", !(await cp.getByText("Skin & lifestyle insights").count()));
   const insightsRes = await cp.request.get(`${BASE}/portal/assessments/${afterId}/insights`);
   ok("Client insights PDF stays closed while the wording is a draft", insightsRes.status() === 404, String(insightsRes.status()));
+  const coachRes = await cp.request.get(`${BASE}/portal/assessments/${afterId}/coach`);
+  // The page streams, so a closed page shows "not found" text rather than a 404 status.
+  const coachBody = await coachRes.text();
+  ok("Client Skin Coach stays closed while the answers are drafts", !coachBody.includes("Ask about your results") && !coachBody.includes("DRAFT answers"), String(coachRes.status()));
   const [download] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download PDF" }).click()]);
   fs.copyFileSync(await download.path(), `${OUT}/clinic-report.pdf`);
   ok("PDF file is named with the client's name, date and report number", /^AEVORO report - Test Treatment Client - \d{4}-\d{2}-\d{2} - AEVORO-R-\d{4}-\d{6}\.pdf$/.test(download.suggestedFilename()), download.suggestedFilename());
