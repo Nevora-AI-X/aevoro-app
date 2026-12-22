@@ -1,35 +1,30 @@
-"use client";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Eyebrow, PageTitle } from "@/components/ui";
+import { getClaims } from "@/lib/auth";
+import { ExpiredLink, ResetForm } from "./reset-form";
 
-import { useActionState } from "react";
-import { Alert, Button, Card, Eyebrow, Field, PageTitle } from "@/components/ui";
-import type { FormState } from "@/lib/validation";
-import { setNewPassword } from "../actions";
+// The address holds the one-time link, so it is never passed on to other sites.
+export const metadata: Metadata = { title: "Choose a new password", referrer: "no-referrer" };
 
-export default function ResetPasswordPage() {
-  const [state, action, pending] = useActionState<FormState, FormData>(setNewPassword, {});
+async function Reset({ searchParams }: { searchParams: PageProps<"/reset-password">["searchParams"] }) {
+  const { token_hash: token } = await searchParams;
+  const tokenHash = typeof token === "string" ? token : "";
+  // Without a token the visitor must already be signed in, as after /auth/callback.
+  if (!tokenHash && !(await getClaims())) return <ExpiredLink />;
+  return <ResetForm tokenHash={tokenHash} />;
+}
+
+export default function ResetPasswordPage(props: PageProps<"/reset-password">) {
   return (
     <div className="space-y-6">
       <div className="space-y-3">
         <Eyebrow>Password reset</Eyebrow>
         <PageTitle>Choose a new password</PageTitle>
       </div>
-      <Card>
-        <form action={action} className="space-y-5" noValidate>
-          {state.message && <Alert tone="error">{state.message}</Alert>}
-          <Field
-            label="New password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            required
-            hint="At least 10 characters, with an uppercase letter, a lowercase letter and a number."
-            errors={state.errors?.password}
-          />
-          <Button type="submit" disabled={pending} className="w-full">
-            {pending ? "Saving…" : "Save new password"}
-          </Button>
-        </form>
-      </Card>
+      <Suspense fallback={<p className="text-muted">Checking your link…</p>}>
+        <Reset searchParams={props.searchParams} />
+      </Suspense>
     </div>
   );
 }

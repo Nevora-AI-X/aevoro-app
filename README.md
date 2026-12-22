@@ -53,6 +53,12 @@ Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in 
 - The administrator can invite more professionals, and switch a clinic or one professional off and on. Switching off is checked by the database on every request, so it takes effect at once, even for someone already signed in. No records are deleted. Every change is in the audit log.
 - The first administrator is set directly in the database: insert a `clinic_users` row with the role `super_admin` for an existing account.
 
+## Password reset emails
+
+- `/forgot-password` asks Supabase Auth to email a link. The email is `supabase/templates/recovery.html`; the hosted project needs the same HTML pasted into Authentication > Emails, and a custom SMTP service (Supabase's own sends only to its team members).
+- The link opens `/reset-password?token_hash=…`. Opening it changes nothing: it is used up only when the new password is sent, so it works on any device and mail scanners can't spend it.
+- An account with two-step sign-in must also enter its authenticator code. Saving a new password signs out every other device.
+
 ## Customer record rules enforced by the database
 
 | Rule | How |
@@ -89,6 +95,7 @@ npm run build && npm start &
 npm run test:e2e          # sign-up to deletion request in a real browser, phone and desktop sizes
 node tests/e2e/scan-flow.cjs  # guided capture, refused photos, DEMO DATA results, PDF reports
 node tests/e2e/admin-flow.cjs      # admin adds a clinic, one-time link, switching access off and on
+node tests/e2e/password-reset.cjs     # reset email, link on another device, two-step accounts, used links
 node tests/e2e/treatment-flow.cjs  # clinic link, staff two-step sign-in, visits, before/after photos, comparisons
 # The Claude engine against a local stand-in for the Anthropic API (no network, key or cost):
 PORT=8799 node tests/e2e/mock-anthropic.cjs &

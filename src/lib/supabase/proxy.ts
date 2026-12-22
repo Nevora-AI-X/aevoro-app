@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_AUTH_PATHS = ["/login", "/signup", "/check-email", "/forgot-password", "/auth", "/privacy", "/join"];
+const PUBLIC_AUTH_PATHS = ["/login", "/signup", "/check-email", "/forgot-password", "/reset-password", "/auth", "/privacy", "/join"];
 
 /** Refreshes the session cookie on every portal request and keeps signed-out visitors out. */
 export async function updateSession(request: NextRequest) {
@@ -43,7 +43,7 @@ export async function updateSession(request: NextRequest) {
 
   // Accounts with two-step sign-in must enter their code before any personal page.
   // This reads the factors already in the session cookie; it makes no network call.
-  if (signedIn && !isPublic && path !== "/reset-password") {
+  if (signedIn && !isPublic) {
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
       const url = request.nextUrl.clone();
