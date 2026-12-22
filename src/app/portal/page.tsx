@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SearchForm } from "@/components/search-form";
+import { QuotesCard } from "@/components/quotes-card";
 import { ProgressCard } from "@/components/progress-card";
 import { Alert, Button, ButtonLink, Card, Eyebrow, PageTitle } from "@/components/ui";
 import { requireCustomer } from "@/lib/auth";
@@ -116,6 +117,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
           )}
         </Card>
       </div>
+
+      <QuotesCard customerId={customer.id} staff={false} />
 
       <ProgressCard customerId={customer.id} hrefFor={(id) => `/portal/assessments/${id}`} staff={false} />
 

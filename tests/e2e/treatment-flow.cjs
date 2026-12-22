@@ -225,6 +225,37 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Coach sends health questions to a doctor", await seen(sp, "Please speak to a doctor or pharmacist"));
   await sp.goto(`${BASE}/clinic/assessments/${afterId}`);
 
+  // Phase 10: a quotation from the clinic price list, issued only once every item is confirmed.
+  const tag = Date.now();
+  const { data: priceRows, error: priceErr } = await admin
+    .from("price_items")
+    .insert([
+      { item_key: `consult_${tag}`, kind: "consultation", name: "Skin consultation", unit_price: 120 },
+      { item_key: `package_${tag}`, kind: "package", name: "VYRA course of 4 sessions", unit_price: 1600 },
+    ])
+    .select();
+  ok("Test prices added", !priceErr && priceRows.length === 2, priceErr?.message);
+  await sp.goto(`${BASE}/clinic/customers/${c.id}`);
+  await sp.getByRole("button", { name: "New quotation" }).click();
+  await sp.waitForURL(/\/clinic\/quotes\/[0-9a-f-]+$/);
+  ok("Draft quotation numbered", await seen(sp, /AEVORO-Q-\d{6} · version 1 · Draft/));
+  await sp.getByLabel("Add from the price list").selectOption({ label: "Skin consultation · MYR 120.00" });
+  await sp.getByLabel("Suits this client").check();
+  await sp.getByRole("button", { name: "Add item" }).click();
+  await seen(sp, "Confirmed");
+  await sp.getByLabel("Add from the price list").selectOption({ label: "VYRA course of 4 sessions · MYR 1600.00" });
+  await sp.getByRole("button", { name: "Add item" }).click();
+  await sp.getByRole("button", { name: "Confirm VYRA course of 4 sessions" }).waitFor({ timeout: 10000 });
+  await sp.getByLabel("Discount (MYR)").fill("100");
+  await sp.getByRole("button", { name: "Issue quotation" }).click();
+  ok("Can't issue until every item is confirmed for this client", await seen(sp, "must confirm every item suits this client"));
+  await sp.getByRole("button", { name: "Confirm VYRA course of 4 sessions" }).click();
+  await sp.getByRole("button", { name: "Unconfirm VYRA course of 4 sessions" }).waitFor({ timeout: 10000 });
+  await sp.getByRole("button", { name: "Issue quotation" }).click();
+  ok("Issued with totals from the price list", (await seen(sp, /version 1 · Issued/)) && (await seen(sp, "MYR 1620.00")));
+  ok("An issued quotation can't be edited", (await sp.getByRole("button", { name: "Add item" }).count()) === 0);
+  await sp.screenshot({ path: `${SHARE}/clinic-quotation-desktop.png`, fullPage: true });
+
   // 5. A second visit is numbered 2; a mistaken one is marked, not deleted.
   await sp.goto(`${BASE}/clinic/customers/${c.id}`);
   await sp.getByLabel("Treatment").selectOption({ label: "VYRA" });
@@ -255,6 +286,9 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORO Demo Clinic"));
   ok("Client sees the Top 5 the professional saved", (await seen(cp, "Your Top 5 actions")) && (await seen(cp, "Book your next VYRA session in four weeks.")));
   ok("Client does not see the draft routine", !(await cp.getByText("Suggested routine (draft)").count()));
+  await cp.goto(`${BASE}/portal`);
+  ok("Client sees the issued quotation with its items", (await seen(cp, "Your quotations")) && (await seen(cp, "VYRA course of 4 sessions × 1")) && (await seen(cp, "MYR 1620.00")));
+  await cp.goto(`${BASE}/portal/assessments/${afterId}`);
   ok("Client does not see draft insights", !(await cp.getByText("Skin & lifestyle insights").count()));
   const insightsRes = await cp.request.get(`${BASE}/portal/assessments/${afterId}/insights`);
   ok("Client insights PDF stays closed while the wording is a draft", insightsRes.status() === 404, String(insightsRes.status()));
