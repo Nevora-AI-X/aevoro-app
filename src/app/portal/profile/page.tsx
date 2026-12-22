@@ -50,8 +50,8 @@ async function ProfileContent() {
 
       {pendingDeletion && (
         <Alert tone="info">
-          You asked us to delete your account on {formatDate(pendingDeletion.requested_at)}. We will finish within {days} days
-          and email you when it is done.
+          You asked us to delete your account on {formatDate(pendingDeletion.requested_at)}. We will finish within {days} days.
+          Your clinic can no longer see your record. When it is done, you won&apos;t be able to sign in any more.
         </Alert>
       )}
 
@@ -110,7 +110,7 @@ async function ProfileContent() {
         <h2 className="font-display text-2xl font-light">Delete your account</h2>
         <p className="max-w-2xl text-muted">
           You can ask us to delete your AEVORO account and everything in it. We confirm the request is yours, then delete
-          your profile, photos and reports. A record that a deletion took place, without your personal details, is kept
+          your profile, photos, reports and sign-in. A record that a deletion took place, without your personal details, is kept
           for our legal duties.
         </p>
         {pendingDeletion ? (

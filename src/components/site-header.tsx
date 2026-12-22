@@ -12,6 +12,7 @@ const NAV = {
   clinic: [{ href: "/clinic", label: "Clients" }],
   admin: [
     { href: "/admin", label: "Clinics" },
+    { href: "/admin/deletions", label: "Deletions" },
     { href: "/clinic", label: "Clients" },
   ],
 };

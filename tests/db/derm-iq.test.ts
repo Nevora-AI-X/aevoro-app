@@ -159,13 +159,13 @@ describe('Consultation answers', () => {
     expect(consent.error).toBeNull()
     expect((await c.client.from('consultation_answers').insert(health)).error).toBeNull()
 
-    // Withdrawn consent stops new health answers.
+    // Withdrawn consent stops new health answers and deletes the stored ones.
     await c.client.rpc('set_consent', { p_type: 'health_information', p_granted: false, p_notice_version: NOTICE })
     expect((await c.client.from('consultation_answers').insert(health)).error?.message).toMatch(/consent/)
 
     // Answers never change; a new answer is a new row.
     const { data: rows } = await c.client.from('consultation_answers').select('id').eq('consultation_id', consult!.id)
-    expect(rows).toHaveLength(2)
+    expect(rows).toHaveLength(1)
     expect((await admin.from('consultation_answers').update({ answer: {} }).eq('id', rows![0].id)).error?.message).toMatch(/permanent/)
   })
 
