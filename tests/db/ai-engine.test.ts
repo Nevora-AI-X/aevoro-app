@@ -6,7 +6,7 @@ import type { CaptureReport } from '@/lib/assessments/capture'
 import { recordScan } from '@/lib/assessments/record'
 import { claudeEngine, type ObservationsAnswer } from '@/lib/engines/claude'
 import type { SkinEngine } from '@/lib/engines/types'
-import { regionAnswer } from '../unit/fixtures/region-answer'
+import { regionAnswer, toWire } from '../unit/fixtures/region-answer'
 import { admin, registeredCustomer } from './helpers'
 
 // The real Claude engine, talking to a stand-in for the Anthropic API on this machine:
@@ -99,7 +99,7 @@ describe('Claude engine: AI observations, monthly limit and spending cap', () =>
   })
   beforeEach(() => {
     requests.length = 0
-    reply = () => message(JSON.stringify(answer()))
+    reply = () => message(JSON.stringify(toWire(answer())))
   })
   afterAll(async () => {
     await admin.from('retention_settings').update({ value: 5 }).eq('key', 'monthly_ai_scan_limit')
@@ -201,7 +201,7 @@ describe('Claude engine: AI observations, monthly limit and spending cap', () =>
 
   it('saves nothing when the AI sees no real face or declines, but records the cost', async () => {
     const c = await registeredCustomer('ai-unusable')
-    reply = () => message(JSON.stringify(answer({ one_real_face: false })))
+    reply = () => message(JSON.stringify(toWire(answer({ one_real_face: false }))))
     expect(await recordScan({ customerId: c.id, photo: await photo(), capture }, { engine: claudeEngine })).toEqual({
       ok: false,
       reason: 'photo_unsuitable',
