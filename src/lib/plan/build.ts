@@ -162,3 +162,8 @@ export function validTop5(items: unknown): string[] | null {
   if (clean.length < 1 || clean.length > 5 || clean.some((t) => t.length < 5 || t.length > 200)) return null;
   return clean;
 }
+
+/** True while any wording the insights use is still a draft (then only staff may see them). */
+export function insightsAreDraft(r: { draft: boolean }, plan: { status: string }) {
+  return r.draft || plan.status === "draft";
+}

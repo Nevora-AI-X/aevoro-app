@@ -32,7 +32,7 @@ export const TEMPLATE_VERSION = "aevoro-report-6";
 // Brand fonts, embedded in every PDF (SIL Open Font Licence; licences in assets/fonts).
 const fontDir = path.join(process.cwd(), "assets/fonts");
 let fontsReady = false;
-function registerFonts() {
+export function registerFonts() {
   if (fontsReady) return;
   Font.register({
     family: "Space Grotesk",
@@ -82,7 +82,7 @@ function registerFonts() {
   fontsReady = true;
 }
 
-const C = {
+export const C = {
   logo: "#0A0A0A",
   ink: "#101C2C",
   muted: "#56657A",
@@ -97,7 +97,7 @@ const C = {
   track: "#E6EBF1",
 };
 
-const s = StyleSheet.create({
+export const s = StyleSheet.create({
   // Line height sits on the content, not the page: on the page it stops React-pdf drawing page numbers.
   page: {
     paddingTop: 48,
@@ -201,7 +201,7 @@ const s = StyleSheet.create({
 });
 
 /** The official AEVORO wordmark, from the company's logo files (letters span 1142 x 100). */
-function Wordmark({ height = 12 }: { height?: number }) {
+export function Wordmark({ height = 12 }: { height?: number }) {
   const ink = C.logo;
   return (
     <Svg width={(height * 1142) / 100} height={height} viewBox="0 0 1142 100">

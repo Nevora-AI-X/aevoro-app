@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionPlan } from "@/components/action-plan";
+import { DermInsights } from "@/components/derm-insights";
 import { FacialMap, type MapRegion, type ZoneMetric } from "@/components/facial-map";
 import { ShareReport } from "@/components/share-report";
 import { Alert, ButtonLink, Card, Eyebrow, PageTitle } from "@/components/ui";
@@ -239,6 +240,7 @@ export async function AssessmentDetail({
         </Card>
       )}
 
+      {hasRegions && <DermInsights id={id} staff={staff} />}
       {hasRegions && <ActionPlan id={id} staff={staff} />}
 
       <div className="grid gap-6 lg:grid-cols-2">

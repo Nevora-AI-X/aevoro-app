@@ -207,6 +207,12 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   const { data: plans } = await admin.from("action_plans").select("version, items, edited_by").eq("assessment_id", afterId);
   ok("Saved as version 1 by the professional", plans.length === 1 && plans[0].version === 1 && plans[0].edited_by === pro.id && plans[0].items[1] === "Book your next VYRA session in four weeks.", JSON.stringify(plans));
   await sp.screenshot({ path: `${SHARE}/clinic-top5-desktop.png`, fullPage: true });
+  // Phase 7: insights on screen fold per concern; the therapist sheet downloads, marked DRAFT.
+  ok("Staff see folding insights, marked draft", (await seen(sp, "Skin & lifestyle insights")) && (await seen(sp, "DRAFT wording")) && (await sp.locator("details").count()) >= 1);
+  const [sheet] = await Promise.all([sp.waitForEvent("download"), sp.getByRole("link", { name: "Therapist sheet (PDF)" }).click()]);
+  fs.copyFileSync(await sheet.path(), `${OUT}/therapist-sheet.pdf`);
+  const sheetText = execFileSync("pdftotext", ["-layout", `${OUT}/therapist-sheet.pdf`, "-"]).toString();
+  ok("Therapist sheet has the consultation guide and the saved Top 5, marked draft", sheetText.includes("Consultation guide") && sheetText.includes("Book your next VYRA session in four weeks.") && sheetText.includes("DRAFT CONTENT"));
 
   // 5. A second visit is numbered 2; a mistaken one is marked, not deleted.
   await sp.goto(`${BASE}/clinic/customers/${c.id}`);
@@ -238,6 +244,9 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORO Demo Clinic"));
   ok("Client sees the Top 5 the professional saved", (await seen(cp, "Your Top 5 actions")) && (await seen(cp, "Book your next VYRA session in four weeks.")));
   ok("Client does not see the draft routine", !(await cp.getByText("Suggested routine (draft)").count()));
+  ok("Client does not see draft insights", !(await cp.getByText("Skin & lifestyle insights").count()));
+  const insightsRes = await cp.request.get(`${BASE}/portal/assessments/${afterId}/insights`);
+  ok("Client insights PDF stays closed while the wording is a draft", insightsRes.status() === 404, String(insightsRes.status()));
   const [download] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download PDF" }).click()]);
   fs.copyFileSync(await download.path(), `${OUT}/clinic-report.pdf`);
   ok("PDF file is named with the client's name, date and report number", /^AEVORO report - Test Treatment Client - \d{4}-\d{2}-\d{2} - AEVORO-R-\d{4}-\d{6}\.pdf$/.test(download.suggestedFilename()), download.suggestedFilename());

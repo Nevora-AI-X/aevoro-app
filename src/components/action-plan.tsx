@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui";
+import { ButtonLink, Card } from "@/components/ui";
 import { Top5Editor } from "@/components/top5-editor";
 import { formatDateTime } from "@/lib/format";
 import { interpretAssessment } from "@/lib/interpret/load";
@@ -51,6 +51,14 @@ export async function ActionPlan({ id, staff }: { id: string; staff: boolean }) 
           Suggested from DRAFT rules ({plan.version}) that a named professional has not yet approved. Review and edit before
           saving. The client sees only the Top 5 you save.
         </p>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <ButtonLink variant="secondary" href={`/clinic/assessments/${id}/insights?mode=therapist`} download>
+          Therapist sheet (PDF)
+        </ButtonLink>
+        <ButtonLink variant="secondary" href={`/clinic/assessments/${id}/insights?mode=client`} download>
+          Client insights preview (PDF)
+        </ButtonLink>
       </div>
       <div className="space-y-2">
         <h3 className="font-medium">Top 5 actions</h3>
