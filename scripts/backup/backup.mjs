@@ -26,6 +26,13 @@ const LEDGER = `
 // Sign-in sessions and one-time links are left out: they are short-lived, and copying them would copy access.
 const AUTH_TABLES = ["auth.users", "auth.identities", "auth.mfa_factors"];
 
+// Kept outside the public schema, so the dump doesn't have them.
+const SETTINGS = `
+  select json_build_object(
+    'buckets', (select coalesce(json_agg(json_build_object('id', id, 'public', public, 'limit', file_size_limit, 'types', allowed_mime_types)), '[]') from storage.buckets),
+    'jobs', (select coalesce(json_agg(json_build_object('name', jobname, 'schedule', schedule, 'command', command)), '[]') from cron.job where active and jobname is not null)
+  )`;
+
 async function dump(url, args, file) {
   const [cmd, all] = pg("pg_dump", ["-d", url, "--no-owner", ...args]);
   const child = spawn(cmd, all, { stdio: ["ignore", "pipe", "pipe"] });
@@ -64,6 +71,7 @@ async function main() {
     await mkdir(dir, { recursive: true, mode: 0o700 });
     await writeFile(path.join(work, "ledger.json"), await sql(url, LEDGER), { mode: 0o600 });
     const counts = JSON.parse(await sql(url, COUNT_TABLES));
+    const settings = JSON.parse(await sql(url, SETTINGS));
     await dump(url, ["-Fc", "-n", "public"], path.join(work, "public.dump"));
     await dump(url, ["--data-only", ...AUTH_TABLES.flatMap((t) => ["-t", t])], path.join(work, "auth.sql"));
 
@@ -83,7 +91,7 @@ async function main() {
       files.push({ bucket, name, type: data.type, sha256: await sha256(file) });
     });
     const parts = Object.fromEntries(await Promise.all(["public.dump", "auth.sql", "ledger.json"].map(async (f) => [f, await sha256(path.join(work, f))])));
-    await writeFile(path.join(work, "manifest.json"), JSON.stringify({ format: 1, made_at: started.toISOString(), counts, parts, files }), { mode: 0o600 });
+    await writeFile(path.join(work, "manifest.json"), JSON.stringify({ format: 1, made_at: started.toISOString(), settings, counts, parts, files }), { mode: 0o600 });
 
     const stamp = started.toISOString().replace(/[:.]/g, "-");
     const target = path.join(dir, `aevoro-${stamp}.tar.age`);

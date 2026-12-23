@@ -116,7 +116,16 @@ describe.skipIf(!ready)('backup and restore', () => {
     expect((await visitor().from('customers').select('id')).data ?? []).toEqual([])
     expect((await visitor().auth.signInWithPassword({ email: deleted.email, password: 'Test-password-123' })).error).not.toBeNull()
 
-    // 7. A second restore over existing data is refused.
+    // 7. What lives outside the public schema came back too: the stores' limits and the scheduled clean-up.
+    expect(result.settings_restored).toBe(true)
+    for (const bucket of ['assessment-images', 'reports']) {
+      const [{ data: live }, { data: back }] = await Promise.all([admin.storage.getBucket(bucket), copy.storage.getBucket(bucket)])
+      expect(back).toMatchObject({ public: false, file_size_limit: live!.file_size_limit, allowed_mime_types: live!.allowed_mime_types })
+    }
+    const psql = [...(process.env.RESTORE_PG_TOOLS?.split(' ') ?? []), 'psql', '-XAtd', process.env.RESTORE_DB_URL!, '-c', 'select jobname, command from cron.job']
+    expect((await run(psql[0], psql.slice(1))).stdout).toContain('purge-old-security-records|select public.purge_old_security_records()')
+
+    // 8. A second restore over existing data is refused.
     await expect(restore(file, ledger)).rejects.toThrow(/already has accounts/)
   }, 600_000)
 

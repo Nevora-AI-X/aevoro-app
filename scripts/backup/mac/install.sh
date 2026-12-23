@@ -40,7 +40,7 @@ cp "$from/bin/pg_dump" "$from/bin/pg_restore" "$from/bin/psql" "$home/tools/post
 cp -R "$from"/lib/*.dylib "$home/tools/postgres/lib/"
 
 raw="https://raw.githubusercontent.com/nevora-ai-x/aevoro-app/$commit/scripts/backup"
-for file in backup.mjs check.mjs restore.mjs common.mjs mac/run.sh mac/setup.sh mac/schedule.plist; do
+for file in backup.mjs check.mjs restore.mjs common.mjs mac/run.sh mac/setup.sh mac/test-restore.sh mac/schedule.plist; do
   curl -fsSL --retry 3 -o "$home/program/$file" "$raw/$file"
 done
 for file in package.json package-lock.json; do
@@ -50,6 +50,7 @@ export PATH="$home/tools/node/bin:$home/tools/age:$home/tools/postgres/bin:$PATH
 (cd "$home/program" && npm ci --ignore-scripts --no-audit --no-fund --silent)
 
 printf '#!/bin/bash\nexec /bin/bash "$HOME/AEVORO-Backups/program/mac/setup.sh"\n' > "$home/Set up backup.command"
-chmod 700 "$home/Set up backup.command"
+printf '#!/bin/bash\nexec /bin/bash "$HOME/AEVORO-Backups/program/mac/test-restore.sh"\n' > "$home/Test restore.command"
+chmod 700 "$home/Set up backup.command" "$home/Test restore.command"
 node --version && age --version && pg_dump --version && psql --version
 echo "Installed in $home. Next: open \"Set up backup.command\" in that folder."

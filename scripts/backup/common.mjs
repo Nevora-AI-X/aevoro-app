@@ -36,8 +36,13 @@ export function pipe(cmd, args, input) {
     child.on("close", (code) =>
       code === 0 ? resolve(Buffer.concat(out).toString()) : reject(new Error(`${cmd} stopped with code ${code}: ${clean(err)}`)),
     );
-    if (input && typeof input.pipe === "function") input.pipe(child.stdin);
-    else child.stdin.end(input ?? "");
+    if (input && typeof input.pipe === "function") {
+      input.on("error", (error) => {
+        child.kill();
+        reject(error);
+      });
+      input.pipe(child.stdin);
+    } else child.stdin.end(input ?? "");
   });
 }
 
