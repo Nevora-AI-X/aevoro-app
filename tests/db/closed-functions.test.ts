@@ -5,7 +5,7 @@ import { anonClient, DEMO_CLINIC, newStaff, registeredCustomer, type TestUser } 
 const DB = process.env.TEST_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 const rows = (text: string) => execFileSync('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', text]).toString().trim().split('\n').filter(Boolean)
 const FIVE = ['tg_action_plan_check', 'tg_assessment_face_areas', 'tg_consultation_answer_check', 'tg_quotation_guard', 'tg_quotation_number']
-const SERVER_ONLY = ['execute_deletion', 'record_assessment', 'record_clinic_assessment', 'retention_due', 'start_unused_deletion', 'expired_assessments', 'remove_expired_assessment', 'purge_old_security_records', 'ai_allowance', 'remove_sign_in_log']
+const SERVER_ONLY = ['execute_deletion', 'record_assessment', 'record_clinic_assessment', 'retention_due', 'start_unused_deletion', 'expired_assessments', 'remove_expired_assessment', 'purge_old_security_records', 'ai_allowance', 'remove_sign_in_log', 'newsletter_join', 'newsletter_not_sent', 'newsletter_check', 'newsletter_order', 'newsletter_stop']
 
 describe('database functions that only the server or the database itself may run', () => {
   it('refuse visitors, customers, clinics and the administrator', async () => {
