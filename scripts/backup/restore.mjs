@@ -72,6 +72,13 @@ insert into public.customer_consents (customer_id, consent_type, granted, notice
   where now_.created_at is null or (x ->> 'at')::timestamptz > now_.created_at;
 delete from public.consultation_answers a where not public.has_consent(a.customer_id,
   case when a.is_health then 'health_information' else 'lifestyle_questionnaire' end::public.consent_type);
+-- Neither older backups nor older ledgers have the newsletter.
+do $$ begin
+  if to_regclass('public.newsletter_subscribers') is not null then
+    update public.newsletter_subscribers n set stopped_at = (x ->> 'at')::timestamptz
+      from l, jsonb_array_elements(coalesce(j -> 'newsletter_stops', '[]')) x where n.email = x ->> 'email';
+  end if;
+end $$;
 -- Closed at once; the app's daily job then deletes them with their files.
 update public.skin_assessments a set expires_at = now()
   where a.expires_at is null and not public.has_consent(a.customer_id, 'report_storage')

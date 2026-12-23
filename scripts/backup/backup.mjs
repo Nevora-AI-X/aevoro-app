@@ -20,7 +20,9 @@ const LEDGER = `
     'customers', (select coalesce(json_agg(json_build_object('id', id, 'status', status, 'clinic_id', clinic_id,
                   'shared', shared_categories, 'linked_at', clinic_linked_at)), '[]') from public.customers),
     'consents', (select coalesce(json_agg(json_build_object('customer', customer_id, 'type', consent_type, 'granted', granted,
-                 'version', notice_version, 'at', created_at)), '[]') from public.current_consents)
+                 'version', notice_version, 'at', created_at)), '[]') from public.current_consents),
+    'newsletter_stops', (select coalesce(json_agg(json_build_object('email', email, 'at', stopped_at)), '[]')
+                         from public.newsletter_subscribers where stopped_at is not null)
   )`;
 
 // Sign-in sessions and one-time links are left out: they are short-lived, and copying them would copy access.

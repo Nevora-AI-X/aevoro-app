@@ -14,6 +14,12 @@ const ready = Boolean(process.env.RESTORE_DB_URL && process.env.RESTORE_SUPABASE
 const run = promisify(execFile)
 const photo = Buffer.from('/9j/4AAQSkZJRg==', 'base64')
 
+/** Asks a database directly, for what the API is not allowed to read. */
+async function psql(tools: string | undefined, url: string, text: string) {
+  const [cmd, ...args] = [...(tools ? tools.split(' ') : []), 'psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-d', url, '-c', text]
+  return (await run(cmd, args)).stdout.trim()
+}
+
 describe.skipIf(!ready)('backup and restore', () => {
   const dir = mkdtempSync(join(tmpdir(), 'aevoro-backup-test-'))
   const keyFile = join(dir, 'key.txt')
@@ -51,6 +57,10 @@ describe.skipIf(!ready)('backup and restore', () => {
     const [deleted, kept, withdrew] = [await withPhoto('bdel'), await withPhoto('bkeep'), await withPhoto('bwith')]
     await healthAnswer(withdrew)
     const boss = await newStaff('bboss', 'super_admin')
+    const reader = `reader-${crypto.randomUUID()}@example.com`
+    const live = (text: string) => psql(process.env.PG_TOOLS, env().BACKUP_DB_URL, text)
+    const restored = (text: string) => psql(process.env.RESTORE_PG_TOOLS, process.env.RESTORE_DB_URL!, text)
+    await live(`insert into public.newsletter_subscribers (email, code, notice_version, confirmed_at) values ('${reader}', '${reader}', 'test', now())`)
 
     // 1. Backup while all three are customers.
     const first = JSON.parse((await backup()).stdout)
@@ -65,6 +75,7 @@ describe.skipIf(!ready)('backup and restore', () => {
     const { data: request } = await deleted.client.rpc('request_deletion', { p_scope: 'account', p_target: null, p_reason: null })
     await carryOutDeletion(admin, request, boss.id)
     await withdrew.client.rpc('set_consent', { p_type: 'health_information', p_granted: false, p_notice_version: 'test' })
+    await live(`update public.newsletter_subscribers set stopped_at = now() where email = '${reader}'`)
     const old = new Date(Date.now() - 31 * 86400e3).toISOString().replace(/[:.]/g, '-')
     const recent = new Date(Date.now() - 29 * 86400e3).toISOString().replace(/[:.]/g, '-')
     for (const at of [old, recent]) writeFileSync(join(dir, 'store', `aevoro-${at}.tar.age`), 'x')
@@ -108,6 +119,8 @@ describe.skipIf(!ready)('backup and restore', () => {
     expect((await copy.from('consultation_answers').select('id').eq('customer_id', withdrew.id)).data).toEqual([])
     expect((await copy.from('current_consents').select('granted').eq('customer_id', withdrew.id).eq('consent_type', 'health_information').single()).data).toEqual({ granted: false })
 
+    expect(await restored(`select stopped_at is not null from public.newsletter_subscribers where email = '${reader}'`)).toBe('t')
+
     // 6. People can sign in to the copy with their own password, and the access rules came back with it.
     const visitor = () => createClient(process.env.RESTORE_SUPABASE_URL!, process.env.RESTORE_PUBLISHABLE_KEY!, { auth: { persistSession: false } })
     const again = visitor()
@@ -122,8 +135,7 @@ describe.skipIf(!ready)('backup and restore', () => {
       const [{ data: live }, { data: back }] = await Promise.all([admin.storage.getBucket(bucket), copy.storage.getBucket(bucket)])
       expect(back).toMatchObject({ public: false, file_size_limit: live!.file_size_limit, allowed_mime_types: live!.allowed_mime_types })
     }
-    const psql = [...(process.env.RESTORE_PG_TOOLS?.split(' ') ?? []), 'psql', '-XAtd', process.env.RESTORE_DB_URL!, '-c', 'select jobname, command from cron.job']
-    expect((await run(psql[0], psql.slice(1))).stdout).toContain('purge-old-security-records|select public.purge_old_security_records()')
+    expect(await restored('select jobname, command from cron.job')).toContain('purge-old-security-records|select public.purge_old_security_records()')
 
     // 8. A second restore over existing data is refused.
     await expect(restore(file, ledger)).rejects.toThrow(/already has accounts/)
