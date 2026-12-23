@@ -454,6 +454,11 @@
     }
   },
 
+  "functions": {
+    // The website's enquiry form. Visitors have no account, so there is no sign-in to check.
+    "enquiry": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
