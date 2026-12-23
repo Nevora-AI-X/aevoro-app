@@ -1,25 +1,44 @@
 // Restores a backup into an EMPTY, isolated Supabase project, then applies every deletion and withdrawal
 // in the newest ledger, so nobody who was deleted comes back. It never runs against the live project.
 import { createReadStream } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
+import { createInterface } from "node:readline";
+import { Readable } from "node:stream";
 
 import { createClient } from "@supabase/supabase-js";
-import { clean, COUNT_TABLES, each, need, pg, pipe, sha256, sql } from "./common.mjs";
+import { clean, COUNT_TABLES, each, need, open, pg, pipe, sha256, sql } from "./common.mjs";
 
-async function open(file, key, folder) {
-  await mkdir(folder, { recursive: true, mode: 0o700 });
-  const age = spawn("age", ["-d", "-i", key, file], { stdio: ["ignore", "pipe", "pipe"] });
+const text = (value) => `'${String(value).replaceAll("'", "''")}'`;
+
+/** The dump as SQL, without the default privileges of Supabase's own administrator: a hosted project refuses those. */
+async function* statements(file) {
+  const [cmd, args] = pg("pg_restore", ["-f", "-", "--no-owner", "-n", "public"]);
+  const child = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"] });
   let err = "";
-  age.stderr.on("data", (d) => (err += d));
-  const opened = new Promise((resolve, reject) => {
-    age.on("error", reject);
-    age.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`The backup could not be opened: ${clean(err)}`))));
+  child.stderr.on("data", (d) => (err += d));
+  const ended = new Promise((resolve, reject) => {
+    child.on("error", reject);
+    child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`pg_restore stopped with code ${code}: ${clean(err)}`))));
   });
-  await Promise.all([pipe("tar", ["-C", folder, "-xf", "-", "--no-same-owner"], age.stdout), opened]);
+  ended.catch(() => {});
+  child.stdin.on("error", () => {});
+  createReadStream(file).pipe(child.stdin);
+  yield "begin;\n";
+  for await (const line of createInterface({ input: child.stdout, crlfDelay: 0 })) {
+    if (!/^ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public [^\t]*;$/.test(line)) yield `${line}\n`;
+  }
+  // Reached only when every line arrived: a dump cut short must not be committed.
+  await ended;
+  yield "commit;\n";
 }
+
+/** The scheduled clean-up inside the database. */
+const scheduleJobs = (jobs) => `
+create extension if not exists pg_cron with schema pg_catalog;
+${jobs.map((j) => `select cron.schedule(${text(j.name)}, ${text(j.schedule)}, ${text(j.command)});`).join("\n")}`;
 
 const quote = (value) => `'${JSON.stringify(value).replaceAll("'", "''")}'::jsonb`;
 
@@ -53,6 +72,13 @@ insert into public.customer_consents (customer_id, consent_type, granted, notice
   where now_.created_at is null or (x ->> 'at')::timestamptz > now_.created_at;
 delete from public.consultation_answers a where not public.has_consent(a.customer_id,
   case when a.is_health then 'health_information' else 'lifestyle_questionnaire' end::public.consent_type);
+-- Neither older backups nor older ledgers have the newsletter.
+do $$ begin
+  if to_regclass('public.newsletter_subscribers') is not null then
+    update public.newsletter_subscribers n set stopped_at = (x ->> 'at')::timestamptz
+      from l, jsonb_array_elements(coalesce(j -> 'newsletter_stops', '[]')) x where n.email = x ->> 'email';
+  end if;
+end $$;
 -- Closed at once; the app's daily job then deletes them with their files.
 update public.skin_assessments a set expires_at = now()
   where a.expires_at is null and not public.has_consent(a.customer_id, 'report_storage')
@@ -91,8 +117,8 @@ async function main() {
 
     await sql(url, "drop schema if exists public cascade; create schema public; grant usage on schema public to anon, authenticated, service_role;");
     await sql(url, `set session_replication_role = replica;\n${await readFile(path.join(data, "auth.sql"), "utf8")}`);
-    const [cmd, args] = pg("pg_restore", ["-d", url, "--no-owner", "--exit-on-error", "-n", "public"]);
-    await pipe(cmd, args, createReadStream(path.join(data, "public.dump")));
+    const [cmd, args] = pg("psql", ["-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-d", url]);
+    await pipe(cmd, args, Readable.from(statements(path.join(data, "public.dump")), { objectMode: false }));
     const counts = JSON.parse(await sql(url, COUNT_TABLES));
     const different = Object.keys(manifest.counts).filter((t) => counts[t] !== manifest.counts[t]);
     if (different.length) throw new Error(`These tables don't have the expected number of rows: ${different.join(", ")}`);
@@ -101,10 +127,13 @@ async function main() {
     const applied = JSON.parse(printed.split("\n").find((line) => line.startsWith("{")));
     const skip = new Set(applied.files_to_skip);
     const goneFolders = new Set(ledger.accounts.map((a) => a.id));
-    for (const bucket of new Set(manifest.files.map((f) => f.bucket))) {
-      const { error } = await api.storage.createBucket(bucket, { public: false });
+    // Copies made before 23 December 2026 don't have the settings.
+    const known = manifest.settings?.buckets ?? [...new Set(manifest.files.map((f) => f.bucket))].map((id) => ({ id, public: false }));
+    for (const { id: bucket, public: open, limit, types } of known) {
+      const { error } = await api.storage.createBucket(bucket, { public: open, fileSizeLimit: limit ?? undefined, allowedMimeTypes: types ?? undefined });
       if (error && !/exist/i.test(error.message)) throw new Error(`Could not make the ${bucket} store: ${error.message}`);
     }
+    if (manifest.settings?.jobs.length) await sql(url, scheduleJobs(manifest.settings.jobs));
     let restored = 0;
     let skipped = 0;
     await each(manifest.files, 8, async (f) => {
@@ -126,6 +155,7 @@ async function main() {
       deleted_accounts_kept_out: ledger.accounts.length,
       files_restored: restored,
       files_kept_out: skipped,
+      settings_restored: Boolean(manifest.settings),
       seconds: Math.round((Date.now() - began) / 100) / 10,
     }));
   } finally {

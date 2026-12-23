@@ -24,6 +24,9 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     options: { emailRedirectTo: `${await origin()}/auth/callback?next=/register` },
   });
   if (error) {
+    if (error.code === "signup_disabled") {
+      return { message: "New accounts are closed for now. If you already have an account, sign in.", values: { email: parsed.data.email } };
+    }
     // Do not reveal whether an email is already registered.
     if (!/already registered|already been registered/i.test(error.message)) {
       return { message: "We couldn't create your account. Please try again.", values: { email: parsed.data.email } };
