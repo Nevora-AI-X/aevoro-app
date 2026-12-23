@@ -32,6 +32,18 @@ export BACKUP_DIR='…'                    # folder for the encrypted copies
 node scripts/backup/backup.mjs
 ```
 
+## On a Mac, every night
+
+`mac/install.sh <commit>` puts Node, age, the PostgreSQL client tools and these scripts in `~/AEVORO-Backups`. It checks
+every tool against a fixed checksum, needs no administrator rights and asks for no password. Then the owner opens
+**Set up backup.command** in that folder and types the two secrets, which go into the Mac's Keychain. It makes a first
+copy, opens it again to check it, and turns on the schedule.
+
+- A copy is due at 9 PM. The Mac checks every hour, so one that was asleep or off catches up when it is next used.
+- `log.txt` has the result of each run. After 26 hours without a good copy the Mac shows a notification.
+- `KEEP THIS KEY SAFE.txt` opens the copies. Keep it in two places away from the Mac and delete it there.
+- To stop: `launchctl bootout gui/$(id -u)/com.aevoro.backup`, then delete `~/Library/LaunchAgents/com.aevoro.backup.plist`.
+
 ## Restore
 
 1. Make a new, empty Supabase project.

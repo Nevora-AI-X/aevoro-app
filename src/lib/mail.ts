@@ -1,4 +1,3 @@
-import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
 
 export type Mail = { to: string; subject: string; text: string };

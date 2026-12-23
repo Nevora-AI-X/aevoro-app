@@ -1,6 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
@@ -51,6 +52,19 @@ export function sha256(file) {
     const hash = createHash("sha256");
     createReadStream(file).on("data", (d) => hash.update(d)).on("end", () => resolve(hash.digest("hex"))).on("error", reject);
   });
+}
+
+/** Opens an encrypted copy into a folder. */
+export async function open(file, key, folder) {
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+  const age = spawn("age", ["-d", "-i", key, file], { stdio: ["ignore", "pipe", "pipe"] });
+  let err = "";
+  age.stderr.on("data", (d) => (err += d));
+  const opened = new Promise((resolve, reject) => {
+    age.on("error", reject);
+    age.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`The backup could not be opened: ${clean(err)}`))));
+  });
+  await Promise.all([pipe("tar", ["-C", folder, "-xf", "-", "--no-same-owner"], age.stdout), opened]);
 }
 
 /** Runs a job over a list, a few at a time. */

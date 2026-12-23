@@ -1,25 +1,12 @@
 // Restores a backup into an EMPTY, isolated Supabase project, then applies every deletion and withdrawal
 // in the newest ledger, so nobody who was deleted comes back. It never runs against the live project.
 import { createReadStream } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
-import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
 import { createClient } from "@supabase/supabase-js";
-import { clean, COUNT_TABLES, each, need, pg, pipe, sha256, sql } from "./common.mjs";
-
-async function open(file, key, folder) {
-  await mkdir(folder, { recursive: true, mode: 0o700 });
-  const age = spawn("age", ["-d", "-i", key, file], { stdio: ["ignore", "pipe", "pipe"] });
-  let err = "";
-  age.stderr.on("data", (d) => (err += d));
-  const opened = new Promise((resolve, reject) => {
-    age.on("error", reject);
-    age.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`The backup could not be opened: ${clean(err)}`))));
-  });
-  await Promise.all([pipe("tar", ["-C", folder, "-xf", "-", "--no-same-owner"], age.stdout), opened]);
-}
+import { clean, COUNT_TABLES, each, need, open, pg, pipe, sha256, sql } from "./common.mjs";
 
 const quote = (value) => `'${JSON.stringify(value).replaceAll("'", "''")}'::jsonb`;
 
