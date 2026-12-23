@@ -1,8 +1,10 @@
--- The website newsletter. Each email address gets one personal code: 6% off VYRA (never cartridges) on a first order.
+-- The website newsletter. Each email address gets one personal code: 6% off VYRA (never cartridges) on a first order,
+-- within 12 hours of the email.
 -- Only the "enquiry" Edge Function reads or writes this, with the service role.
 create table public.newsletter_subscribers (
   email text primary key check (email = lower(email)),
   code text not null unique,
+  expires_at timestamptz,                         -- 12 hours after the code was emailed; an address never gets a second period
   stop_token uuid not null unique default gen_random_uuid(),
   notice_version text not null,                   -- the wording they agreed to
   agreed_at timestamptz not null default now(),
@@ -48,28 +50,35 @@ begin
   foreach v_i in array array[0, 1, 2, 3, 4, 5, 16, 17] loop
     v_code := v_code || substr(v_letters, 1 + get_byte(v_bytes, v_i) % 31, 1);
   end loop;
-  insert into public.newsletter_subscribers as s (email, code, notice_version, last_sent_at)
-    values (v_email, v_code, p_notice_version, now())
+  insert into public.newsletter_subscribers as s (email, code, notice_version, last_sent_at, expires_at)
+    values (v_email, v_code, p_notice_version, now(), now() + interval '12 hours')
   on conflict (email) do update
     set last_sent_at = now(), stopped_at = null, agreed_at = now(), notice_version = excluded.notice_version,
+        expires_at = coalesce(s.expires_at, excluded.expires_at),
         confirmed_at = case when s.stopped_at is null then s.confirmed_at end
   returning * into v_row;
-  return jsonb_build_object('send', true, 'code', v_row.code, 'stop_token', v_row.stop_token);
+  return jsonb_build_object('send', true, 'code', v_row.code, 'stop_token', v_row.stop_token,
+    'expires_at', v_row.expires_at, 'valid', v_row.expires_at > now());
 end;
 $$;
 
--- The email did not leave, so the person may try again now.
+-- The email did not leave, so the person may try again now, and a code they never received has not started.
 create function public.newsletter_not_sent(p_email text) returns void
 language sql security definer set search_path = '' as $$
-  update public.newsletter_subscribers set last_sent_at = null where email = lower(trim(p_email));
+  update public.newsletter_subscribers set last_sent_at = null,
+    expires_at = case when expires_at < now() then expires_at end
+  where email = lower(trim(p_email));
 $$;
 
--- Is this a real code? Having it proves the address is theirs, because it is only ever sent by email.
-create function public.newsletter_check(p_code text) returns boolean
+-- Is this a real code, and is it still in time? Null: no such code. Having it proves the address is theirs, because it is only ever sent by email.
+create function public.newsletter_check(p_code text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
+declare v_row public.newsletter_subscribers;
 begin
-  update public.newsletter_subscribers set confirmed_at = coalesce(confirmed_at, now()) where code = upper(trim(p_code));
-  return found;
+  update public.newsletter_subscribers set confirmed_at = coalesce(confirmed_at, now()) where code = upper(trim(p_code))
+    returning * into v_row;
+  if not found then return null; end if;
+  return jsonb_build_object('expires_at', v_row.expires_at, 'valid', coalesce(v_row.expires_at > now(), false));
 end;
 $$;
 
@@ -83,7 +92,8 @@ begin
   update public.newsletter_subscribers
     set first_order_at = coalesce(first_order_at, now()), confirmed_at = coalesce(confirmed_at, now())
     where email = v_row.email;
-  return jsonb_build_object('email', v_row.email, 'earlier', v_row.first_order_at);
+  return jsonb_build_object('email', v_row.email, 'earlier', v_row.first_order_at,
+    'expires_at', v_row.expires_at, 'valid', coalesce(v_row.expires_at > now(), false));
 end;
 $$;
 
