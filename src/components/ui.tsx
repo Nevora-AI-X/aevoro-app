@@ -139,24 +139,31 @@ export function SelectField({
 export function TextArea({
   label,
   name,
+  hint,
   errors,
   optional,
   ...props
-}: ComponentProps<"textarea"> & { label: string; name: string; errors?: string[]; optional?: boolean }) {
+}: ComponentProps<"textarea"> & { label: string; name: string; hint?: string; errors?: string[]; optional?: boolean }) {
   const errorId = `${name}-error`;
+  const hintId = `${name}-hint`;
   return (
     <div>
       <label htmlFor={name} className="block text-sm font-medium">
         {label}
         {optional && <span className="font-normal text-muted"> (optional)</span>}
       </label>
+      {hint && (
+        <p id={hintId} className="mt-1 text-sm text-muted">
+          {hint}
+        </p>
+      )}
       <textarea
         id={name}
         name={name}
         rows={3}
         maxLength={1000}
         aria-invalid={errors?.length ? true : undefined}
-        aria-describedby={errors?.length ? errorId : undefined}
+        aria-describedby={[hint ? hintId : "", errors?.length ? errorId : ""].join(" ").trim() || undefined}
         className="mt-2 block w-full rounded-[var(--radius-sm)] border border-control bg-white px-4 py-3 text-base text-ink aria-[invalid]:border-error"
         {...props}
       />

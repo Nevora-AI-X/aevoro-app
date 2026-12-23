@@ -285,6 +285,10 @@
       // The hosted project does not read this file: paste the same subject and HTML into
       // Authentication > Emails > Reset password there.
       "template": {
+        "confirmation": {
+          "subject": "Confirm your email for AEVORO",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
         "recovery": {
           "subject": "Reset your AEVORO password",
           "content_path": "./supabase/templates/recovery.html"

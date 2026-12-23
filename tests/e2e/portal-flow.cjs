@@ -85,7 +85,7 @@ async function noOverflow(page) {
   await page.waitForTimeout(800);
   ok("Empty form shows errors", await seen(page, "Please check the highlighted fields."));
   ok("Age is required", await seen(page, "Enter your age in years"));
-  ok("Privacy consent is required", await seen(page, "Please read and accept the privacy notice"));
+  ok("Privacy consent is required", await seen(page, "Please tick this once you have read the privacy notice"));
 
   await page.getByLabel("Full name").fill("Aisyah Rahman");
   await page.getByLabel("Age", { exact: true }).fill("17");
@@ -95,6 +95,7 @@ async function noOverflow(page) {
   await page.locator('input[name="consentPrivacy"]').check();
   await page.locator('input[name="consentImages"]').check();
   await page.locator('input[name="consentReports"]').check();
+  await page.locator('input[name="consentTransfer"]').check();
   await page.getByRole("button", { name: "Create my skin record" }).click();
   await page.waitForTimeout(800);
   ok("Under-18 refused", await seen(page, "aged 18 and over"));
@@ -130,6 +131,7 @@ async function noOverflow(page) {
   await page.screenshot({ path: `${OUT}/profile-desktop.png`, fullPage: true });
 
   // Consents
+  await page.goto(BASE + "/portal/privacy");
   await page.locator('input[name="image_processing"]').uncheck();
   await page.locator('input[name="marketing"]').check();
   await page.getByRole("button", { name: "Save choices" }).click();
@@ -139,7 +141,7 @@ async function noOverflow(page) {
   ok("Marketing on after reload", await page.locator('input[name="marketing"]').isChecked());
   await page.goto(BASE + "/portal");
   ok("Dashboard explains photo consent is off", await seen(page, "Photo processing consent is switched off"));
-  await page.goto(BASE + "/portal/profile");
+  await page.goto(BASE + "/portal/privacy");
   await page.locator('input[name="image_processing"]').check();
   await page.getByRole("button", { name: "Save choices" }).click();
   await page.getByText("Your choices are saved.").waitFor();
@@ -199,7 +201,7 @@ async function noOverflow(page) {
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: state });
   const m = await mctx.newPage();
   m.on("pageerror", (e) => errors.push(`mobile ${m.url()}: ${e.message}`));
-  for (const [path, name] of [["/portal", "dashboard"], ["/portal/profile", "profile"], ["/portal/security", "security"], ["/privacy", "privacy"], ["/signup", "signup"]]) {
+  for (const [path, name] of [["/portal", "dashboard"], ["/portal/profile", "profile"], ["/portal/privacy", "privacy-choices"], ["/portal/security", "security"], ["/privacy", "privacy"], ["/signup", "signup"]]) {
     await m.goto(BASE + path);
     await m.waitForLoadState("networkidle");
     await m.waitForFunction(() => !document.body.innerText.includes("Loading"), null, { timeout: 6000 }).catch(() => {});

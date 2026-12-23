@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { AREA_GEOMETRY, areasFrom } from '@/lib/face-areas'
-import { admin, completeAssessment, latestProfile, newStaff, registeredCustomer, startAssessment } from './helpers'
+import { admin, completeAssessment, latestProfile, newStaff, registeredCustomer, startAssessment, EVERYTHING } from './helpers'
 
 const NOTICE = '2026-12-test'
 const canon = JSON.parse(readFileSync(new URL('../unit/fixtures/canonical-face.json', import.meta.url), 'utf8'))
@@ -9,7 +9,7 @@ const shapes = areasFrom(canon, 800, 800)
 
 async function linkedCustomer(label: string) {
   const c = await registeredCustomer(label)
-  const { error } = await c.client.rpc('link_clinic', { p_code: 'demo01', p_notice_version: NOTICE })
+  const { error } = await c.client.rpc('link_clinic', { p_code: 'demo01', p_notice_version: NOTICE, p_categories: EVERYTHING })
   expect(error).toBeNull()
   return c
 }
@@ -150,6 +150,7 @@ describe('Consultation answers', () => {
     expect(error).toBeNull()
     const answer = { consultation_id: consult!.id, customer_id: c.id, answered_by: c.id }
 
+    expect((await c.client.rpc('set_consent', { p_type: 'lifestyle_questionnaire', p_granted: true, p_notice_version: NOTICE })).error).toBeNull()
     const plain = await c.client.from('consultation_answers').insert({ ...answer, question_key: 'skin_goal', answer: { text: 'Even tone' }, is_health: false })
     expect(plain.error).toBeNull()
     const health = { ...answer, question_key: 'pregnant_or_breastfeeding', answer: { value: false }, is_health: true }

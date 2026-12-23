@@ -13,8 +13,9 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(new URL(next, origin));
   }
-  // The link expired or was opened in another browser. Email links are verified
-  // by Supabase before they reach us, so a sign-up confirmation still counts.
-  const fallback = next === "/reset-password" ? "/forgot-password" : "/login?confirmed=1";
+  // Supabase says so when the link was already used or is too old; then nothing was confirmed.
+  // Otherwise the link was good but opened in another browser, so a sign-up confirmation still counts.
+  const refused = !code || searchParams.has("error");
+  const fallback = next === "/reset-password" ? "/forgot-password" : refused ? "/confirm-email?link=expired" : "/login?confirmed=1";
   return NextResponse.redirect(new URL(fallback, origin));
 }

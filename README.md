@@ -103,7 +103,7 @@ SKIN_ENGINE=claude ANTHROPIC_API_KEY=test-key-not-real ANTHROPIC_BASE_URL=http:/
 node tests/e2e/ai-scan.cjs    # AI observations as levels, photo notes, PDF, comparison, monthly limit
 ```
 
-`scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, hands.jpg, and camera.y4m and hands.y4m videos). hands.jpg is MediaPipe's public hand sample photo (`woman_hands.jpg`), and hands.y4m is a camera video made from it. `website-scan.cjs` tests the marketing website's simple scan at `/` and also needs far.y4m (the face small in the picture) and side.y4m (the face off to one side). They are not committed. To rehearse an engine outage, start the app with `AEVORO_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
+`scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, hands.jpg, and camera.y4m and hands.y4m videos). portrait.jpg is a drawn face: `python3 tests/e2e/make-test-face.py portrait.jpg` (no real person's photo). hands.jpg is MediaPipe's public hand sample photo (`woman_hands.jpg`), and hands.y4m is a camera video made from it. `website-scan.cjs` tests the marketing website's simple scan at `/` and also needs far.y4m (the face small in the picture) and side.y4m (the face off to one side). `website-network.cjs` records every request the free scan makes and fails if a photo or anything else leaves the browser. They are not committed. To rehearse an engine outage, start the app with `AEVORO_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
 
 ## Third-party components
 

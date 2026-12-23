@@ -42,6 +42,7 @@ export function registration(overrides: Record<string, unknown> = {}) {
     p_consent_privacy: true,
     p_consent_image_processing: true,
     p_consent_report_storage: true,
+    p_consent_overseas_transfer: true,
     ...overrides,
   }
 }
@@ -137,3 +138,6 @@ export async function newStaff(
 }
 
 export const DEMO_CLINIC = '00000000-0000-4000-8000-000000000001'
+
+/** Every kind of information a customer can share with a clinic. */
+export const EVERYTHING = ['profile', 'reports', 'photos', 'lifestyle', 'health', 'history']

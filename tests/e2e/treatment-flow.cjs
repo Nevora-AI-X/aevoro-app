@@ -7,6 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { chromium } = require("playwright");
+const NOTICE_VERSION = require("./notice-version.cjs");
 const { createClient } = require("@supabase/supabase-js");
 const sharp = require("sharp");
 
@@ -57,8 +58,8 @@ async function customer() {
   await client.auth.signInWithPassword({ email: a.email, password: a.password });
   const reg = await client.rpc("register_customer", {
     p_full_name: "Test Treatment Client", p_age_years: 38, p_mobile: "+60 12-345 6789", p_country: "MY",
-    p_main_concerns: ["pigmentation", "texture"], p_notice_version: "e2e", p_consent_privacy: true,
-    p_consent_image_processing: true, p_consent_report_storage: true, p_sensitivities: "None known",
+    p_main_concerns: ["pigmentation", "texture"], p_notice_version: NOTICE_VERSION, p_consent_privacy: true,
+    p_consent_image_processing: true, p_consent_report_storage: true, p_consent_overseas_transfer: true, p_sensitivities: "None known",
   });
   if (reg.error) throw reg.error;
   return { ...a, code: reg.data };
@@ -109,14 +110,17 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await cp.waitForURL(/\/portal$/);
   await cp.goto(BASE + "/portal/treatments");
   ok("Customer sees no treatments yet", await seen(cp, "No treatments recorded yet."));
-  await cp.goto(BASE + "/portal/profile#clinic");
+  await cp.goto(BASE + "/portal/privacy#clinic");
   await cp.getByLabel("Clinic code").fill("nope99");
-  await cp.getByRole("button", { name: "Link my clinic" }).click();
+  await cp.getByRole("button", { name: "Find my clinic" }).click();
   ok("Unknown clinic code refused", await seen(cp, "We couldn't find a clinic with that code"));
   await cp.getByLabel("Clinic code").fill("demo01");
-  await cp.getByRole("button", { name: "Link my clinic" }).click();
-  ok("Customer links the clinic by code", await seen(cp, "Your record is now shared with AEVORO Demo Clinic."));
-  ok("Profile shows the linked clinic", await seen(cp, "Linked to"));
+  await cp.getByRole("button", { name: "Find my clinic" }).click();
+  ok("The clinic is named before anything is shared", (await seen(cp, "What AEVORO Demo Clinic can see")) && (await cp.locator('input[name="share"]:checked').count()) === 1);
+  for (const kind of ["reports", "photos", "lifestyle", "health", "history"]) await cp.locator(`input[name="share"][value="${kind}"]`).check();
+  await cp.getByRole("button", { name: "I agree, share with AEVORO Demo Clinic" }).click();
+  ok("Customer links the clinic by code", await seen(cp, "AEVORO Demo Clinic can see what you ticked."));
+  ok("Privacy page shows the linked clinic", await seen(cp, "Stop sharing with AEVORO Demo Clinic"));
 
   // 2. The professional must turn on two-step sign-in before any record opens.
   const sctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -299,8 +303,8 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await m.close();
 
   // 8. Unlinking ends the clinic's access at once.
-  await cp.goto(BASE + "/portal/profile#clinic");
-  await cp.getByRole("button", { name: "Stop sharing with this clinic" }).click();
+  await cp.goto(BASE + "/portal/privacy#clinic");
+  await cp.getByRole("button", { name: "Stop sharing with AEVORO Demo Clinic" }).click();
   ok("Customer can stop sharing", await seen(cp, "Your clinic can no longer see your record."));
   global.__page = sp;
   await sp.goto(`${BASE}/clinic/customers/${c.id}`);

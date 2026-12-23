@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { admin, DEMO_CLINIC, enableTwoStep, newStaff, registeredCustomer } from './helpers'
+import { admin, DEMO_CLINIC, enableTwoStep, newStaff, registeredCustomer, EVERYTHING } from './helpers'
 
 const NOTICE = '2026-12-test'
 
@@ -12,7 +12,7 @@ async function vyraId() {
 /** A customer who linked the demo clinic with its code, which also turns on clinic sharing. */
 async function linkedCustomer(label: string) {
   const c = await registeredCustomer(label)
-  const { data, error } = await c.client.rpc('link_clinic', { p_code: 'demo01', p_notice_version: NOTICE })
+  const { data, error } = await c.client.rpc('link_clinic', { p_code: 'demo01', p_notice_version: NOTICE, p_categories: EVERYTHING })
   expect(error).toBeNull()
   expect(data).toBe('AEVORO Demo Clinic')
   return c
@@ -42,7 +42,7 @@ describe('Clinic access needs two-step sign-in and the customer\'s link', () => 
     const { data: consent } = await admin.rpc('has_consent', { target: c.id, kind: 'clinic_sharing' })
     expect(consent).toBe(true)
 
-    const wrong = await c.client.rpc('link_clinic', { p_code: 'NOPE99', p_notice_version: NOTICE })
+    const wrong = await c.client.rpc('link_clinic', { p_code: 'NOPE99', p_notice_version: NOTICE, p_categories: EVERYTHING })
     expect(wrong.error?.message).toMatch(/Clinic code not found/)
     const codes = await c.client.from('clinics').select('code')
     expect(codes.error?.message).toMatch(/permission denied/)

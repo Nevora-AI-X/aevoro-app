@@ -25,11 +25,12 @@ async function PhotoContent({ params, searchParams }: PageProps<"/clinic/session
     .eq("id", id)
     .maybeSingle();
   if (!visit) notFound();
-  const [{ data: profile }, { data: consent }] = await Promise.all([
+  const [{ data: profile }, { data: consents }] = await Promise.all([
     supabase.from("current_profiles").select("full_name, age_years").eq("customer_id", visit.customer_id).maybeSingle(),
-    supabase.from("current_consents").select("granted").eq("customer_id", visit.customer_id).eq("consent_type", "image_processing").maybeSingle(),
+    supabase.from("current_consents").select("consent_type, granted").eq("customer_id", visit.customer_id).in("consent_type", ["image_processing", "overseas_transfer", "report_storage"]),
   ]);
   if (!profile) notFound();
+  const agreed = (type: string) => (consents ?? []).some((c) => c.consent_type === type && c.granted);
   const name = (visit.treatment_types as unknown as { name: string } | null)?.name ?? "Treatment";
 
   return (
@@ -52,8 +53,17 @@ async function PhotoContent({ params, searchParams }: PageProps<"/clinic/session
       )}
       {visit.status !== "active" ? (
         <Alert tone="error">This visit is marked as entered in error, so no photo can be added to it.</Alert>
-      ) : consent?.granted !== true ? (
+      ) : !agreed("image_processing") ? (
         <Alert tone="error">The client has switched off photo processing, so no photo can be analysed.</Alert>
+      ) : !agreed("overseas_transfer") ? (
+        <Alert tone="error">
+          The client needs to accept AEVORO&apos;s new privacy notice in their own account before a new photo can be analysed.
+        </Alert>
+      ) : !agreed("report_storage") ? (
+        <Alert tone="error">
+          The client has not agreed to saving photos, so a before or after photo can&apos;t be kept. They can change this on
+          their own Privacy page.
+        </Alert>
       ) : (
         <ScanFlow age={profile.age_years} submit={submitClinicScan.bind(null, id, timing)} audience="clinic" />
       )}

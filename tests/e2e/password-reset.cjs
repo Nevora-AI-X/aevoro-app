@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
+const NOTICE_VERSION = require("./notice-version.cjs");
 const { createClient } = require("@supabase/supabase-js");
 
 for (const line of fs.readFileSync(path.join(__dirname, "../../.env.local"), "utf8").split("\n")) {
@@ -48,8 +49,8 @@ async function account(label) {
   await client.auth.signInWithPassword({ email, password: OLD });
   const reg = await client.rpc("register_customer", {
     p_full_name: "Test Reset Client", p_age_years: 38, p_mobile: "+60 12-345 6789", p_country: "MY",
-    p_main_concerns: ["texture"], p_notice_version: "e2e", p_consent_privacy: true,
-    p_consent_image_processing: true, p_consent_report_storage: true,
+    p_main_concerns: ["texture"], p_notice_version: NOTICE_VERSION, p_consent_privacy: true,
+    p_consent_image_processing: true, p_consent_report_storage: true, p_consent_overseas_transfer: true,
   });
   if (reg.error) throw reg.error;
   return { email, client };

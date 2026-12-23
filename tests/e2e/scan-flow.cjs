@@ -7,6 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
+const NOTICE_VERSION = require("./notice-version.cjs");
 const { createClient } = require("@supabase/supabase-js");
 const sharp = require("sharp");
 
@@ -38,8 +39,8 @@ async function customer() {
   await client.auth.signInWithPassword({ email, password });
   const reg = await client.rpc("register_customer", {
     p_full_name: "Test Scan Customer", p_age_years: 34, p_mobile: "+60 12-345 6789", p_country: "MY",
-    p_main_concerns: ["pores"], p_notice_version: "e2e", p_consent_privacy: true,
-    p_consent_image_processing: true, p_consent_report_storage: true,
+    p_main_concerns: ["pores"], p_notice_version: NOTICE_VERSION, p_consent_privacy: true,
+    p_consent_image_processing: true, p_consent_report_storage: true, p_consent_overseas_transfer: true,
   });
   if (reg.error) throw reg.error;
   return { id: data.user.id, email, password };
@@ -204,13 +205,15 @@ async function upload(page, file) {
     const asked = await page.locator("fieldset").count();
     ok("Questionnaire asks a short, chosen set (3 to 12)", asked >= 3 && asked <= 12, String(asked));
     ok("Questionnaire starts with what matters to the client", (await page.locator("fieldset legend").first().innerText()).includes("matter most to you"));
-    ok("Health questions stay locked without consent", (await page.locator("fieldset[disabled]").count()) > 0);
+    ok("Every question stays locked before the client agrees", (await page.locator("fieldset:not([disabled])").count()) === 0);
+    await page.getByText("I choose to provide answers to AEVORO's optional lifestyle questionnaire").click();
+    ok("Health questions stay locked without their own consent", (await page.locator("fieldset[disabled]").count()) > 0);
     const concernsQ = page.locator("fieldset").first();
     await concernsQ.locator("label").nth(0).click();
     await concernsQ.locator("label").nth(1).click();
     const secondQ = page.locator("fieldset:not([disabled])").nth(1);
     await secondQ.locator("label").first().click();
-    await page.getByText("I agree that AEVORO may keep my health answers").click();
+    await page.getByText("I explicitly agree that AEVORO may collect and process the health information").click();
     const healthQ = page.locator("fieldset").last();
     ok("Consent unlocks the health questions", !(await healthQ.isDisabled()));
     await healthQ.locator("label").last().click();

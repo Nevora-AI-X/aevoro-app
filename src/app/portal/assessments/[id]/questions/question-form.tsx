@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Alert, Button, ButtonLink, Card } from "@/components/ui";
+import { CONSENTS } from "@/lib/notice";
 import { saveAnswers, type QuestionsState } from "./actions";
 
 export type FormQuestion = {
@@ -61,17 +62,35 @@ function Question({ q, locked }: { q: FormQuestion; locked: boolean }) {
   );
 }
 
+/** The agreement that opens one kind of question. */
+function Agree({ kind, on, onChange }: { kind: "lifestyle" | "health"; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer gap-4 rounded-[var(--radius-md)] border border-line bg-white p-4 has-[:checked]:border-action">
+      <input
+        type="checkbox"
+        name={`${kind}_consent`}
+        checked={on}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-1 size-5 shrink-0 accent-[#0B66D0]"
+      />
+      <span className="text-sm leading-relaxed">
+        {CONSENTS[kind === "health" ? "health_information" : "lifestyle_questionnaire"].wording} <span className="text-muted">Optional</span>
+      </span>
+    </label>
+  );
+}
+
 export function QuestionForm({
   assessmentId,
   questions,
-  healthConsent,
+  agreed,
 }: {
   assessmentId: string;
   questions: FormQuestion[];
-  healthConsent: boolean;
+  agreed: { lifestyle: boolean; health: boolean };
 }) {
   const [state, action, pending] = useActionState<QuestionsState, FormData>(saveAnswers, {});
-  const [consent, setConsent] = useState(healthConsent);
+  const [consent, setConsent] = useState(agreed);
   // Health questions come last, after the everyday ones.
   const sections = [...new Set(questions.map((q) => q.section))].sort(
     (a, b) => Number(questions.some((q) => q.section === a && q.health)) - Number(questions.some((q) => q.section === b && q.health)),
@@ -81,32 +100,18 @@ export function QuestionForm({
     <form action={action} className="space-y-6">
       <input type="hidden" name="assessment_id" value={assessmentId} />
       {state.message && <Alert tone="error">{state.message}</Alert>}
+      {!agreed.lifestyle && questions.some((q) => !q.health) && (
+        <Agree kind="lifestyle" on={consent.lifestyle} onChange={(lifestyle) => setConsent({ ...consent, lifestyle })} />
+      )}
       {sections.map((section) => {
         const qs = questions.filter((q) => q.section === section);
         const health = qs.some((q) => q.health);
         return (
           <Card key={section} className="space-y-6">
             <h2 className="font-display text-2xl font-light">{section}</h2>
-            {health && !healthConsent && (
-              <label className="flex cursor-pointer gap-4 rounded-[var(--radius-md)] border border-line bg-white p-4 has-[:checked]:border-action">
-                <input
-                  type="checkbox"
-                  name="health_consent"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-1 size-5 shrink-0 accent-[#0B66D0]"
-                />
-                <span>
-                  <span className="block font-medium">I agree that AEVORO may keep my health answers</span>
-                  <span className="mt-1 block text-sm text-muted">
-                    Health details are sensitive, so we only ask with your permission. They are used only to make your
-                    report safer and to help your skin professional. You can withdraw this on your profile at any time.
-                  </span>
-                </span>
-              </label>
-            )}
+            {health && !agreed.health && <Agree kind="health" on={consent.health} onChange={(health) => setConsent({ ...consent, health })} />}
             {qs.map((q) => (
-              <Question key={q.key} q={q} locked={q.health && !consent} />
+              <Question key={q.key} q={q} locked={!consent[q.health ? "health" : "lifestyle"]} />
             ))}
           </Card>
         );

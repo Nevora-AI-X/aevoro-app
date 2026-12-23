@@ -13,8 +13,8 @@ export async function completeRegistration(_prev: FormState, form: FormData): Pr
     consentPrivacy: form.get("consentPrivacy") ?? undefined,
     consentImages: form.get("consentImages") ?? undefined,
     consentReports: form.get("consentReports") ?? undefined,
+    consentTransfer: form.get("consentTransfer") ?? undefined,
     consentMarketing: form.get("consentMarketing") ?? undefined,
-    consentClinic: form.get("consentClinic") ?? undefined,
   };
   const parsed = registrationSchema.safeParse(raw);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: raw };
@@ -30,9 +30,9 @@ export async function completeRegistration(_prev: FormState, form: FormData): Pr
     p_notice_version: NOTICE_VERSION,
     p_consent_privacy: true,
     p_consent_image_processing: true,
-    p_consent_report_storage: true,
+    p_consent_report_storage: d.consentReports === "on",
+    p_consent_overseas_transfer: true,
     p_consent_marketing: d.consentMarketing === "on",
-    p_consent_clinic_sharing: d.consentClinic === "on",
     p_gender: d.gender ?? null,
     p_skin_type: d.skinType ?? null,
     p_skincare_routine: d.skincareRoutine ?? null,

@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
-import { carryOutDeletion } from "@/lib/deletion";
+import { carryOutDeletion, LegalHoldError } from "@/lib/deletion";
 import { newInviteToken } from "@/lib/invites";
 import { COUNTRIES } from "@/lib/options";
 import { siteOrigin } from "@/lib/site-url";
@@ -120,9 +120,44 @@ export async function finishDeletion(requestId: string): Promise<FormState> {
   try {
     await carryOutDeletion(createAdminClient(), requestId, user.id);
   } catch (e) {
+    if (e instanceof LegalHoldError) return { message: "This customer is on legal hold. Release the hold first." };
     console.error("Deletion not finished", requestId, e instanceof Error ? e.message : "unknown error");
     return { message: "The deletion didn't finish. Nothing is lost by trying again." };
   }
+  refresh();
+  return { ok: true };
+}
+
+/** Puts an account that stayed unused after its reminder on the deletion list. Needed only when it holds a clinic's entries. */
+export async function startInactiveDeletion(customerId: string): Promise<FormState> {
+  await requireAdmin();
+  const { error } = await (await createClient()).rpc("admin_request_inactive_deletion", { p_customer: customerId });
+  if (error) return { message: "This account has changed. Please refresh the page and check it again." };
+  refresh();
+  return { ok: true };
+}
+
+export async function placeHold(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const values = { code: text(form, "code").trim(), reason: text(form, "reason").trim() };
+  if (!values.code) return { errors: { code: ["Enter the customer ID"] }, values };
+  if (values.reason.length < 10 || values.reason.length > 500) {
+    return { errors: { reason: ["Say why the record must be kept, in 10 to 500 characters"] }, values };
+  }
+  const { error } = await (await createClient()).rpc("admin_place_hold", { p_customer_code: values.code, p_reason: values.reason });
+  if (error) {
+    if (/not found/.test(error.message)) return { errors: { code: ["No customer has this ID"] }, values };
+    if (/already has/.test(error.message)) return { errors: { code: ["This customer is already on hold"] }, values };
+    return { ...FAILED, values };
+  }
+  refresh();
+  return { ok: true, message: "The hold is active. This account can't be deleted until you release it." };
+}
+
+export async function releaseHold(holdId: string): Promise<FormState> {
+  await requireAdmin();
+  const { error } = await (await createClient()).rpc("admin_release_hold", { p_hold: holdId });
+  if (error) return FAILED;
   refresh();
   return { ok: true };
 }

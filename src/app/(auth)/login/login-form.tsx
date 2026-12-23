@@ -14,7 +14,16 @@ export function LoginForm() {
   return (
     <form action={action} className="space-y-5" noValidate>
       {confirmed && <Alert tone="success">Your email is confirmed. Please sign in.</Alert>}
-      {state.message && <Alert tone="error">{state.message}</Alert>}
+      {state.message && (
+        <Alert tone="error">
+          {state.message}{" "}
+          {state.values?.unconfirmed === true && (
+            <Link href="/confirm-email" className="font-medium text-action underline underline-offset-4">
+              Send a new link
+            </Link>
+          )}
+        </Alert>
+      )}
       <input type="hidden" name="next" value={params.get("next") ?? "/portal"} />
       <Field
         label="Email"

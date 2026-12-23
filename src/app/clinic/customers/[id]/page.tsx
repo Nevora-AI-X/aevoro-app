@@ -94,7 +94,7 @@ async function ClientRecord({ params }: { params: PageProps<"/clinic/customers/[
           <dl className="space-y-3">
             <Info label="Main concerns" value={profile.main_concerns.map((c: string) => labelFor(CONCERNS, c)).join(", ")} />
             <Info label="Skin type" value={profile.skin_type ? labelFor(SKIN_TYPES, profile.skin_type) : null} />
-            <Info label="Sensitivities or allergies" value={profile.sensitivities} />
+            <Info label="Known skin sensitivities" value={profile.sensitivities} />
             <Info label="Previous treatments" value={profile.previous_treatments} />
             <Info label="Skincare routine" value={profile.skincare_routine} />
           </dl>

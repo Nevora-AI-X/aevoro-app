@@ -11,8 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="manifest" href="site.webmanifest">
 <meta name="claude:search" content="A futuristic medical technology website for AEVORO, in ice white and deep navy with electric blue highlights. A full-screen hero shows a floating, rotating 3D concept device with interface graphics; an interactive exploded view separates it into labelled components you can click for details; then technology, an online skin scan where visitors upload a photo and get a scored report, a device shop with cart and test checkout, a development path, a partner enquiry form and contact. It feels like a premium hardware launch site in the style of a European medtech brand.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* ===== AEVORO design system ===== */
 :root{
@@ -483,7 +482,7 @@ dialog form{display:grid;gap:14px;padding:28px}
       <div class="sstat" id="sStat" hidden><span id="sStep">Reading your photo</span><b id="sPct">0%</b></div>
     </div>
     <p class="camnote" id="sCamNote" role="status" hidden></p>
-    <label class="consent"><input type="checkbox" id="sConsent"> <span>I agree to my photo being checked and analysed in this browser. It is never uploaded.</span></label>
+    <label class="consent"><input type="checkbox" id="sConsent"> <span>I agree that my photograph may be processed within my own browser to generate a temporary cosmetic skin-analysis result. AEVORO does not upload my photograph to its servers or to an external AI provider for this free scan.</span></label>
     <input id="sFile" type="file" accept="image/*" hidden>
     <input id="sCamFile" type="file" accept="image/*" capture="user" hidden>
     </div>
@@ -710,9 +709,10 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-interest]'
 const fx=$('sFx'),cx=fx.getContext('2d'),img=$('sImg'),frame=$('sFrame');
 let running=false;
 const steps=['Reading your photo','Mapping skin zones','Measuring tone and texture','Building your report'];
-// The full report lives in the AEVORO app. The GitHub Pages copy sends people to the app's own address;
+// The full report lives in the AEVORO app. The public website (aevoroscience.com, or its github.io address)
+// sends people to the app's own address;
 // the app's copy of this page links to its own pages.
-const APP=location.hostname.endsWith('github.io')?'https://aevoro.netlify.app':'';
+const APP=/(^|\.)github\.io$|^(www\.)?aevoroscience\.com$/.test(location.hostname)?'https://aevoro.netlify.app':'';
 $('sFull').href=APP+'/signup';$('sLogin').href=APP+'/login';
 // Photo checks with MediaPipe's face and hand models, served from this site (no third-party CDN).
 // They only judge whether a photo is usable: the whole face inside the oval, nothing covering it,

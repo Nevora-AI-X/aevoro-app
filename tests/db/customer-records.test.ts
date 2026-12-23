@@ -37,12 +37,14 @@ describe('Rule 1: every customer gets a unique AEVORO Customer ID', () => {
 })
 
 describe('Registration rules', () => {
-  it('requires the privacy, photo processing and report storage consents', async () => {
-    for (const missing of ['p_consent_privacy', 'p_consent_image_processing', 'p_consent_report_storage']) {
+  it('requires the notice, photo processing and overseas transfer, and nothing optional', async () => {
+    for (const missing of ['p_consent_privacy', 'p_consent_image_processing', 'p_consent_overseas_transfer']) {
       const u = await newUser('consent')
       const { error } = await u.client.rpc('register_customer', registration({ [missing]: false }))
-      expect(error?.message).toMatch(/consents are required/)
+      expect(error?.message).toMatch(/are required/)
     }
+    const minimal = await newUser('minimal')
+    expect((await minimal.client.rpc('register_customer', registration({ p_consent_report_storage: false }))).error).toBeNull()
   })
 
   it('requires age, and age must be 18 or over', async () => {
@@ -57,14 +59,12 @@ describe('Registration rules', () => {
     const c = await registeredCustomer('marketing')
     const { data } = await c.client.from('current_consents').select('consent_type, granted')
     const byType = Object.fromEntries((data ?? []).map((r) => [r.consent_type, r.granted]))
-    expect(byType).toMatchObject({
-      privacy_notice: true,
+    expect(byType).toEqual({
       image_processing: true,
       report_storage: true,
+      overseas_transfer: true,
       marketing: false,
-      clinic_sharing: false,
     })
-    expect(byType.ai_training).toBeUndefined()
   })
 
   it('does not let anonymous visitors register or read anything', async () => {
@@ -273,11 +273,7 @@ describe('Clinic access follows consent', () => {
     let seen = await pro.client.from('customers').select('id').eq('id', c.id)
     expect(seen.data).toEqual([])
 
-    const consent = await c.client.rpc('set_consent', {
-      p_type: 'clinic_sharing',
-      p_granted: true,
-      p_notice_version: '2026-12-test',
-    })
+    const consent = await c.client.rpc('link_clinic', { p_code: 'DEMO01', p_notice_version: '2026-12-test', p_categories: ['reports'] })
     expect(consent.error).toBeNull()
 
     seen = await pro.client.from('customers').select('id').eq('id', c.id)
@@ -297,7 +293,7 @@ describe('Clinic access follows consent', () => {
 
   it('customers cannot change the required consents or grant AI training here', async () => {
     const c = await registeredCustomer('consent-limits')
-    for (const type of ['privacy_notice', 'report_storage', 'ai_training']) {
+    for (const type of ['privacy_notice', 'overseas_transfer', 'ai_training']) {
       const { error } = await c.client.rpc('set_consent', { p_type: type, p_granted: true, p_notice_version: 'x' })
       expect(error?.message).toMatch(/cannot be changed here/)
     }
