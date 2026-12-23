@@ -105,6 +105,10 @@ node tests/e2e/ai-scan.cjs    # AI observations as levels, photo notes, PDF, com
 
 `scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, hands.jpg, and camera.y4m and hands.y4m videos). portrait.jpg is a drawn face: `python3 tests/e2e/make-test-face.py portrait.jpg` (no real person's photo). hands.jpg is MediaPipe's public hand sample photo (`woman_hands.jpg`), and hands.y4m is a camera video made from it. `website-scan.cjs` tests the marketing website's simple scan at `/` and also needs far.y4m (the face small in the picture) and side.y4m (the face off to one side). `website-network.cjs` records every request the free scan makes and fails if a photo or anything else leaves the browser. They are not committed. To rehearse an engine outage, start the app with `AEVORO_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
 
+## Website enquiry form
+
+`supabase/functions/enquiry` receives the form on aevoroscience.com and emails it to info@aevoroscience.com. It stores nothing about the sender. Deploy it to Supabase with "Verify JWT" off, and set one Edge Function secret, `ENQUIRY_SMTP_PASSWORD` (the mailbox's password). `claim_enquiry_slot` in the database allows at most 10 enquiries an hour, so they can't use up the mailbox's limit for password resets.
+
 ## Third-party components
 
 - MediaPipe Tasks Vision and the Face Landmarker model (Apache-2.0), served from this site, used only for photo checks in the browser.
