@@ -1,0 +1,39 @@
+{
+  "version": "5",
+  "specifiers": {
+    "npm:nodemailer@7.0.11": "7.0.11"
+  },
+  "npm": {
+    "nodemailer@7.0.11": {
+      "integrity": "sha512-gnXhNRE0FNhD7wPSCGhdNh46Hs6nm+uTyg+Kq0cZukNQiYdnCsoQjodNP9BQVG9XrcK/v6/MgpAPBUFyzh9pvw=="
+    }
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:@anthropic-ai/sdk@^1.23.0",
+        "npm:@mediapipe/tasks-vision@^1.5.0",
+        "npm:@react-pdf/renderer@^4.9.2",
+        "npm:@supabase/ssr@~0.12.7",
+        "npm:@supabase/supabase-js@^2.120.1",
+        "npm:@tailwindcss/turbopack@4.3.3",
+        "npm:@types/node@^22.20.8",
+        "npm:@types/nodemailer@^8.0.2",
+        "npm:@types/react-dom@19",
+        "npm:@types/react@19",
+        "npm:eslint-config-next@16.5.3",
+        "npm:eslint@10",
+        "npm:next@16.5.3",
+        "npm:nodemailer@^11.1.0",
+        "npm:react-dom@19.3.1",
+        "npm:react@19.3.1",
+        "npm:sharp@~0.35.6",
+        "npm:supabase@^3.7.0",
+        "npm:tailwindcss@4.3.3",
+        "npm:typescript@5",
+        "npm:vitest@^5.1.2",
+        "npm:zod@^4.6.7"
+      ]
+    }
+  }
+}

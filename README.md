@@ -109,6 +109,8 @@ node tests/e2e/ai-scan.cjs    # AI observations as levels, photo notes, PDF, com
 
 `supabase/functions/enquiry` receives the form on aevoroscience.com and emails it to info@aevoroscience.com. It stores nothing about the sender. Deploy it to Supabase with "Verify JWT" off, and set one Edge Function secret, `ENQUIRY_SMTP_PASSWORD` (the mailbox's password). `claim_enquiry_slot` in the database allows at most 10 enquiries an hour, so they can't use up the mailbox's limit for password resets.
 
+The same function runs the website newsletter. Someone who joins gets one personal code by email, for 6% off VYRA (never cartridges) on a first order. `newsletter_subscribers` keeps the address, the code and what they agreed to. At most 6 of these emails leave an hour, and one a day per address. When an order list arrives with a code, the email says if the code is real, whose it is and if it came with an earlier list. Send newsletters only to the addresses in the `newsletter_recipients` view (confirmed, and not stopped), each with its own stop link: `https://aevoroscience.com/#stop=<stop_token>`.
+
 ## Third-party components
 
 - MediaPipe Tasks Vision and the Face Landmarker model (Apache-2.0), served from this site, used only for photo checks in the browser.
