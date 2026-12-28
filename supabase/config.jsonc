@@ -456,7 +456,9 @@
 
   "functions": {
     // The website's enquiry form. Visitors have no account, so there is no sign-in to check.
-    "enquiry": { "verify_jwt": false }
+    "enquiry": { "verify_jwt": false },
+    // Online payment. Visitors have no account, and Stripe's own messages are checked by their signature.
+    "checkout": { "verify_jwt": false }
   },
 
   "edge_runtime": {

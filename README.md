@@ -111,6 +111,24 @@ node tests/e2e/ai-scan.cjs    # AI observations as levels, photo notes, PDF, com
 
 The same function runs the website newsletter. Someone who joins gets one personal code by email, for 6% off VYRA (never cartridges) on a first order, valid for 12 hours after the email. An address never gets a second code or more time. `newsletter_subscribers` keeps the address, the code and what they agreed to. At most 6 of these emails leave an hour, and one a day per address. When an order list arrives with a code, the email says if the code is real, whose it is and if it came with an earlier list. Send newsletters only to the addresses in the `newsletter_recipients` view (confirmed, and not stopped), each with its own stop link: `https://aevoroscience.com/#stop=<stop_token>`.
 
+## Online payment on the website
+
+`supabase/functions/checkout` takes payments for the cart on aevoroscience.com on Stripe's own payment page, so card details never reach AEVORO. It is built but switched off: `PAY_OPEN` in the website's `index.html` is `false`.
+
+- Prices, the bulk price and the 6% code are worked out in the function, never in the browser. A price change goes in two places: `CATALOG` in the function and `P` in the website's `index.html`.
+- `shop_orders` keeps what was ordered, the amounts and the status. Names, addresses, phones and emails stay in Stripe.
+- Only a signed message from Stripe marks an order as paid, and it emails info@aevoroscience.com once. A test order says TEST in that email.
+- A newsletter code can be in one open or paid order at a time.
+
+To try it in a Stripe sandbox, before any real payment:
+
+1. Apply the migration and deploy the function with "Verify JWT" off.
+2. Set the Edge Function secrets: `STRIPE_SECRET_KEY` (a sandbox key that may only write Checkout Sessions), `SHOP_SHIPPING_RM` (the flat delivery fee in ringgit, 0 for free) and, if you deliver outside Malaysia, `SHOP_SHIP_TO` (for example `MY,SG`). Without a delivery fee the function refuses to take payments.
+3. In Stripe, add a webhook to `https://<project>.supabase.co/functions/v1/checkout` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+4. Turn on cards and FPX in Stripe's payment method settings, and customer receipts in its email settings.
+
+Before `PAY_OPEN` becomes `true`: replace the sandbox key and webhook secret with live ones, publish the terms of sale, and update the privacy notice and terms on the website, which now say that no money is charged.
+
 ## Third-party components
 
 - MediaPipe Tasks Vision and the Face Landmarker model (Apache-2.0), served from this site, used only for photo checks in the browser.
