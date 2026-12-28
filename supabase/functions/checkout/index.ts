@@ -123,6 +123,8 @@ async function pay(req: Request): Promise<Response> {
 
     const session = await stripe().checkout.sessions.create({
       mode: "payment",
+      ui_mode: "hosted_page",
+      origin_context: "web",
       line_items: items.map((i) => ({
         quantity: i.quantity,
         price_data: {
@@ -195,7 +197,8 @@ async function fromStripe(req: Request, signature: string): Promise<Response> {
         const session = event.data.object, id = session.metadata?.order_id;
         if (!id || session.payment_status === "unpaid") break; // not from here, or the bank hasn't confirmed yet
         const paid = await rpc("shop_order_paid", { p_id: id, p_session: session.id });
-        if (paid?.notify) {
+        if (!paid) throw new Error(`a payment came for order ${id}, which doesn't match`); // Stripe shows it as failed and tries again
+        if (paid.notify) {
           await tellMailbox(paid, session);
           await rpc("shop_order_notified", { p_id: id });
         }

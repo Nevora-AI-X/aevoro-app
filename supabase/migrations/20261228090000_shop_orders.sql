@@ -69,8 +69,9 @@ declare
   v public.shop_orders;
   v_earlier timestamptz;
 begin
-  update public.shop_orders set status = 'paid', paid_at = coalesce(paid_at, now())
-    where id = p_id and stripe_session = p_session returning * into v;
+  -- Stripe's message can come before the payment page's id is saved: then it is saved here.
+  update public.shop_orders set status = 'paid', paid_at = coalesce(paid_at, now()), stripe_session = p_session
+    where id = p_id and coalesce(stripe_session, p_session) = p_session returning * into v;
   if not found then return null; end if;
   if v.code is not null and v.notified_at is null then
     select first_order_at into v_earlier from public.newsletter_subscribers where code = v.code;
