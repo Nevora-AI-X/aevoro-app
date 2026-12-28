@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { fetchPdf } from "@/lib/server-functions";
 
 const look =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-control px-5 text-[13px] font-medium uppercase tracking-[0.12em] text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-50";
@@ -24,15 +25,13 @@ export type ShareContact = {
  * - Share PDF hands the PDF file itself to the device's share sheet (WhatsApp, Mail, AirDrop…), where supported.
  */
 export function ShareReport({
-  pdfHref,
-  fileName,
+  assessmentId,
   message,
   subject,
   contact,
   audience,
 }: {
-  pdfHref: string;
-  fileName: string;
+  assessmentId: string;
   message: string;
   subject: string;
   contact: ShareContact | null;
@@ -59,12 +58,7 @@ export function ShareReport({
   }, [canShareFiles]);
 
   function load() {
-    pdf.current ??= fetch(pdfHref, { credentials: "same-origin" })
-      .then((r) => {
-        if (!r.ok) throw new Error(`PDF ${r.status}`);
-        return r.blob();
-      })
-      .then((blob) => new File([blob], fileName, { type: "application/pdf" }));
+    pdf.current ??= fetchPdf(assessmentId, "report");
     pdf.current.catch(() => {
       pdf.current = null;
     });

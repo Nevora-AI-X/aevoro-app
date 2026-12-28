@@ -159,7 +159,7 @@ async function setUpTwoStep(page) {
   ok("The professional reaches the clinic area with the clinic's code", await seen(pp, clinic.code));
   await out.goto(link);
   ok("The used link no longer works", await seen(out, "This link is no longer valid."));
-  await out.goto(BASE + "/join/not-a-real-link");
+  await out.goto(BASE + "/join#not-a-real-link");
   ok("A made-up link doesn't work", await seen(out, "This link is no longer valid."));
   await pp.goto(BASE + "/admin");
   await pp.waitForURL(/\/clinic$/);
@@ -171,7 +171,7 @@ async function setUpTwoStep(page) {
   ok("The professional sees the linked client", await seen(pp, "Test Linked Client"));
   await ap.goto(BASE + "/admin");
   await ap.getByRole("link", { name: clinicName }).click();
-  await ap.waitForURL(/\/admin\/clinics\//);
+  await ap.waitForURL(/\/admin\/clinics\?id=/);
   ok("Clinic page shows the professional", await seen(ap, proEmail));
   await ap.screenshot({ path: `${OUT}/admin-clinic-detail.png`, fullPage: true });
   await ap.getByRole("button", { name: "Switch off clinic" }).click();
@@ -182,7 +182,7 @@ async function setUpTwoStep(page) {
   await ap.getByRole("button", { name: "Switch on clinic" }).waitFor();
   ok("The clinic shows as off", await seen(ap, "Access off"));
   await ap.screenshot({ path: `${OUT}/admin-clinic-off.png`, fullPage: true });
-  await pp.goto(`${BASE}/clinic/customers/${c.id}`);
+  await pp.goto(`${BASE}/clinic/customers?id=${c.id}`);
   await pp.waitForURL(/\/clinic\/setup$/);
   ok("The signed-in professional is stopped at once, with the reason", await seen(pp, "Your access to the clinic area is switched off"));
   await cp.goto(BASE + "/portal");
@@ -212,7 +212,7 @@ async function setUpTwoStep(page) {
 
   // 6. Phone layout.
   await ap.setViewportSize({ width: 390, height: 844 });
-  for (const p of ["/admin", `/admin/clinics/${clinic.id}`]) {
+  for (const p of ["/admin", `/admin/clinics?id=${clinic.id}`]) {
     await ap.goto(BASE + p);
     await seen(ap, clinicName);
     const wide = await ap.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

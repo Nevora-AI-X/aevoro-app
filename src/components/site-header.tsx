@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { SignOutButton } from "@/components/sign-out-button";
 
 const NAV = {
   portal: [
@@ -46,11 +47,7 @@ export function SiteHeader({ showNav = true, area = "portal" }: { showNav?: bool
                 {item.label}
               </Link>
             ))}
-          <form action="/auth/signout" method="post">
-            <button type="submit" className="rounded-full px-3 py-2 text-muted hover:bg-white hover:text-ink">
-              Sign out
-            </button>
-          </form>
+          <SignOutButton className="rounded-full px-3 py-2 text-muted hover:bg-white hover:text-ink" />
         </nav>
       </div>
     </header>

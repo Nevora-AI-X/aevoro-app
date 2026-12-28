@@ -1,10 +1,10 @@
 import "server-only";
 import { renderToBuffer } from "@react-pdf/renderer";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { interpretAssessment } from "@/lib/interpret/load";
 import { buildPlan, insightsAreDraft } from "@/lib/plan/build";
 import { topicsFrom } from "@/lib/questionnaire/select";
 import { attachmentHeader } from "@/lib/report/file-name";
-import { createClient } from "@/lib/supabase/server";
 import { DermDocument, type DermMode } from "./derm-document";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -16,15 +16,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
  * security). Staff may download either mode, drafts included, marked DRAFT. Clients get the
  * client mode only once every block it uses is approved.
  */
-export async function insightsPdf(id: string, viewer: "customer" | "staff", requested: DermMode) {
+export async function insightsPdf(supabase: SupabaseClient, userId: string, id: string, requested: DermMode) {
   if (!UUID.test(id)) return new Response("Not found", { status: 404 });
-  const supabase = await createClient();
   const { data: a } = await supabase
     .from("skin_assessments")
     .select("id, customer_id, status, report_number, full_name_at_assessment, age_at_assessment, assessed_at, is_demo")
     .eq("id", id)
     .maybeSingle();
   if (!a || a.status !== "completed") return new Response("Not found", { status: 404 });
+  const viewer = a.customer_id === userId ? "customer" : "staff";
   const mode: DermMode = viewer === "staff" ? requested : "client";
   if (viewer === "staff") {
     // Every record a professional opens is audited; refused if the client no longer shares it.

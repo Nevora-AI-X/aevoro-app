@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { vitePlugin as assetBytes } from './scripts/asset-bytes.mjs'
 
 export default defineConfig({
+  plugins: [assetBytes],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -16,5 +18,7 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 60_000,
     fileParallelism: false,
+    // Its .wasm files go through the plugin above, as in the server functions.
+    server: { deps: { inline: [/@jsquash/] } },
   },
 })

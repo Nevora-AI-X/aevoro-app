@@ -1,13 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { Card } from "@/components/ui";
 import { loadProgress } from "@/lib/progress/load";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
+import { live } from "@/components/live";
 
 const MARK = { less_visible: "Less visible", about_the_same: "About the same", more_visible: "More visible" } as const;
 
 /** Progress across the customer's scans: neutral words, only between photos fair to compare. */
-export async function ProgressCard({ customerId, hrefFor, staff }: { customerId: string; hrefFor: (id: string) => string; staff: boolean }) {
-  const supabase = await createClient();
+export const ProgressCard = live(async (_query, { customerId, hrefFor, staff }: { customerId: string; hrefFor: (id: string) => string; staff: boolean }) => {
+  const supabase = createClient();
   const p = await loadProgress(supabase, customerId);
   if (!p) return null;
   const apart = p.daysApart === 0 ? "the same day" : p.daysApart === 1 ? "1 day apart" : `${p.daysApart} days apart`;
@@ -62,4 +65,4 @@ export async function ProgressCard({ customerId, hrefFor, staff }: { customerId:
       <p className="text-xs text-muted">{p.note}</p>
     </Card>
   );
-}
+});

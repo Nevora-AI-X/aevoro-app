@@ -456,7 +456,12 @@
 
   "functions": {
     // The website's enquiry form. Visitors have no account, so there is no sign-in to check.
-    "enquiry": { "verify_jwt": false }
+    "enquiry": { "verify_jwt": false },
+    // Each of these checks the signed-in person (or the daily key) itself. Built by `npm run build:functions`.
+    "account": { "verify_jwt": false, "entrypoint": "./functions/account/index.js" },
+    "scan": { "verify_jwt": false, "entrypoint": "./functions/scan/index.js" },
+    "report": { "verify_jwt": false, "entrypoint": "./functions/report/index.js" },
+    "daily": { "verify_jwt": false, "entrypoint": "./functions/daily/index.js" }
   },
 
   "edge_runtime": {

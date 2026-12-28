@@ -1,8 +1,6 @@
-"use server";
-
-import { refresh } from "next/cache";
+import { refresh } from "@/lib/refresh";
 import { requireCustomer } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { beginTotp, finishTotp, type Enrollment } from "@/lib/two-step";
 import { passwordSchema, type FormState } from "@/lib/validation";
 
@@ -23,7 +21,7 @@ export async function confirmTotpEnrollment(_prev: FormState, form: FormData): P
 
 export async function removeTotp(_prev: FormState, form: FormData): Promise<FormState> {
   await requireCustomer();
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase.auth.mfa.unenroll({ factorId: String(form.get("factorId") ?? "") });
   if (error) return { message: "We couldn't turn off two-step sign-in. Sign out, sign in again and retry." };
   refresh();
@@ -35,7 +33,7 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
   const parsed = passwordSchema.safeParse(form.get("password"));
   if (!parsed.success) return { errors: { password: parsed.error.issues.map((i) => i.message) } };
   if (form.get("confirm") !== parsed.data) return { errors: { confirm: ["The two passwords don't match"] } };
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data });
   if (error) {
     if (error.code === "same_password") return { errors: { password: ["Choose a password you haven't used here before"] } };

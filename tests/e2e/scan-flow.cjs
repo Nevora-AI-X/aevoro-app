@@ -125,7 +125,7 @@ async function upload(page, file) {
     await page.evaluate(() => scrollTo(0, 0));
     await page.screenshot({ path: `${SHARE}/scan-check-desktop.png`, fullPage: true });
     await page.getByRole("button", { name: "Use this photo" }).click();
-    await page.waitForURL(/\/portal\/assessments\/[0-9a-f-]+\?new=1/, { timeout: 30000 });
+    await page.waitForURL(/\/\/portal\/assessments\?id=[0-9a-f-]+&new=1/, { timeout: 30000 });
     await seen(page, "What the photo shows");
     ok("Results say DEMO DATA", await seen(page, "These numbers come from the test engine"));
     ok("Saved as assessment 1", await seen(page, "Skin analysis 1"));
@@ -200,7 +200,7 @@ async function upload(page, file) {
 
     // VYRA smart questionnaire: optional, chosen from the findings, health only with consent.
     await page.getByRole("link", { name: "Answer the questions" }).click();
-    await page.waitForURL(/\/questions$/);
+    await page.waitForURL(/\/questions\?id=/);
     await seen(page, "A few questions about you");
     const asked = await page.locator("fieldset").count();
     ok("Questionnaire asks a short, chosen set (3 to 12)", asked >= 3 && asked <= 12, String(asked));
@@ -220,7 +220,7 @@ async function upload(page, file) {
     await page.evaluate(() => scrollTo(0, 0));
     await page.screenshot({ path: `${SHARE}/questionnaire-desktop.png`, fullPage: true });
     await page.getByRole("button", { name: "Save my answers" }).click();
-    await page.waitForURL(/\?answered=1/, { timeout: 15000 });
+    await page.waitForURL(/&answered=1/, { timeout: 15000 });
     ok("Answers saved, back on the results", await seen(page, "Your answers are saved"));
     const { data: consults } = await admin.from("consultations").select("id, form_version").eq("assessment_id", assessmentId);
     const { data: answerRows } = await admin.from("consultation_answers").select("question_key, answer, is_health").eq("customer_id", c.id);
@@ -233,10 +233,10 @@ async function upload(page, file) {
     const { data: hc } = await admin.from("current_consents").select("granted").eq("customer_id", c.id).eq("consent_type", "health_information").single();
     ok("Health consent recorded", hc.granted === true);
     await page.getByRole("link", { name: "Change my answers" }).click();
-    await page.waitForURL(/\/questions$/);
+    await page.waitForURL(/\/questions\?id=/);
     ok("Saved answers shown when coming back", (await page.locator("fieldset input:checked").count()) === 4);
     await page.getByRole("link", { name: "Skip for now" }).click();
-    await page.waitForURL(/\/assessments\/[0-9a-f-]+$/);
+    await page.waitForURL(/\/assessments\?id=[0-9a-f-]+$/);
 
     const { data: a } = await admin.from("skin_assessments").select("*").eq("customer_id", c.id).single();
     const { data: profiles } = await admin.from("customer_profiles").select("version, age_years").eq("customer_id", c.id).order("version");
@@ -259,7 +259,7 @@ async function upload(page, file) {
     await page.getByRole("button", { name: "Use this photo" }).waitFor({ timeout: 10000 });
     ok("Camera photo shows the checks", (await seen(page, "Face centred")) && (await seen(page, "In focus")));
     await page.getByRole("button", { name: "Use this photo" }).click();
-    await page.waitForURL(/\/portal\/assessments\//, { timeout: 30000 });
+    await page.waitForURL(/\/portal\/assessments\?id=/, { timeout: 30000 });
     ok("Camera photo saved as assessment 2", await seen(page, "Skin analysis 2"));
     ok("Two assessments, none replaced", (await count(c.id)) === 2);
 
@@ -271,13 +271,13 @@ async function upload(page, file) {
     ok("Dashboard counts 2 reports", await seen(page, "Report history") && (await page.locator("text=Skin reports").locator("..").innerText()).includes("2"));
     ok("Dashboard shows progress across the two scans, with the cause disclaimer", (await seen(page, "Your progress")) && (await seen(page, "can't tell what caused them")));
     ok("Progress never claims improvement", !/improv|worse|better/i.test(await page.locator("main").innerText()));
-    ok("History links to both analyses", (await page.locator('a[href^="/portal/assessments/"]').count()) >= 2);
+    ok("History links to both analyses", (await page.locator('a[href^="/portal/assessments?id="]').count()) >= 2);
 
     // Phone sizes, with the test photo blurred in shared screenshots.
     const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ["camera"], storageState: await ctx.storageState() });
     let p = await m.newPage();
     p.on("pageerror", (e) => errors.push(`mobile ${p.url()}: ${e.message}`));
-    await p.goto(`${BASE}/portal/assessments/${a.id}`);
+    await p.goto(`${BASE}/portal/assessments?id=${a.id}`);
     await seen(p, "What the photo shows");
     ok("Results fit a phone screen", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await p.addStyleTag({ content: 'img[alt="Your scan photo"]{filter:blur(18px)}' });

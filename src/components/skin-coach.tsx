@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button, Card, Eyebrow, PageTitle } from "@/components/ui";
@@ -5,15 +7,16 @@ import { answerQuestion, COACH_STATUS, suggestedQuestions } from "@/lib/coach/co
 import { interpretAssessment } from "@/lib/interpret/load";
 import { buildPlan, insightsAreDraft } from "@/lib/plan/build";
 import { topicsFrom } from "@/lib/questionnaire/select";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
+import { live } from "@/components/live";
 
 /**
  * The VYRA Skin Coach for one analysis. Answers come only from reviewed answer blocks filled with
  * this client's results; nothing is written by AI. Staff can preview it while it is a draft;
  * clients see it only once every answer and the content behind it are approved.
  */
-export async function SkinCoach({ id, staff, question, base }: { id: string; staff: boolean; question: string; base: string }) {
-  const supabase = await createClient();
+export const SkinCoach = live(async (_query, { id, staff, question, base }: { id: string; staff: boolean; question: string; base: string }) => {
+  const supabase = createClient();
   const { data: a } = await supabase.from("skin_assessments").select("status, assessment_number").eq("id", id).maybeSingle();
   if (!a || a.status !== "completed") notFound();
   const [{ answers, result }, { data: saved }] = await Promise.all([
@@ -40,6 +43,7 @@ export async function SkinCoach({ id, staff, question, base }: { id: string; sta
       </div>
       <Card className="space-y-5">
         <form method="get" action={base} className="flex flex-wrap gap-3">
+          <input type="hidden" name="id" value={id} />
           <label htmlFor="coach-q" className="sr-only">
             Your question
           </label>
@@ -55,7 +59,7 @@ export async function SkinCoach({ id, staff, question, base }: { id: string; sta
         </form>
         <div className="flex flex-wrap gap-2">
           {suggestedQuestions(context).map((s) => (
-            <Link key={s} href={`${base}?q=${encodeURIComponent(s)}`} className="rounded-full border border-control bg-white px-4 py-2 text-sm hover:border-action">
+            <Link key={s} href={`${base}?id=${id}&q=${encodeURIComponent(s)}`} className="rounded-full border border-control bg-white px-4 py-2 text-sm hover:border-action">
               {s}
             </Link>
           ))}
@@ -71,4 +75,4 @@ export async function SkinCoach({ id, staff, question, base }: { id: string; sta
       </Card>
     </div>
   );
-}
+});

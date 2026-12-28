@@ -1,23 +1,25 @@
+"use client";
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionPlan } from "@/components/action-plan";
 import { DermInsights } from "@/components/derm-insights";
+import { DownloadButton } from "@/components/download-button";
 import { FacialMap, type MapRegion, type ZoneMetric } from "@/components/facial-map";
 import { ShareReport } from "@/components/share-report";
 import { SkinConsult } from "@/components/skin-consult";
 import { Alert, ButtonLink, Card, Eyebrow, PageTitle } from "@/components/ui";
-import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines";
+import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines/names";
 import { firstName, formatDate, formatDateTime } from "@/lib/format";
 import { isShowable, LEVELS, METRIC_INFO, readingBand, readingOf, type Level, type MetricKey, type Reading, type Zone } from "@/lib/metrics";
 import { loadAnswers, loadRegionFindings } from "@/lib/interpret/load";
 import { consultIsLive, consultReport } from "@/lib/report/consult";
 import { photoCautions, photoNotesFrom } from "@/lib/photo-notes";
 import { whatsappNumber } from "@/lib/phone";
-import { reportFileName } from "@/lib/report/file-name";
-import { siteOrigin } from "@/lib/site-url";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { fetchPdf, photoLink } from "@/lib/server-functions";
+import { createClient } from "@/lib/supabase/client";
 import { sessionLabel, TIMING_LABEL, type Timing } from "@/lib/treatments";
+import { live } from "@/components/live";
 
 function ScoreBar({ score }: { score: number }) {
   return (
@@ -44,7 +46,7 @@ function LevelMeter({ level }: { level: Level }) {
  * and the clinic view. Data is read with the viewer's row-level security, so it shows nothing to
  * anyone who may not see this customer.
  */
-export async function AssessmentDetail({
+export const AssessmentDetail = live(async (_query, {
   id,
   viewer,
   customerCode,
@@ -56,16 +58,16 @@ export async function AssessmentDetail({
   customerCode: string;
   isNew?: boolean;
   answered?: boolean;
-}) {
-  const supabase = await createClient();
+}) => {
+  const supabase = createClient();
   const { data: a } = await supabase.from("skin_assessments").select("*").eq("id", id).maybeSingle();
   if (!a || a.status !== "completed") notFound();
 
   const staff = viewer === "staff";
-  const [{ data: metrics }, { data: regions }, { data: image }, { data: report }, { data: link }, { data: profile }, origin] = await Promise.all([
+  const [{ data: metrics }, { data: regions }, { data: image }, { data: report }, { data: link }, { data: profile }] = await Promise.all([
     supabase.from("skin_metrics").select("metric_key, zone, score, estimate, category").eq("assessment_id", id),
     supabase.from("facial_analysis_regions").select("zone, outline").eq("assessment_id", id),
-    supabase.from("assessment_images").select("storage_path, width, height").eq("assessment_id", id).eq("kind", "capture").maybeSingle(),
+    supabase.from("assessment_images").select("width, height").eq("assessment_id", id).eq("kind", "capture").maybeSingle(),
     supabase.from("report_documents").select("sha256, generated_at").eq("assessment_id", id).order("version", { ascending: false }).limit(1).maybeSingle(),
     supabase
       .from("treatment_photos")
@@ -73,7 +75,6 @@ export async function AssessmentDetail({
       .eq("assessment_id", id)
       .maybeSingle(),
     supabase.from("current_profiles").select("full_name, email, mobile, country").eq("customer_id", a.customer_id).maybeSingle(),
-    siteOrigin(),
   ]);
   const [{ findings }, answers, { data: scanProfile }] = await Promise.all([
     loadRegionFindings(supabase, id),
@@ -89,11 +90,7 @@ export async function AssessmentDetail({
     treatment_sessions: { session_number: number; treatment_types: { name: string } | null; clinics: { name: string } | null } | null;
   } | null;
 
-  let photoUrl: string | null = null;
-  if (image) {
-    const { data } = await createAdminClient().storage.from("assessment-images").createSignedUrl(image.storage_path, 300);
-    photoUrl = data?.signedUrl ?? null;
-  }
+  const photoUrl = image ? await photoLink(id) : null;
 
   const supported = ENGINE_SUPPORTED[a.provider] ?? [];
   // Only measurements this engine really produces, and never hidden ones such as skin age when it is off.
@@ -123,12 +120,11 @@ export async function AssessmentDetail({
   const quality = a.capture_quality as { source?: string; measures?: { brightness?: number } };
 
   // Sending the report: a ready message with a secure link (the client signs in), or the PDF itself.
-  const pdfHref = `/${staff ? "clinic" : "portal"}/assessments/${a.id}/report`;
   const reportDate = formatDate(a.assessed_at);
   const demoNote = a.is_demo ? " This is a DEMO DATA test report, not a real skin analysis." : "";
   const shareMessage =
     `Hi ${firstName(profile?.full_name ?? a.full_name_at_assessment)}, your AEVORO skin analysis report from ${reportDate} ` +
-    `(${a.report_number}) is ready. Sign in to your AEVORO account to view and download it: ${origin}/portal/assessments/${a.id}` +
+    `(${a.report_number}) is ready. Sign in to your AEVORO account to view and download it: ${location.origin}/portal/assessments?id=${a.id}` +
     demoNote;
   const shareSubject = `${a.is_demo ? "[DEMO DATA] " : ""}Your AEVORO skin analysis report, ${reportDate}`;
 
@@ -174,7 +170,7 @@ export async function AssessmentDetail({
           <p className="text-sm text-muted">
             Clinic photo at {visit.treatment_sessions.clinics?.name ?? "the clinic"}:{" "}
             <Link
-              href={staff ? `/clinic/sessions/${visit.session_id}` : "/portal/treatments"}
+              href={staff ? `/clinic/sessions?id=${visit.session_id}` : "/portal/treatments"}
               className="text-action underline-offset-4 hover:underline"
             >
               {sessionLabel(visit.treatment_sessions.treatment_types?.name ?? "Treatment", visit.treatment_sessions.session_number)}
@@ -257,7 +253,7 @@ export async function AssessmentDetail({
               : "Optional, about 2 minutes. A photo can't show your habits, so your answers help your report explain what may be affecting your skin. Nothing is guessed."}
           </p>
           {!staff && (
-            <ButtonLink variant="secondary" href={`/portal/assessments/${id}/questions`}>
+            <ButtonLink variant="secondary" href={`/portal/assessments/questions?id=${id}`}>
               {answerCount ? "Change my answers" : "Answer the questions"}
             </ButtonLink>
           )}
@@ -281,17 +277,14 @@ export async function AssessmentDetail({
             {staff ? "The client's" : "Your"} AEVORO report for this analysis. It was made once, on the day of the scan,
             and is never changed.
           </p>
-          <ButtonLink variant="secondary" href={pdfHref} download>
-            Download PDF
-          </ButtonLink>
+          <DownloadButton file={() => fetchPdf(id, "report")}>Download PDF</DownloadButton>
           {report && (
             <p className="text-xs text-muted">
               Fingerprint <span className="data break-all">{report.sha256.slice(0, 16)}</span>
             </p>
           )}
           <ShareReport
-            pdfHref={pdfHref}
-            fileName={reportFileName(a)}
+            assessmentId={id}
             message={shareMessage}
             subject={shareSubject}
             audience={staff ? "staff" : "customer"}
@@ -311,7 +304,7 @@ export async function AssessmentDetail({
         appearance in a photo taken on {formatDate(a.assessed_at)}. It is not a medical diagnosis.
       </p>
       {staff ? (
-        <Link href={`/clinic/customers/${a.customer_id}`} className="inline-block text-action underline-offset-4 hover:underline">
+        <Link href={`/clinic/customers?id=${a.customer_id}`} className="inline-block text-action underline-offset-4 hover:underline">
           Back to the client record
         </Link>
       ) : (
@@ -321,5 +314,5 @@ export async function AssessmentDetail({
       )}
     </div>
   );
-}
+});
 

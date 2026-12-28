@@ -5,26 +5,27 @@
   "scripts": {
     "predev": "node scripts/copy-mediapipe.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-mediapipe.mjs && node scripts/migrate-database.mjs",
+    "prebuild": "node scripts/copy-mediapipe.mjs",
     "build": "next build",
-    "start": "next start",
+    "start": "wrangler dev --port 3000",
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "node tests/e2e/portal-flow.cjs",
     "db:start": "supabase start -x realtime,studio,edge-runtime,logflare,vector,imgproxy,postgres-meta,supavisor",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset",
+    "build:functions": "node scripts/build-functions.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
+    "@jsquash/jpeg": "^1.6.0",
     "@mediapipe/tasks-vision": "^1.5.0",
     "@react-pdf/renderer": "^4.9.2",
-    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "next": "16.5.3",
     "nodemailer": "^11.1.0",
+    "pdfkit": "^0.21.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -33,11 +34,14 @@
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "sharp": "^0.35.6",
     "supabase": "^3.7.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

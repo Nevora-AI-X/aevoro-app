@@ -1,9 +1,7 @@
-"use server";
-
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { NOTICE_VERSION } from "@/lib/options";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { fieldErrors, profileFields, registrationSchema, type FormState } from "@/lib/validation";
 
 export async function completeRegistration(_prev: FormState, form: FormData): Promise<FormState> {
@@ -20,7 +18,7 @@ export async function completeRegistration(_prev: FormState, form: FormData): Pr
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: raw };
 
   const d = parsed.data;
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase.rpc("register_customer", {
     p_full_name: d.fullName,
     p_age_years: d.age,

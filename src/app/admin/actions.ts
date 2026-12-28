@@ -1,14 +1,10 @@
-"use server";
-
-import { refresh } from "next/cache";
+import { refresh } from "@/lib/refresh";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
-import { carryOutDeletion, LegalHoldError } from "@/lib/deletion";
 import { newInviteToken } from "@/lib/invites";
 import { COUNTRIES } from "@/lib/options";
-import { siteOrigin } from "@/lib/site-url";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { callFunction } from "@/lib/server-functions";
+import { createClient } from "@/lib/supabase/client";
 import { fieldErrors, type FormState } from "@/lib/validation";
 
 /** The link is shown once, right after it is made: only its fingerprint is stored. */
@@ -49,8 +45,8 @@ export async function addClinic(_prev: InviteState, form: FormData): Promise<Inv
   const parsed = clinicSchema.safeParse(values);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
   const { clinicName, country, purchaseReference, fullName, email } = parsed.data;
-  const { token, hash } = newInviteToken();
-  const supabase = await createClient();
+  const { token, hash } = await newInviteToken();
+  const supabase = createClient();
   const { error } = await supabase.rpc("admin_add_clinic", {
     p_name: clinicName,
     p_country: country,
@@ -61,7 +57,7 @@ export async function addClinic(_prev: InviteState, form: FormData): Promise<Inv
   });
   if (error) return inviteError(error, values);
   refresh();
-  return { ok: true, invite: { link: `${await siteOrigin()}/join/${token}`, fullName, email, clinicName } };
+  return { ok: true, invite: { link: `${location.origin}/join#${token}`, fullName, email, clinicName } };
 }
 
 /** Invites another professional. For someone who hasn't joined yet, the new link replaces their old one. */
@@ -70,8 +66,8 @@ export async function inviteProfessional(clinicId: string, clinicName: string, _
   const values = { fullName: text(form, "fullName"), email: text(form, "email").trim() };
   const parsed = personSchema.safeParse(values);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
-  const { token, hash } = newInviteToken();
-  const supabase = await createClient();
+  const { token, hash } = await newInviteToken();
+  const supabase = createClient();
   const { error } = await supabase.rpc("admin_invite_professional", {
     p_clinic: clinicId,
     p_full_name: parsed.data.fullName,
@@ -80,14 +76,14 @@ export async function inviteProfessional(clinicId: string, clinicName: string, _
   });
   if (error) return inviteError(error, values);
   refresh();
-  return { ok: true, invite: { link: `${await siteOrigin()}/join/${token}`, ...parsed.data, clinicName } };
+  return { ok: true, invite: { link: `${location.origin}/join#${token}`, ...parsed.data, clinicName } };
 }
 
 const FAILED: FormState = { message: "We couldn't save this. Please try again." };
 
 export async function cancelInvite(inviteId: string): Promise<FormState> {
   await requireAdmin();
-  const { error } = await (await createClient()).rpc("admin_cancel_invite", { p_invite: inviteId });
+  const { error } = await createClient().rpc("admin_cancel_invite", { p_invite: inviteId });
   if (error) return FAILED;
   refresh();
   return { ok: true };
@@ -95,7 +91,7 @@ export async function cancelInvite(inviteId: string): Promise<FormState> {
 
 export async function setClinicActive(clinicId: string, active: boolean): Promise<FormState> {
   await requireAdmin();
-  const { error } = await (await createClient()).rpc("admin_set_clinic_active", { p_clinic: clinicId, p_active: active });
+  const { error } = await createClient().rpc("admin_set_clinic_active", { p_clinic: clinicId, p_active: active });
   if (error) return FAILED;
   refresh();
   return { ok: true };
@@ -103,26 +99,24 @@ export async function setClinicActive(clinicId: string, active: boolean): Promis
 
 export async function setProfessionalActive(userId: string, active: boolean): Promise<FormState> {
   await requireAdmin();
-  const { error } = await (await createClient()).rpc("admin_set_professional_active", { p_user: userId, p_active: active });
+  const { error } = await createClient().rpc("admin_set_professional_active", { p_user: userId, p_active: active });
   if (error) return FAILED;
   refresh();
   return { ok: true };
 }
 
+const DELETION_PROBLEMS: Record<string, string> = {
+  closed: "This request is no longer open. Please refresh the page.",
+  held: "This customer is on legal hold. Release the hold first.",
+};
+
 /** Permanently carries out one deletion request: files, records, then the sign-in. Safe to press again. */
 export async function finishDeletion(requestId: string): Promise<FormState> {
-  const { user } = await requireAdmin();
-  // The database checks the administrator's rights again and says which requests are open.
-  const { data } = await (await createClient()).rpc("admin_deletion_requests");
-  if (!((data ?? []) as { id: string }[]).some((r) => r.id === requestId)) {
-    return { message: "This request is no longer open. Please refresh the page." };
-  }
-  try {
-    await carryOutDeletion(createAdminClient(), requestId, user.id);
-  } catch (e) {
-    if (e instanceof LegalHoldError) return { message: "This customer is on legal hold. Release the hold first." };
-    console.error("Deletion not finished", requestId, e instanceof Error ? e.message : "unknown error");
-    return { message: "The deletion didn't finish. Nothing is lost by trying again." };
+  await requireAdmin();
+  const res = await callFunction("account", { action: "finish-deletion", id: requestId }).catch(() => null);
+  if (!res?.ok) {
+    const { error } = ((await res?.json().catch(() => null)) ?? {}) as { error?: string };
+    return { message: DELETION_PROBLEMS[error ?? ""] ?? "The deletion didn't finish. Nothing is lost by trying again." };
   }
   refresh();
   return { ok: true };
@@ -131,7 +125,7 @@ export async function finishDeletion(requestId: string): Promise<FormState> {
 /** Puts an account that stayed unused after its reminder on the deletion list. Needed only when it holds a clinic's entries. */
 export async function startInactiveDeletion(customerId: string): Promise<FormState> {
   await requireAdmin();
-  const { error } = await (await createClient()).rpc("admin_request_inactive_deletion", { p_customer: customerId });
+  const { error } = await createClient().rpc("admin_request_inactive_deletion", { p_customer: customerId });
   if (error) return { message: "This account has changed. Please refresh the page and check it again." };
   refresh();
   return { ok: true };
@@ -144,7 +138,7 @@ export async function placeHold(_prev: FormState, form: FormData): Promise<FormS
   if (values.reason.length < 10 || values.reason.length > 500) {
     return { errors: { reason: ["Say why the record must be kept, in 10 to 500 characters"] }, values };
   }
-  const { error } = await (await createClient()).rpc("admin_place_hold", { p_customer_code: values.code, p_reason: values.reason });
+  const { error } = await createClient().rpc("admin_place_hold", { p_customer_code: values.code, p_reason: values.reason });
   if (error) {
     if (/not found/.test(error.message)) return { errors: { code: ["No customer has this ID"] }, values };
     if (/already has/.test(error.message)) return { errors: { code: ["This customer is already on hold"] }, values };
@@ -156,7 +150,7 @@ export async function placeHold(_prev: FormState, form: FormData): Promise<FormS
 
 export async function releaseHold(holdId: string): Promise<FormState> {
   await requireAdmin();
-  const { error } = await (await createClient()).rpc("admin_release_hold", { p_hold: holdId });
+  const { error } = await createClient().rpc("admin_release_hold", { p_hold: holdId });
   if (error) return FAILED;
   refresh();
   return { ok: true };

@@ -1,9 +1,14 @@
-import { ButtonLink, Card } from "@/components/ui";
+"use client";
+
+import { Card } from "@/components/ui";
 import type { Concern } from "@/lib/interpret/engine";
 import { interpretAssessment } from "@/lib/interpret/load";
 import { buildPlan, insightsAreDraft } from "@/lib/plan/build";
 import { topicsFrom } from "@/lib/questionnaire/select";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
+import { DownloadButton } from "@/components/download-button";
+import { fetchPdf } from "@/lib/server-functions";
+import { live } from "@/components/live";
 
 const TAG = { client_confirmed: "You told us", to_check: "Commonly linked, worth checking", client_ruled_out: "Ruled out by your answers" } as const;
 
@@ -55,8 +60,8 @@ function ConcernDetails({ c, letter, staff }: { c: Concern; letter: string; staf
  * Skin & lifestyle insights on screen, one folding panel per concern. Staff always see them,
  * marked as drafts until approved; clients see them only once every block is approved.
  */
-export async function DermInsights({ id, staff }: { id: string; staff: boolean }) {
-  const supabase = await createClient();
+export const DermInsights = live(async (_query, { id, staff }: { id: string; staff: boolean }) => {
+  const supabase = createClient();
   const { answers, result } = await interpretAssessment(supabase, id);
   const plan = buildPlan({ result, answers, topics: topicsFrom(answers) });
   const draft = insightsAreDraft(result, plan);
@@ -85,10 +90,8 @@ export async function DermInsights({ id, staff }: { id: string; staff: boolean }
         )}
       </div>
       {!staff && (
-        <ButtonLink variant="secondary" href={`/portal/assessments/${id}/insights`} download>
-          Download insights (PDF)
-        </ButtonLink>
+        <DownloadButton file={() => fetchPdf(id, "insights", "client")}>Download insights (PDF)</DownloadButton>
       )}
     </Card>
   );
-}
+});

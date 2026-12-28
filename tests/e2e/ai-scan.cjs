@@ -54,7 +54,7 @@ async function scan(page) {
   await page.getByTestId("photo-input").setInputFiles(path.join(FACES, "portrait.jpg"));
   await page.getByRole("button", { name: "Use this photo" }).waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "Use this photo" }).click();
-  await page.waitForURL(/\/portal\/assessments\/[0-9a-f-]+\?new=1/, { timeout: 30000 });
+  await page.waitForURL(/\/\/portal\/assessments\?id=[0-9a-f-]+&new=1/, { timeout: 30000 });
   return page.url().match(/assessments\/([0-9a-f-]+)/)[1];
 }
 
@@ -132,7 +132,7 @@ async function scan(page) {
   // Phone screenshot of the results, photo blurred.
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await ctx.storageState() });
   const p = await m.newPage();
-  await p.goto(`${BASE}/portal/assessments/${first}`);
+  await p.goto(`${BASE}/portal/assessments?id=${first}`);
   await seen(p, "AI observations");
   ok("Results fit a phone screen", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await p.addStyleTag({ content: BLUR });

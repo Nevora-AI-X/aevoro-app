@@ -1,9 +1,12 @@
+"use client";
+
 import { ComparisonView } from "@/components/comparison";
 import { Card } from "@/components/ui";
 import { loadPhotoSummary } from "@/lib/assessments/summary";
 import { formatDateTime } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { one, sessionLabel, TIMING_LABEL, type Embedded, type Timing } from "@/lib/treatments";
+import { live } from "@/components/live";
 
 type Option = {
   id: string;
@@ -27,11 +30,12 @@ function optionLabel(o: Option) {
  * Pick any two of a customer's analyses and see them side by side. Used by the customer
  * (their own) and by clinic staff (a client who shares with them).
  */
-export async function ComparePicker({
+export const ComparePicker = live(async (_query, {
   customerId,
   a,
   b,
   formAction,
+  recordId,
   hrefFor,
 }: {
   customerId: string;
@@ -39,9 +43,11 @@ export async function ComparePicker({
   b?: string;
   /** Where the choice form sends the two ids. */
   formAction: string;
+  /** For clinic staff: the client whose page this is. */
+  recordId?: string;
   hrefFor: (id: string) => string;
-}) {
-  const supabase = await createClient();
+}) => {
+  const supabase = createClient();
   const { data } = await supabase
     .from("skin_assessments")
     .select("id, assessment_number, assessed_at, treatment_photos(timing, treatment_sessions(session_number, treatment_types(name)))")
@@ -68,6 +74,7 @@ export async function ComparePicker({
     <div className="space-y-6">
       <Card>
         <form action={formAction} className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+          {recordId && <input type="hidden" name="id" value={recordId} />}
           {[
             { name: "a", label: "First analysis", value: first },
             { name: "b", label: "Second analysis", value: second },
@@ -105,4 +112,4 @@ export async function ComparePicker({
       )}
     </div>
   );
-}
+});

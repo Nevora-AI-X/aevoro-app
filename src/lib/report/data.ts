@@ -1,7 +1,7 @@
 import "server-only";
-import sharp from "sharp";
-import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines";
+import { ENGINE_NAMES, ENGINE_SUPPORTED } from "@/lib/engines/names";
 import { faceCrop, type Pt } from "@/lib/face-crop";
+import { cropAndShrink, readJpeg, writeJpeg } from "@/lib/jpeg";
 import type { RegionFinding } from "@/lib/engines/regions";
 import { isShowable, readingOf, type MetricKey, type Reading, type Zone } from "@/lib/metrics";
 import { photoCautions, photoNotesFrom } from "@/lib/photo-notes";
@@ -78,26 +78,21 @@ export async function loadReportData(admin: Admin, assessmentId: string): Promis
   if (image) {
     const file = await admin.storage.from("assessment-images").download(image.storage_path);
     if (file.data) {
-      const photo = Buffer.from(await file.data.arrayBuffer());
-      const meta = await sharp(photo).metadata();
-      const W = meta.width ?? 1;
-      const H = meta.height ?? 1;
+      const photo = await readJpeg(new Uint8Array(await file.data.arrayBuffer()));
+      const W = photo.width;
+      const H = photo.height;
       const zones = (regions ?? []) as { zone: Zone; outline: Pt[][] }[];
       const c = faceCrop(zones.flatMap((r) => r.outline));
       const left = Math.round(c.x0 * W);
       const top = Math.round(c.y0 * H);
       const width = Math.max(1, Math.round((c.x1 - c.x0) * W));
       const height = Math.max(1, Math.round((c.y1 - c.y0) * H));
-      const jpeg = await sharp(photo)
-        .extract({ left, top, width: Math.min(width, W - left), height: Math.min(height, H - top) })
-        .resize({ width: 900, height: 900, fit: "inside", withoutEnlargement: true })
-        .jpeg({ quality: 85 })
-        .toBuffer({ resolveWithObject: true });
+      const cut = cropAndShrink(photo, { left, top, width: Math.min(width, W - left), height: Math.min(height, H - top) }, { width: 900, height: 900 });
       const to = ([x, y]: Pt): Pt => [(x * W - left) / width, (y * H - top) / height];
       face = {
-        jpeg: jpeg.data,
-        width: jpeg.info.width,
-        height: jpeg.info.height,
+        jpeg: Buffer.from(await writeJpeg(cut, 85)),
+        width: cut.width,
+        height: cut.height,
         regions: zones.map((r) => ({ zone: r.zone, outline: r.outline.map((shape) => shape.map(to)) })),
       };
     }

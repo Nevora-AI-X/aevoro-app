@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { Card, Eyebrow, PageTitle } from "@/components/ui";
-import { requireCustomer } from "@/lib/auth";
-import { noticeAccepted } from "@/lib/notice-status";
 import { NOTICE_VERSION } from "@/lib/options";
-import { AcceptForm } from "./accept-form";
+import { Accept } from "./content";
 
 export const metadata: Metadata = { title: "New privacy notice" };
 
@@ -19,12 +15,6 @@ const CHANGES = [
   "It lists every company that handles your data and how long we keep each kind.",
   "Your Privacy page shows every choice you made, with its wording, date and time.",
 ];
-
-async function Accept() {
-  const { customer } = await requireCustomer();
-  if (await noticeAccepted(customer.id)) redirect("/portal/privacy");
-  return <AcceptForm />;
-}
 
 export default function NewNoticePage() {
   return (
@@ -46,9 +36,7 @@ export default function NewNoticePage() {
           </Link>
         </p>
       </Card>
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
-        <Accept />
-      </Suspense>
+      <Accept />
       <p className="text-sm text-muted">
         If you don&apos;t agree, you can&apos;t start a new analysis. Your saved reports stay open to you, and you can{" "}
         <Link href="/portal/privacy" className={link}>

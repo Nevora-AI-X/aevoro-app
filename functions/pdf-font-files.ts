@@ -1,0 +1,12 @@
+export { default as Courier } from "pdfkit/standard-fonts/Courier";
+export { default as CourierBold } from "pdfkit/standard-fonts/CourierBold";
+export { default as CourierBoldOblique } from "pdfkit/standard-fonts/CourierBoldOblique";
+export { default as CourierOblique } from "pdfkit/standard-fonts/CourierOblique";
+export { default as Helvetica } from "pdfkit/standard-fonts/Helvetica";
+export { default as HelveticaBold } from "pdfkit/standard-fonts/HelveticaBold";
+export { default as HelveticaBoldOblique } from "pdfkit/standard-fonts/HelveticaBoldOblique";
+export { default as HelveticaOblique } from "pdfkit/standard-fonts/HelveticaOblique";
+export { default as TimesBold } from "pdfkit/standard-fonts/TimesBold";
+export { default as TimesBoldItalic } from "pdfkit/standard-fonts/TimesBoldItalic";
+export { default as TimesItalic } from "pdfkit/standard-fonts/TimesItalic";
+export { default as TimesRoman } from "pdfkit/standard-fonts/TimesRoman";

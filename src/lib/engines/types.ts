@@ -1,5 +1,6 @@
-import type { AreaOutline, DermArea } from "@/lib/face-areas";
-import type { MetricKey, Zone } from "@/lib/metrics";
+import type { AreaOutline,DermArea } from "@/lib/face-areas";
+import type { Pixels } from "@/lib/jpeg";
+import type { MetricKey,Zone } from "@/lib/metrics";
 
 /** A point in the photo, as fractions of its width and height (0 to 1). */
 export type Point = [number, number];
@@ -7,8 +8,8 @@ export type Point = [number, number];
 export type ZoneOutline = Point[][];
 
 export type EngineInput = {
-  /** JPEG with all metadata removed. */
-  image: Buffer;
+  /** The photo's pixels, upright. */
+  pixels: Pixels;
   width: number;
   height: number;
   sha256: string;

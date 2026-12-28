@@ -69,7 +69,7 @@ const stamp = Date.now();
   await page.getByRole("button", { name: "Choose photo", exact: true }).and(page.locator(":enabled")).waitFor({ timeout: 30000 });
   await page.getByTestId("photo-input").setInputFiles(path.join(FACES, "portrait.jpg"));
   await page.getByRole("button", { name: "Use this photo" }).click({ timeout: 30000 });
-  await page.waitForURL(/\/portal\/assessments\/[0-9a-f-]+/, { timeout: 60000 });
+  await page.waitForURL(/\/portal\/assessments\?id=[0-9a-f-]+/, { timeout: 60000 });
   ok("The report opens and says when it closes", await seen(page, "This analysis is not saved."));
   const pdf = await page.request.get(page.url().split("?")[0] + "/report");
   ok("Its PDF can be downloaded", pdf.ok() && (await pdf.body()).subarray(0, 4).toString() === "%PDF", String(pdf.status()));

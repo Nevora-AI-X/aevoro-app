@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Only files, no server code: Cloudflare serves these free of charge and never sees client data.
+  "name": "aevoro",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    // /portal/scan opens portal/scan.html, and "/" opens the marketing website, index.html.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

@@ -1,16 +1,14 @@
-"use server";
-
-import { refresh } from "next/cache";
+import { refresh } from "@/lib/refresh";
 import { requireCustomer } from "@/lib/auth";
 import { SHARING } from "@/lib/notice";
 import { NOTICE_VERSION } from "@/lib/options";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import type { FormState } from "@/lib/validation";
 import { CHANGEABLE } from "./choices";
 
 export async function updateConsents(_prev: FormState, form: FormData): Promise<FormState> {
   await requireCustomer();
-  const supabase = await createClient();
+  const supabase = createClient();
   for (const type of CHANGEABLE) {
     // Only what the person changed on this page: a page left open must not undo a newer choice.
     if ((form.get(type) === "on") === (form.get(`was:${type}`) === "on")) continue;
@@ -30,7 +28,7 @@ export type ClinicState = FormState & { code?: string; found?: { name: string; c
 /** Finds a clinic by its code, shares the chosen information with it, or stops sharing. */
 export async function changeClinic(_prev: ClinicState, form: FormData): Promise<ClinicState> {
   await requireCustomer();
-  const supabase = await createClient();
+  const supabase = createClient();
   const intent = form.get("intent");
   if (intent === "unlink") {
     const { error } = await supabase.rpc("unlink_clinic", { p_notice_version: NOTICE_VERSION });

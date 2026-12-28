@@ -1,10 +1,10 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import sharp from "sharp";
 import { z } from "zod";
 import { faceCrop } from "@/lib/face-crop";
-import type { MetricKey, Zone } from "@/lib/metrics";
+import { cropAndShrink, writeJpeg } from "@/lib/jpeg";
+import type { Zone } from "@/lib/metrics";
 import {
   customerRightOnImage,
   fromWire,
@@ -15,6 +15,8 @@ import {
   regionFindings,
   type RegionFinding,
 } from "./regions";
+import { ENGINE_NAMES } from "./names";
+import { CLAUDE_SIGNS } from "./signs";
 import {
   EngineNoResultError,
   EngineUnavailableError,
@@ -45,18 +47,6 @@ const PRICE_PER_MTOK = { input: 0.1, output: 0.5 };
 const MAX_WIDTH = 1120;
 const MAX_HEIGHT = 1400;
 
-export const CLAUDE_SIGNS = [
-  "lines",
-  "pores",
-  "texture",
-  "breakouts",
-  "redness",
-  "spots_pigmentation",
-  "radiance",
-  "evenness",
-  "oiliness",
-  "dark_circles",
-] as const satisfies readonly MetricKey[];
 type Sign = (typeof CLAUDE_SIGNS)[number];
 
 const Answer = z.enum(["few", "some", "more", "unclear"]);
@@ -176,12 +166,8 @@ async function faceImage(input: EngineInput) {
   const top = Math.min(input.height - 1, Math.round(c.y0 * input.height));
   const width = Math.max(1, Math.min(input.width - left, Math.round((c.x1 - c.x0) * input.width)));
   const height = Math.max(1, Math.min(input.height - top, Math.round((c.y1 - c.y0) * input.height)));
-  const { data, info } = await sharp(input.image)
-    .extract({ left, top, width, height })
-    .resize({ width: MAX_WIDTH, height: MAX_HEIGHT, fit: "inside", withoutEnlargement: true })
-    .jpeg({ quality: 88, mozjpeg: true })
-    .toBuffer({ resolveWithObject: true });
-  return { data, width: info.width, height: info.height };
+  const face = cropAndShrink(input.pixels, { left, top, width, height }, { width: MAX_WIDTH, height: MAX_HEIGHT });
+  return { data: Buffer.from(await writeJpeg(face, 88)), width: face.width, height: face.height };
 }
 
 /** Region grades for the facial map's older zones: under the eyes takes the more visible side. */
@@ -221,7 +207,7 @@ export function toMetrics(answer: ObservationsAnswer, zones: EngineInput["zones"
 
 export const claudeEngine: SkinEngine = {
   id: "claude",
-  name: "Claude Haiku 5.5 by Anthropic (AI observations)",
+  name: ENGINE_NAMES.claude,
   modelVersion: CLAUDE_MODEL,
   isDemo: false,
   metered: true,
