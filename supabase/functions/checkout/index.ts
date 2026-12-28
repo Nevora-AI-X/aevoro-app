@@ -3,7 +3,7 @@
 // - Stripe posts to the same address (a webhook) when a payment succeeds, fails or is abandoned. Only that marks an order as
 //   paid and emails AEVORO, because a customer may pay and never come back to the website.
 // Prices are decided here, never by the browser. When a price changes, change CATALOG here and P in the website's index.html.
-// Deployed with "Verify JWT" off. Secrets to set: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and SHOP_SHIPPING_RM; also
+// Deployed with "Verify JWT" off. Secrets to set: STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET; also
 // ENQUIRY_SMTP_PASSWORD, which the "enquiry" function already uses.
 import nodemailer from "npm:nodemailer@7.0.11";
 import Stripe from "npm:stripe@23.4.0";
@@ -14,8 +14,10 @@ const HOST = env("ENQUIRY_SMTP_HOST", "mail.spacemail.com");
 const PORT = Number(env("ENQUIRY_SMTP_PORT", "465")); // Supabase blocks ports 25 and 587
 const ORIGINS = env("ENQUIRY_ORIGINS", "https://aevoroscience.com,https://www.aevoroscience.com").split(",");
 const SITE = "https://aevoroscience.com";
-// Where orders can be sent: two-letter country codes. The delivery fee is one flat fee, so agree it for every country listed.
-const SHIP_TO = env("SHOP_SHIP_TO", "MY").split(",") as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry[];
+// Delivery: one flat fee in ringgit within Malaysia, and one for the countries in SHOP_ABROAD_TO (two-letter codes, "SG,BN").
+// Delivery abroad stays closed until both its fee and its countries are set. The fees are also in SHIP in the website's index.html.
+const FEE = env("SHOP_SHIPPING_RM", "12"), ABROAD_FEE = env("SHOP_ABROAD_RM"), ABROAD_TO = env("SHOP_ABROAD_TO");
+type Country = Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry;
 
 type Product = { name: string; price: number; bulk?: { from: number; price: number }; codeRate?: number };
 // Prices in sen.
@@ -76,7 +78,7 @@ async function pay(req: Request): Promise<Response> {
 
   const raw = await req.text();
   if (raw.length > 5_000) return answer(413, { error: "too_long" });
-  let input: { items?: unknown; code?: unknown };
+  let input: { items?: unknown; code?: unknown; abroad?: unknown };
   try {
     input = JSON.parse(raw);
     if (!input || typeof input !== "object") throw 0;
@@ -92,11 +94,11 @@ async function pay(req: Request): Promise<Response> {
   if (!items) return answer(400, { error: "items" });
   const goods = items.reduce((sum, i) => sum + i.unit * i.quantity, 0);
 
-  // Never guess the delivery fee: without one, payment stays closed. 0 means free delivery.
-  const fee = env("SHOP_SHIPPING_RM");
-  const shipping = Math.round(Number(fee) * 100);
-  if (!fee || !(shipping >= 0) || !env("STRIPE_SECRET_KEY")) {
-    console.error("Checkout: STRIPE_SECRET_KEY or SHOP_SHIPPING_RM is not set");
+  const abroad = input.abroad === true;
+  if (abroad && (!ABROAD_FEE || !ABROAD_TO)) return answer(400, { error: "abroad" });
+  const shipping = Math.round(Number(abroad ? ABROAD_FEE : FEE) * 100);
+  if (!(shipping >= 0) || !env("STRIPE_SECRET_KEY")) {
+    console.error("Checkout: STRIPE_SECRET_KEY is not set, or a delivery fee is not a number");
     return answer(503, { error: "closed" });
   }
   if (goods + shipping > MOST) return answer(400, { error: "too_much" });
@@ -133,8 +135,9 @@ async function pay(req: Request): Promise<Response> {
           product_data: { name: i.name, ...(code && CATALOG[i.id].codeRate ? { description: "Newsletter price, 6% off" } : {}) },
         },
       })),
-      shipping_address_collection: { allowed_countries: SHIP_TO },
-      shipping_options: [{ shipping_rate_data: { type: "fixed_amount", display_name: "Delivery", fixed_amount: { amount: shipping, currency: "myr" } } }],
+      shipping_address_collection: { allowed_countries: (abroad ? ABROAD_TO.split(",") : ["MY"]) as Country[] },
+      ...(abroad ? { custom_text: { shipping_address: { message: "We do not provide customs clearance. Clearing customs, and any duties or import taxes in your country, are for you to arrange and pay." } } } : {}),
+      shipping_options: [{ shipping_rate_data: { type: "fixed_amount", display_name: abroad ? "Delivery outside Malaysia" : "Delivery in Malaysia", fixed_amount: { amount: shipping, currency: "myr" } } }],
       phone_number_collection: { enabled: true }, // for the courier
       adaptive_pricing: { enabled: false }, // always charge the ringgit price shown on the website
       client_reference_id: String(order.number),

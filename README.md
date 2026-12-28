@@ -118,12 +118,14 @@ The same function runs the website newsletter. Someone who joins gets one person
 - Prices, the bulk price and the 6% code are worked out in the function, never in the browser. A price change goes in two places: `CATALOG` in the function and `P` in the website's `index.html`.
 - `shop_orders` keeps what was ordered, the amounts and the status. Names, addresses, phones and emails stay in Stripe.
 - Only a signed message from Stripe marks an order as paid, and it emails info@aevoroscience.com once. A test order says TEST in that email.
+- Buyers outside Malaysia clear customs and pay any duties themselves, and the payment page says so.
+- No SST is charged, because AEVORO is not registered (December 2026). Once registered, this needs changing before the next sale.
 - A newsletter code can be in one open or paid order at a time.
 
 To try it in a Stripe sandbox, before any real payment:
 
 1. Apply the migration and deploy the function with "Verify JWT" off.
-2. Set the Edge Function secrets: `STRIPE_SECRET_KEY` (a sandbox key that may only write Checkout Sessions), `SHOP_SHIPPING_RM` (the flat delivery fee in ringgit, 0 for free) and, if you deliver outside Malaysia, `SHOP_SHIP_TO` (for example `MY,SG`). Without a delivery fee the function refuses to take payments.
+2. Set the Edge Function secrets: `STRIPE_SECRET_KEY` (a sandbox key that may only write Checkout Sessions), and, to deliver abroad, `SHOP_ABROAD_RM` (the flat fee in ringgit) with `SHOP_ABROAD_TO` (the countries, for example `SG,BN`). Delivery abroad stays closed until both are set. Delivery in Malaysia is RM12 unless `SHOP_SHIPPING_RM` says otherwise. The website shows the same fees: `SHIP` in its `index.html`.
 3. In Stripe, add a webhook to `https://<project>.supabase.co/functions/v1/checkout` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
 4. Turn on cards and FPX in Stripe's payment method settings, and customer receipts in its email settings.
 
