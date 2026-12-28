@@ -7,7 +7,7 @@ import { buildPlan, insightsAreDraft } from "@/lib/plan/build";
 import { topicsFrom } from "@/lib/questionnaire/select";
 import { createClient } from "@/lib/supabase/client";
 import { DownloadButton } from "@/components/download-button";
-import { fetchPdf } from "@/lib/server-functions";
+import { insightsFile } from "@/lib/server-functions";
 import { live } from "@/components/live";
 
 const TAG = { client_confirmed: "You told us", to_check: "Commonly linked, worth checking", client_ruled_out: "Ruled out by your answers" } as const;
@@ -90,7 +90,7 @@ export const DermInsights = live(async (_query, { id, staff }: { id: string; sta
         )}
       </div>
       {!staff && (
-        <DownloadButton file={() => fetchPdf(id, "insights", "client")}>Download insights (PDF)</DownloadButton>
+        <DownloadButton file={() => insightsFile(id, "client")}>Download insights (PDF)</DownloadButton>
       )}
     </Card>
   );

@@ -125,7 +125,7 @@ async function upload(page, file) {
     await page.evaluate(() => scrollTo(0, 0));
     await page.screenshot({ path: `${SHARE}/scan-check-desktop.png`, fullPage: true });
     await page.getByRole("button", { name: "Use this photo" }).click();
-    await page.waitForURL(/\/\/portal\/assessments\?id=[0-9a-f-]+&new=1/, { timeout: 30000 });
+    await page.waitForURL(/\/portal\/assessments\?id=[0-9a-f-]+&new=1/, { timeout: 30000 });
     await seen(page, "What the photo shows");
     ok("Results say DEMO DATA", await seen(page, "These numbers come from the test engine"));
     ok("Saved as assessment 1", await seen(page, "Skin analysis 1"));
@@ -136,7 +136,7 @@ async function upload(page, file) {
     ok("No hidden measurements shown", !/hydration|moisture|collagen|elastin|firmness|skin age/i.test(body));
     ok("No overall score invented", !/Overall/.test(body));
     ok("Facial map lists 6 zones", (await page.locator('div:has(> svg) + ol.space-y-3 > li, div:has(svg) ~ ol[class="space-y-3"] > li').count()) === 6);
-    const assessmentId = page.url().match(/assessments\/([0-9a-f-]+)/)[1];
+    const assessmentId = page.url().match(/assessments\?id=([0-9a-f-]+)/)[1];
     const { data: areaRows } = await admin.from("face_areas").select("area, geometry").eq("assessment_id", assessmentId);
     ok("DERM IQ: all 12 face regions saved with the scan", (areaRows || []).length === 12 && areaRows.every((r) => r.geometry === "landmarks-v1"), String((areaRows || []).length));
     const { data: findingRows } = await admin.from("area_findings").select("area, grade, is_demo, engine").eq("assessment_id", assessmentId);
@@ -152,7 +152,7 @@ async function upload(page, file) {
     // The PDF report: one per assessment, made on the day, unchanged by later profile edits.
     let pdfName = "";
     const pdfPath = async () => {
-      const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download PDF" }).click()]);
+      const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
       pdfName = download.suggestedFilename();
       return download.path();
     };
@@ -187,8 +187,8 @@ async function upload(page, file) {
       await page.getByLabel("Search your reports").fill(q);
       await page.getByRole("button", { name: "Search" }).click();
       await page.waitForURL((u) => u.searchParams.get("q") === q);
-      await page.getByRole("link", { name: /Download PDF for/ }).or(page.getByText("No report matches")).first().waitFor({ timeout: 15000 });
-      const n = await page.getByRole("link", { name: /Download PDF for/ }).count();
+      await page.getByRole("button", { name: /Download PDF for/ }).or(page.getByText("No report matches")).first().waitFor({ timeout: 15000 });
+      const n = await page.getByRole("button", { name: /Download PDF for/ }).count();
       ok(`Report search "${q}" finds ${want}`, n === want, String(n));
     }
     await page.getByRole("link", { name: "Clear search" }).click();
@@ -234,6 +234,7 @@ async function upload(page, file) {
     ok("Health consent recorded", hc.granted === true);
     await page.getByRole("link", { name: "Change my answers" }).click();
     await page.waitForURL(/\/questions\?id=/);
+    await page.locator("fieldset input:checked").first().waitFor();
     ok("Saved answers shown when coming back", (await page.locator("fieldset input:checked").count()) === 4);
     await page.getByRole("link", { name: "Skip for now" }).click();
     await page.waitForURL(/\/assessments\?id=[0-9a-f-]+$/);
@@ -266,7 +267,7 @@ async function upload(page, file) {
     await page.goto(BASE + "/portal");
     await page.goto(BASE + "/portal/reports");
     await seen(page, "Skin analysis 2");
-    ok("Report history lists both reports with PDFs", (await page.getByRole("link", { name: /Download PDF for .+ skin analysis/ }).count()) === 2);
+    ok("Report history lists both reports with PDFs", (await page.getByRole("button", { name: /Download PDF for .+ skin analysis/ }).count()) === 2);
     await page.goto(BASE + "/portal");
     ok("Dashboard counts 2 reports", await seen(page, "Report history") && (await page.locator("text=Skin reports").locator("..").innerText()).includes("2"));
     ok("Dashboard shows progress across the two scans, with the cause disclaimer", (await seen(page, "Your progress")) && (await seen(page, "can't tell what caused them")));
@@ -287,7 +288,7 @@ async function upload(page, file) {
     await seen(p, "Skin analysis 2");
     await p.screenshot({ path: `${SHARE}/reports-phone.png`, fullPage: true });
     await p.goto(`${BASE}/portal/reports?q=${encodeURIComponent(reportNo)}`);
-    await p.getByRole("link", { name: /Download PDF for/ }).first().waitFor({ timeout: 15000 });
+    await p.getByRole("button", { name: /Download PDF for/ }).first().waitFor({ timeout: 15000 });
     await p.screenshot({ path: `${SHARE}/reports-search-phone.png`, fullPage: true });
     // The scan gets a fresh phone page: after full-page screenshots of long pages, Chromium's phone
     // emulation reports a mouse instead of touch, which would show the desktop wording.

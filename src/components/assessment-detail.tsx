@@ -16,7 +16,7 @@ import { loadAnswers, loadRegionFindings } from "@/lib/interpret/load";
 import { consultIsLive, consultReport } from "@/lib/report/consult";
 import { photoCautions, photoNotesFrom } from "@/lib/photo-notes";
 import { whatsappNumber } from "@/lib/phone";
-import { fetchPdf, photoLink } from "@/lib/server-functions";
+import { fetchReport, photoLink } from "@/lib/server-functions";
 import { createClient } from "@/lib/supabase/client";
 import { sessionLabel, TIMING_LABEL, type Timing } from "@/lib/treatments";
 import { live } from "@/components/live";
@@ -277,7 +277,7 @@ export const AssessmentDetail = live(async (_query, {
             {staff ? "The client's" : "Your"} AEVORO report for this analysis. It was made once, on the day of the scan,
             and is never changed.
           </p>
-          <DownloadButton file={() => fetchPdf(id, "report")}>Download PDF</DownloadButton>
+          <DownloadButton file={() => fetchReport(id)}>Download PDF</DownloadButton>
           {report && (
             <p className="text-xs text-muted">
               Fingerprint <span className="data break-all">{report.sha256.slice(0, 16)}</span>

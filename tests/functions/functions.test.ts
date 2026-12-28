@@ -92,7 +92,6 @@ describe('private answers', () => {
     expect(mine.headers.get('content-disposition')).toMatch(/filename="AEVORO report/)
     expect(Buffer.from(await mine.arrayBuffer()).subarray(0, 5).toString()).toBe('%PDF-')
     expect((await call('report', { id, kind: 'report' }, other)).status).toBe(404)
-    expect((await call('report', { id, kind: 'insights', mode: 'therapist' }, c)).status).toBe(404)
 
     const links = async (user: TestUser) => (await (await call('account', { action: 'photo-links', ids: [id] }, user)).json()).links
     expect(await links(other)).toEqual({})

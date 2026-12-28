@@ -4,8 +4,9 @@ declare module "*.wasm" {
   export default bytes;
 }
 declare module "*.woff" {
-  const bytes: Uint8Array<ArrayBuffer>;
-  export default bytes;
+  /** Bytes in the server functions, an address in the browser. */
+  const font: Uint8Array<ArrayBuffer> | string;
+  export default font;
 }
 
 // These ship without types.

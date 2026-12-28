@@ -8,7 +8,7 @@ import { formatDateTime } from "@/lib/format";
 import { cleanQuery, reportMatches } from "@/lib/report-search";
 import { createClient } from "@/lib/supabase/client";
 import { DownloadButton } from "@/components/download-button";
-import { fetchPdf } from "@/lib/server-functions";
+import { fetchReport } from "@/lib/server-functions";
 import { live } from "@/components/live";
 
 type Row = {
@@ -85,7 +85,7 @@ export const ReportList = live(async (query) => {
                 <div className="flex items-center gap-3">
                   {r.is_demo && <span className="rounded-full bg-[#fff6e5] px-3 py-1 text-sm text-demo">DEMO DATA</span>}
                   <DownloadButton
-                    file={() => fetchPdf(r.id, "report")}
+                    file={() => fetchReport(r.id)}
                     className="inline-flex min-h-11 items-center rounded-full border border-control px-5 text-[13px] font-medium uppercase tracking-[0.12em] hover:border-ink"
                     label={`Download PDF for ${r.full_name_at_assessment}, skin analysis ${r.assessment_number}`}
                   >

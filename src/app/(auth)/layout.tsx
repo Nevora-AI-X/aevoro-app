@@ -6,9 +6,9 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
     <div className="flex min-h-full flex-1 flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
         <Logo />
-        <Link href="/" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+        <a href="/" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
           Back to website
-        </Link>
+        </a>
       </header>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pb-16 pt-6 sm:px-8 sm:pt-12">
         {children}

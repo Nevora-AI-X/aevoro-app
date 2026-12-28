@@ -52,14 +52,16 @@ export function Logo({
   href?: string;
   tone?: "ink" | "white";
 }) {
+  // The website at "/" is not one of the app's own pages, so it opens with a full page load.
+  const Anchor = href === "/" ? "a" : Link;
   return (
-    <Link
+    <Anchor
       href={href}
       className="inline-flex items-center py-1"
       aria-label="AEVORO home"
       style={{ color: tone === "white" ? "#FFFFFF" : "#0A0A0A" }}
     >
       <Wordmark height={15} />
-    </Link>
+    </Anchor>
   );
 }

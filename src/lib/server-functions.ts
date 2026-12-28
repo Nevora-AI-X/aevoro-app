@@ -26,17 +26,23 @@ export async function photoLink(assessmentId: string) {
   return links[assessmentId] ? process.env.NEXT_PUBLIC_SUPABASE_URL + links[assessmentId] : null;
 }
 
-/** Fetches one of the PDFs. `kind` "insights" needs a mode. */
-export async function fetchPdf(id: string, kind: "report" | "insights", mode?: "client" | "therapist") {
-  let res = await callFunction("report", { id, kind, mode });
+/** Fetches the sealed PDF report of an analysis. */
+export async function fetchReport(id: string) {
+  let res = await callFunction("report", { id, kind: "report" });
   if (res.status >= 500) {
     // The report may still be being made, or the function ran out of time: once more is usually enough.
     await new Promise((r) => setTimeout(r, 2000));
-    res = await callFunction("report", { id, kind, mode });
+    res = await callFunction("report", { id, kind: "report" });
   }
   if (!res.ok) throw new Error(`PDF ${res.status}`);
   const name = res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "AEVORO.pdf";
   return new File([await res.blob()], name, { type: "application/pdf" });
+}
+
+/** Makes an insights PDF here in the browser. The PDF maker is large, so it loads only when it is asked for. */
+export async function insightsFile(id: string, mode: "client" | "therapist") {
+  const { insightsPdf } = await import("@/lib/report/insights");
+  return insightsPdf(id, mode);
 }
 
 /** Hands a file to the browser's own download. */

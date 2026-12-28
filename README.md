@@ -4,6 +4,14 @@ Customer portal and skin record system for AEVORO. The public website (`public/i
 
 Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in the project.
 
+## How it runs
+
+- **Pages** are plain files (`next build` writes them to `out/`), served by Cloudflare's free plan (`wrangler.jsonc`, `public/_headers`). No code runs there and no client data passes through it.
+- **Data** goes straight between the browser and Supabase as the signed-in person. Row-level security and checked database functions decide what they may read and write.
+- **Private work** runs in four Supabase Edge Functions (`functions/`, bundled into `supabase/functions/` by `npm run build:functions`): `scan` (photo clean-up, AI analysis, saving), `report` (the sealed PDF), `account` (photo links, clinic administration, deletion) and `daily` (the daily job). Only they hold the full-access key. The app asks for them to run in the United States (`x-region`).
+- **The daily job** is started by the database's own clock (`start_daily_job`, 10:00 in Malaysia).
+- Supabase's free plan gives each function call 2 seconds of computing time. The sealed report uses more than half of that, so longer PDFs (the insights and the therapist sheet) are made in the viewer's browser.
+
 ## Phase 1
 
 - Sign-up with email confirmation, then registration with required age (18+) and separate consents.
@@ -79,9 +87,10 @@ Needs Node 22+ and Docker.
 
 ```bash
 npm install
-npm run db:start          # local Supabase (Postgres, Auth, Storage, Mailpit)
+npm run db:start          # local Supabase (Postgres, Auth, Storage, Mailpit, Edge Functions)
 cp .env.example .env.local # then paste the keys printed by db:start
 npm run db:reset          # apply migrations and seed
+npm run build:functions   # bundle the server functions; restart Supabase after changing them
 npm run dev               # http://localhost:3000
 ```
 
@@ -90,8 +99,8 @@ Confirmation emails go to Mailpit at http://127.0.0.1:54324.
 ## Tests
 
 ```bash
-npm test                  # database rules and validation (local Supabase only)
-npm run build && npm start &
+npm run build:functions && npm test  # rules, validation and the server functions (local Supabase only)
+npm run build && npm start &  # serves the built files as Cloudflare does
 npm run test:e2e          # sign-up to deletion request in a real browser, phone and desktop sizes
 node tests/e2e/scan-flow.cjs  # guided capture, refused photos, DEMO DATA results, PDF reports
 node tests/e2e/admin-flow.cjs      # admin adds a clinic, one-time link, switching access off and on
@@ -99,11 +108,19 @@ node tests/e2e/password-reset.cjs     # reset email, link on another device, two
 node tests/e2e/treatment-flow.cjs  # clinic link, staff two-step sign-in, visits, before/after photos, comparisons
 # The Claude engine against a local stand-in for the Anthropic API (no network, key or cost):
 PORT=8799 node tests/e2e/mock-anthropic.cjs &
-SKIN_ENGINE=claude ANTHROPIC_API_KEY=test-key-not-real ANTHROPIC_BASE_URL=http://127.0.0.1:8799 npm run build  # then npm start with the same three
+# in supabase/functions/.env: SKIN_ENGINE=claude, ANTHROPIC_API_KEY=test-key-not-real,
+# ANTHROPIC_BASE_URL=http://host.docker.internal:8799, then restart Supabase
 node tests/e2e/ai-scan.cjs    # AI observations as levels, photo notes, PDF, comparison, monthly limit
 ```
 
-`scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, hands.jpg, and camera.y4m and hands.y4m videos). portrait.jpg is a drawn face: `python3 tests/e2e/make-test-face.py portrait.jpg` (no real person's photo). hands.jpg is MediaPipe's public hand sample photo (`woman_hands.jpg`), and hands.y4m is a camera video made from it. `website-scan.cjs` tests the marketing website's simple scan at `/` and also needs far.y4m (the face small in the picture) and side.y4m (the face off to one side). `website-network.cjs` records every request the free scan makes and fails if a photo or anything else leaves the browser. They are not committed. To rehearse an engine outage, start the app with `AEVORO_DEMO_ENGINE=down` and run the script with `ENGINE_DOWN=1`.
+`scan-flow.cjs` needs test photos in `FACES_DIR` (portrait.jpg, dark.jpg, blurry.jpg, noface.jpg, hands.jpg, and camera.y4m and hands.y4m videos). portrait.jpg is a drawn face: `python3 tests/e2e/make-test-face.py portrait.jpg` (no real person's photo). hands.jpg is MediaPipe's public hand sample photo (`woman_hands.jpg`), and hands.y4m is a camera video made from it. `website-scan.cjs` tests the marketing website's simple scan at `/` and also needs far.y4m (the face small in the picture) and side.y4m (the face off to one side). `website-network.cjs` records every request the free scan makes and fails if a photo or anything else leaves the browser. They are not committed. To rehearse an engine outage, set `AEVORO_DEMO_ENGINE=down` in `supabase/functions/.env` and run the script with `ENGINE_DOWN=1`.
+
+## Put it live
+
+1. Run new files in `supabase/migrations` on the Supabase project.
+2. Set the functions' secrets there (listed in `.env.example`).
+3. Run the "Put the app live" workflow on GitHub (`.github/workflows/deploy.yml`). It needs three repository secrets: `SUPABASE_ACCESS_TOKEN`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. Once only: store the project's address so the daily job starts: `select vault.create_secret('https://<project>.supabase.co', 'project_url');`
 
 ## Website enquiry form
 

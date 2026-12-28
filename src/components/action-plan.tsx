@@ -9,7 +9,7 @@ import type { RoutineSlot } from "@/lib/plan/catalogue";
 import { topicsFrom } from "@/lib/questionnaire/select";
 import { createClient } from "@/lib/supabase/client";
 import { DownloadButton } from "@/components/download-button";
-import { fetchPdf } from "@/lib/server-functions";
+import { insightsFile } from "@/lib/server-functions";
 import { live } from "@/components/live";
 
 const SLOT_LABEL: Record<RoutineSlot, string> = { morning: "Morning", day: "During the day", evening: "Evening" };
@@ -58,8 +58,8 @@ export const ActionPlan = live(async (_query, { id, staff }: { id: string; staff
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
-        <DownloadButton file={() => fetchPdf(id, "insights", "therapist")}>Therapist sheet (PDF)</DownloadButton>
-        <DownloadButton file={() => fetchPdf(id, "insights", "client")}>Client insights preview (PDF)</DownloadButton>
+        <DownloadButton file={() => insightsFile(id, "therapist")}>Therapist sheet (PDF)</DownloadButton>
+        <DownloadButton file={() => insightsFile(id, "client")}>Client insights preview (PDF)</DownloadButton>
         <ButtonLink variant="secondary" href={`/clinic/assessments/coach?id=${id}`}>
           Skin Coach preview
         </ButtonLink>

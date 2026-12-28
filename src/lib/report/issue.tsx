@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { renderToBuffer } from "@react-pdf/renderer";
+import { readyFonts } from "@/lib/report/font-cache";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { consultIsLive, consultReport } from "./consult";
 import { loadReportData } from "./data";
@@ -60,6 +61,7 @@ async function issue(admin: Admin, assessmentId: string): Promise<IssuedReport |
   const consult = consultIsLive()
     ? consultReport({ metrics: data.metrics, zoneMetrics: data.zoneMetrics, findings: data.findings, mainConcerns: data.mainConcerns, selfSkinType: data.selfSkinType, photoNotes: data.photoNotes })
     : null;
+  await readyFonts();
   let pdf = Buffer.from(await renderToBuffer(<ReportDocument data={data} vyra={VYRA_ABOUT} consult={consult} />));
   const path = `${data.customerId}/${assessmentId}/report-v1.pdf`;
 

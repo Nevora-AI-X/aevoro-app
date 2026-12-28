@@ -88,7 +88,7 @@ export const NOTICE: readonly Section[] = [
       {
         list: [
           "Your photograph is processed to identify the face and skin areas.",
-          "The part of the image showing your face is sent through our hosting provider to the AI model provider. Your name, age and contact details are not sent with it.",
+          "The part of the image showing your face is sent from our server on Supabase to the AI model provider. Your name, age and contact details are not sent with it.",
           "The AI model evaluates the visible appearance of selected skin characteristics.",
           "AEVORO's software uses the output to generate your report.",
         ],
@@ -105,8 +105,8 @@ export const NOTICE: readonly Section[] = [
         list: [
           ["A clinic you select:", "it may access the kinds of information you chose to share while your sharing permission remains active. We record when the clinic opens your record in the app. When you stop sharing, the clinic's future access through AEVORO is revoked. This does not delete copies the clinic has already downloaded or records it must retain independently."],
           ["AEVORO personnel:", "authorised personnel may access limited information when necessary for customer support, security, maintenance, compliance or legal purposes."],
-          ["Supabase:", "database, sign-in, photographs and report storage."],
-          ["Netlify:", "app hosting, and passing AI requests to the AI provider."],
+          ["Supabase:", "database, sign-in, photograph and report storage, and the server that prepares photographs and reports and passes AI requests to the AI provider."],
+          ["Cloudflare:", "delivery of the app's pages. It handles technical information such as your IP address, but your account information, photographs and reports do not pass through it."],
           ["Anthropic:", "AI model services used to analyse submitted image content. It states that it deletes requests within 30 days, or keeps them for up to 2 years if its safety systems flag one."],
           ["Spaceship / Spacemail:", "account-related emails and business communications."],
           ["Authorities and professional advisers:", "where required by law, a lawful request or legal proceedings, or where necessary to obtain professional advice or protect legal rights."],
@@ -119,7 +119,7 @@ export const NOTICE: readonly Section[] = [
   {
     title: "8. Overseas processing and storage",
     body: [
-      "Your account information, photographs and reports are stored in Ohio, United States. Application hosting also takes place in the United States. AI processing takes place [in the United States: to be confirmed with the AI and hosting providers].",
+      "Your account information, photographs and reports are stored in Ohio, United States. They are also processed on Supabase's servers in the United States. The app's pages are delivered through Cloudflare's worldwide network. AI processing takes place [in the United States: to be confirmed with the AI provider].",
       "Your personal data is therefore transferred outside Malaysia where necessary for the services described in this notice.",
       "[Before such transfers take place, AEVORO will assess and document the applicable conditions under section 129 of the Personal Data Protection Act 2010, including the safeguards and due diligence applicable to the relevant providers.]",
       "We will update this notice if the countries, providers or purposes of overseas processing materially change.",

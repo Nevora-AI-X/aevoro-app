@@ -11,7 +11,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "node tests/e2e/portal-flow.cjs",
-    "db:start": "supabase start -x realtime,studio,edge-runtime,logflare,vector,imgproxy,postgres-meta,supavisor",
+    "db:start": "supabase start -x realtime,studio,logflare,vector,imgproxy,postgres-meta,supavisor",
     "db:reset": "supabase db reset",
     "build:functions": "node scripts/build-functions.mjs"
   },

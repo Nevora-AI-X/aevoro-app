@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { fetchPdf } from "@/lib/server-functions";
+import { fetchReport } from "@/lib/server-functions";
 
 const look =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-control px-5 text-[13px] font-medium uppercase tracking-[0.12em] text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-50";
@@ -58,7 +58,7 @@ export function ShareReport({
   }, [canShareFiles]);
 
   function load() {
-    pdf.current ??= fetchPdf(assessmentId, "report");
+    pdf.current ??= fetchReport(assessmentId);
     pdf.current.catch(() => {
       pdf.current = null;
     });

@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   output: "export",
   turbopack: {
     rules: {
+      // The PDF fonts become files the browser fetches when someone makes a PDF.
+      "*.woff": { type: "asset" },
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",

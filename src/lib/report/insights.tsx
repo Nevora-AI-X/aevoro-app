@@ -1,35 +1,35 @@
-import "server-only";
-import { renderToBuffer } from "@react-pdf/renderer";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { pdf } from "@react-pdf/renderer";
 import { interpretAssessment } from "@/lib/interpret/load";
 import { buildPlan, insightsAreDraft } from "@/lib/plan/build";
 import { topicsFrom } from "@/lib/questionnaire/select";
-import { attachmentHeader } from "@/lib/report/file-name";
+import { safeName } from "@/lib/report/file-name";
+import { createClient } from "@/lib/supabase/client";
 import { DermDocument, type DermMode } from "./derm-document";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
+import { readyFonts } from "./font-cache";
 
 /**
- * The "skin & lifestyle insights" PDF for one assessment, made on request from stored findings,
- * the client's answers and the professional's saved Top 5 (read with the viewer's row-level
- * security). Staff may download either mode, drafts included, marked DRAFT. Clients get the
- * client mode only once every block it uses is approved.
+ * The "skin & lifestyle insights" PDF for one assessment. It isn't sealed or kept, so the viewer's own
+ * browser makes it, from what row-level security lets them read: the stored findings, the client's
+ * answers and the professional's saved Top 5. That also keeps this long document out of the server
+ * functions, whose computing time is limited. Staff may download either mode, drafts included,
+ * marked DRAFT. Clients get the client mode only once every block it uses is approved.
  */
-export async function insightsPdf(supabase: SupabaseClient, userId: string, id: string, requested: DermMode) {
-  if (!UUID.test(id)) return new Response("Not found", { status: 404 });
+export async function insightsPdf(id: string, requested: DermMode) {
+  const supabase = createClient();
+  const { data: session } = await supabase.auth.getSession();
+  const userId = session.session?.user.id;
   const { data: a } = await supabase
     .from("skin_assessments")
     .select("id, customer_id, status, report_number, full_name_at_assessment, age_at_assessment, assessed_at, is_demo")
     .eq("id", id)
     .maybeSingle();
-  if (!a || a.status !== "completed") return new Response("Not found", { status: 404 });
+  if (!a || a.status !== "completed") throw new Error("Not found");
   const viewer = a.customer_id === userId ? "customer" : "staff";
   const mode: DermMode = viewer === "staff" ? requested : "client";
   if (viewer === "staff") {
     // Every record a professional opens is audited; refused if the client no longer shares it.
     const { error } = await supabase.rpc("log_customer_view", { p_customer: a.customer_id, p_page: `insights-${mode}` });
-    if (error) return new Response("Not found", { status: 404 });
+    if (error) throw new Error("Not found");
   }
 
   const [{ answers, result }, { data: customer }, { data: saved }] = await Promise.all([
@@ -38,9 +38,10 @@ export async function insightsPdf(supabase: SupabaseClient, userId: string, id: 
     supabase.from("action_plans").select("items, created_at").eq("assessment_id", id).order("version", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const plan = buildPlan({ result, answers, topics: topicsFrom(answers) });
-  if (viewer === "customer" && insightsAreDraft(result, plan)) return new Response("Not found", { status: 404 });
+  if (viewer === "customer" && insightsAreDraft(result, plan)) throw new Error("Not found");
 
-  const pdf = await renderToBuffer(
+  await readyFonts();
+  const blob = await pdf(
     <DermDocument
       mode={mode}
       meta={{
@@ -55,13 +56,7 @@ export async function insightsPdf(supabase: SupabaseClient, userId: string, id: 
       plan={plan}
       savedTop5={saved ? { items: saved.items as string[], savedAt: saved.created_at } : null}
     />,
-  );
-  const name = `AEVORO ${mode === "therapist" ? "therapist sheet" : "skin insights"} - ${a.full_name_at_assessment} - ${a.report_number}.pdf`;
-  return new Response(new Uint8Array(pdf), {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": attachmentHeader(name),
-      "Cache-Control": "private, no-store",
-    },
-  });
+  ).toBlob();
+  const kind = mode === "therapist" ? "therapist sheet" : "skin insights";
+  return new File([blob], `AEVORO ${kind} - ${safeName(a.full_name_at_assessment)} - ${a.report_number}.pdf`, { type: "application/pdf" });
 }

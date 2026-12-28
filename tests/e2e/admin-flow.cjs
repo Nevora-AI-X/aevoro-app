@@ -101,6 +101,7 @@ async function setUpTwoStep(page) {
   // 1. Only the administrator gets in, and only with two-step sign-in.
   const out = await open("signed-out");
   await out.goto(BASE + "/admin");
+  await out.waitForURL(/\/login/, { timeout: 10000 }).catch(() => {});
   ok("Signed-out visitor is sent to sign in", /\/login\?next=%2Fadmin/.test(out.url()), out.url());
   const cp = await open("customer");
   await signIn(cp, c.email);
@@ -132,7 +133,7 @@ async function setUpTwoStep(page) {
   await ap.getByLabel("Professional's email").fill(proEmail);
   await ap.getByRole("button", { name: "Add clinic" }).click();
   const link = await ap.getByLabel("Set-up link").inputValue();
-  ok("A one-time link is shown", /^http:\/\/localhost:3000\/join\/[A-Za-z0-9_-]{43}$/.test(link));
+  ok("A one-time link is shown", /^http:\/\/localhost:3000\/join#[A-Za-z0-9_-]{43}$/.test(link));
   const wa = await ap.getByRole("link", { name: "WhatsApp" }).getAttribute("href");
   ok("WhatsApp button carries the link", decodeURIComponent(wa).includes(link));
   ok("The clinic is on the list", await seen(ap, clinicName));

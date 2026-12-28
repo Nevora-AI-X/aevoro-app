@@ -80,7 +80,7 @@ async function signIn(page, who) {
 }
 
 async function clinicPhoto(page, sessionUrl, timing, file) {
-  await page.goto(`${sessionUrl}/photo?timing=${timing}`);
+  await page.goto(`${sessionUrl.replace("/sessions?", "/sessions/photo?")}&timing=${timing}`);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Choose photo", exact: true }).and(page.locator(":enabled")).waitFor({ timeout: 30000 });
   await page.getByTestId("photo-input").setInputFiles(path.join(FACES, file));
@@ -219,7 +219,7 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await sp.screenshot({ path: `${SHARE}/clinic-top5-desktop.png`, fullPage: true });
   // Phase 7: insights on screen fold per concern; the therapist sheet downloads, marked DRAFT.
   ok("Staff see folding insights, marked draft", (await seen(sp, "Skin & lifestyle insights")) && (await seen(sp, "DRAFT wording")) && (await sp.locator("details").count()) >= 1);
-  const [sheet] = await Promise.all([sp.waitForEvent("download"), sp.getByRole("link", { name: "Therapist sheet (PDF)" }).click()]);
+  const [sheet] = await Promise.all([sp.waitForEvent("download"), sp.getByRole("button", { name: "Therapist sheet (PDF)" }).click()]);
   fs.copyFileSync(await sheet.path(), `${OUT}/therapist-sheet.pdf`);
   const sheetText = execFileSync("pdftotext", ["-layout", `${OUT}/therapist-sheet.pdf`, "-"]).toString();
   ok("Therapist sheet has the consultation guide and the saved Top 5, marked draft", sheetText.includes("Consultation guide") && sheetText.includes("Book your next VYRA session in four weeks.") && sheetText.includes("DRAFT CONTENT"));
@@ -274,13 +274,11 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Client dashboard has no quotations", (await seen(cp, "Report history")) && !(await cp.getByText("Your quotations").count()));
   await cp.goto(`${BASE}/portal/assessments?id=${afterId}`);
   ok("Client does not see draft insights", !(await cp.getByText("Skin & lifestyle insights").count()));
-  const insightsRes = await cp.request.get(`${BASE}/portal/assessments/insights?id=${afterId}`);
-  ok("Client insights PDF stays closed while the wording is a draft", insightsRes.status() === 404, String(insightsRes.status()));
-  const coachRes = await cp.request.get(`${BASE}/portal/assessments/coach?id=${afterId}`);
-  // The page streams, so a closed page shows "not found" text rather than a 404 status.
-  const coachBody = await coachRes.text();
-  ok("Client Skin Coach stays closed while the answers are drafts", !coachBody.includes("Ask about your results") && !coachBody.includes("DRAFT answers"), String(coachRes.status()));
-  const [download] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download PDF" }).click()]);
+  ok("Client insights PDF stays closed while the wording is a draft", !(await cp.getByRole("button", { name: "Download insights (PDF)" }).count()));
+  await cp.goto(`${BASE}/portal/assessments/coach?id=${afterId}`);
+  ok("Client Skin Coach stays closed while the answers are drafts", (await seen(cp, "This page could not be found")) && !(await cp.getByText(/Ask about your results|DRAFT answers/).count()));
+  await cp.goto(`${BASE}/portal/assessments?id=${afterId}`);
+  const [download] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("button", { name: "Download PDF" }).click()]);
   fs.copyFileSync(await download.path(), `${OUT}/clinic-report.pdf`);
   ok("PDF file is named with the client's name, date and report number", /^AEVORO report - Test Treatment Client - \d{4}-\d{2}-\d{2} - AEVORO-R-\d{4}-\d{6}\.pdf$/.test(download.suggestedFilename()), download.suggestedFilename());
   const pdfText = execFileSync("pdftotext", ["-layout", `${OUT}/clinic-report.pdf`, "-"]).toString();

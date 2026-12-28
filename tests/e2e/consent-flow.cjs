@@ -16,6 +16,17 @@ const FACES = process.env.FACES_DIR || "/tmp/faces";
 const OUT = process.env.E2E_OUT || "test-results/e2e";
 fs.mkdirSync(OUT, { recursive: true });
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+/** Calls one of the server functions with this page's own sign-in, going around the buttons. */
+const callFunction = (page, name, body) =>
+  page.evaluate(
+    async ([url, body]) => {
+      const key = Object.keys(localStorage).find((k) => k.endsWith("-auth-token"));
+      const token = key ? JSON.parse(localStorage[key]).access_token : "none";
+      const res = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return { status: res.status, start: (await res.text()).slice(0, 4) };
+    },
+    [`${url}/functions/v1/${name}`, body],
+  );
 if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) throw new Error("Local Supabase only");
 const admin = createClient(url, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 
@@ -71,8 +82,8 @@ const stamp = Date.now();
   await page.getByRole("button", { name: "Use this photo" }).click({ timeout: 30000 });
   await page.waitForURL(/\/portal\/assessments\?id=[0-9a-f-]+/, { timeout: 60000 });
   ok("The report opens and says when it closes", await seen(page, "This analysis is not saved."));
-  const pdf = await page.request.get(page.url().split("?")[0] + "/report");
-  ok("Its PDF can be downloaded", pdf.ok() && (await pdf.body()).subarray(0, 4).toString() === "%PDF", String(pdf.status()));
+  const pdf = await callFunction(page, "report", { id: new URL(page.url()).searchParams.get("id"), kind: "report" });
+  ok("Its PDF can be downloaded", pdf.status === 200 && pdf.start === "%PDF", String(pdf.status));
   await page.screenshot({ path: `${OUT}/consent-unsaved.png` });
 
   // 3. A clinic.
