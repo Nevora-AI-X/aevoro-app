@@ -119,7 +119,7 @@ node tests/e2e/ai-scan.cjs    # AI observations as levels, photo notes, PDF, com
 
 1. Run new files in `supabase/migrations` on the Supabase project.
 2. Set the functions' secrets there (listed in `.env.example`).
-3. Run the "Put the app live" workflow on GitHub (`.github/workflows/deploy.yml`). It needs three repository secrets: `SUPABASE_ACCESS_TOKEN`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+3. Run the "Put the app live" workflow on GitHub (`.github/workflows/deploy.yml`). It needs two repository secrets: `SUPABASE_ACCESS_TOKEN` and `CLOUDFLARE_API_TOKEN`.
 4. Once only: store the project's address so the daily job starts: `select vault.create_secret('https://<project>.supabase.co', 'project_url');`
 
 ## Website enquiry form
