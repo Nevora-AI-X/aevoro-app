@@ -45,7 +45,8 @@ export async function readJpeg(bytes: Uint8Array): Promise<Pixels> {
 /** Packs pixels as a new JPEG. Only the picture is written, so nothing from the original file's metadata remains. */
 export async function writeJpeg(pixels: Pixels, quality: number): Promise<Uint8Array<ArrayBuffer>> {
   await codecs();
-  return new Uint8Array(await encodeJpeg(pixels as ImageData, { quality }));
+  // A plain JPEG: the encoder's progressive kind looks the same and is 6% smaller, but takes twice the computing.
+  return new Uint8Array(await encodeJpeg(pixels as ImageData, { quality, baseline: true, progressive: false }));
 }
 
 /** Cuts out a rectangle and, if it is larger than allowed, shrinks it by averaging the pixels each new one covers. */

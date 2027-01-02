@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { getEngine } from "@/lib/engines";
 import { EngineNoResultError, EngineUnavailableError, type EngineResult, type EngineUsage, type SkinEngine } from "@/lib/engines/types";
 import { jpegSize, lightAndSharpness, readJpeg, writeJpeg } from "@/lib/jpeg";
-import { BusyError, oneAtATime } from "@/lib/one-at-a-time";
+import { BusyError, oneAtATime, type Turn } from "@/lib/one-at-a-time";
 import { METRIC_KEYS } from "@/lib/metrics";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Timing } from "@/lib/treatments";
@@ -32,7 +32,8 @@ export type ScanOutcome = { ok: true; id: string } | { ok: false; reason: ScanFa
 const ENGINE_TIMEOUT_MS = 45_000;
 const MIN_SIDE = 480;
 const MAX_SIDE = 1600;
-const preparing = oneAtATime();
+/** Call it when the request comes in, and pass the result to recordScan. */
+export const scanTurn = oneAtATime();
 
 /**
  * Unpacks the photo and packs it again as a new JPEG, upright, with EXIF, GPS and all other metadata gone.
@@ -112,7 +113,8 @@ function failureFrom(message: string): ScanFailure {
  * One scan becomes one complete assessment, or nothing is saved.
  * Order: check the account, clean the photo, run the engine, store the photo,
  * then record everything in one database transaction. If any step fails, the
- * stored photo is removed and no assessment exists.
+ * stored photo is removed and no assessment exists. Throws BusyError, with nothing
+ * started, while another photo is being cleaned here.
  * The PDF is made afterwards in its own function call (functions/report.ts), so each stays within its processor time.
  */
 export async function recordScan(
@@ -128,8 +130,9 @@ export async function recordScan(
     /** A photo taken by a clinic professional for a treatment visit. */
     clinic?: { staffId: string; sessionId: string; timing: Timing };
   },
-  deps: { engine?: SkinEngine; admin?: ReturnType<typeof createAdminClient> } = {},
+  deps: { engine?: SkinEngine; admin?: ReturnType<typeof createAdminClient>; turn?: Turn } = {},
 ): Promise<ScanOutcome> {
+  const turn = deps.turn ?? scanTurn();
   const engine = deps.engine ?? getEngine();
   const admin = deps.admin ?? createAdminClient();
 
@@ -150,7 +153,7 @@ export async function recordScan(
 
   let prepared: Awaited<ReturnType<typeof preparePhoto>>;
   try {
-    prepared = await preparing(() => preparePhoto(photo));
+    prepared = await turn(() => preparePhoto(photo));
   } catch (error) {
     if (error instanceof BusyError) throw error;
     return { ok: false, reason: "bad_image" };

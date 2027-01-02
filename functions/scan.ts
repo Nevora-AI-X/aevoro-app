@@ -1,5 +1,5 @@
 import { captureSchema } from "@/lib/assessments/capture";
-import { recordScan } from "@/lib/assessments/record";
+import { recordScan, scanTurn } from "@/lib/assessments/record";
 import type { ScanRefusal } from "@/lib/assessments/scan-result";
 import { BusyError } from "@/lib/one-at-a-time";
 import { retrying } from "@/lib/retry";
@@ -49,6 +49,7 @@ async function own(caller: Caller, age: number) {
 }
 
 serve(async (req) => {
+  const turn = scanTurn();
   const caller = await callerOf(req);
   if (!caller) return json(401, { error: "sign_in" });
   if (Number(req.headers.get("content-length") ?? 0) > MAX_BYTES + 100_000) return refuse("bad_image");
@@ -88,7 +89,7 @@ serve(async (req) => {
 
   let outcome;
   try {
-    outcome = await recordScan({ customerId, photo: new Uint8Array(await photo.arrayBuffer()), capture, clinic });
+    outcome = await recordScan({ customerId, photo: new Uint8Array(await photo.arrayBuffer()), capture, clinic }, { turn });
   } catch (error) {
     // Nothing was saved or sent to the AI yet, so the page sends the photo again by itself.
     if (error instanceof BusyError) return json(503, { error: "busy" });

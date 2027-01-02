@@ -4,14 +4,20 @@ import { retrying } from '@/lib/retry'
 
 describe('heavy work in a server function', () => {
   it('runs one at a time, refuses the rest, and is free again after success or failure', async () => {
-    const run = oneAtATime()
+    const arrive = oneAtATime()
+    const first = arrive()
+    const cameTogether = arrive()
     let finish = () => {}
-    const first = run(() => new Promise<string>((r) => (finish = () => r('done'))))
-    await expect(run(async () => 'second')).rejects.toBeInstanceOf(BusyError)
+    const work = first(() => new Promise<string>((r) => (finish = () => r('done'))))
+    const cameDuring = arrive()
+    await expect(cameTogether(async () => 1)).rejects.toBeInstanceOf(BusyError)
     finish()
-    expect(await first).toBe('done')
-    await expect(run(() => Promise.reject(new Error('broke')))).rejects.toThrow('broke')
-    expect(await run(async () => 'next')).toBe('next')
+    expect(await work).toBe('done')
+    // These were let in before the computing time of the first was counted.
+    await expect(cameTogether(async () => 1)).rejects.toBeInstanceOf(BusyError)
+    await expect(cameDuring(async () => 1)).rejects.toBeInstanceOf(BusyError)
+    await expect(arrive()(() => Promise.reject(new Error('broke')))).rejects.toThrow('broke')
+    expect(await arrive()(async () => 'next')).toBe('next')
   })
 })
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { attachmentHeader, reportFileName } from "@/lib/report/file-name";
-import { issueReport, readReport } from "@/lib/report/issue";
+import { issueReport, readReport, reportTurn } from "@/lib/report/issue";
 import { BusyError } from "@/lib/one-at-a-time";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -13,7 +13,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
  * With `prepareOnly` the report is only made, right after a scan, and nothing is sent or logged as opened.
  * Each download is checked against the report's fingerprint.
  */
-export async function downloadReport(db: SupabaseClient, userId: string, id: string, prepareOnly = false) {
+export async function downloadReport(db: SupabaseClient, userId: string, id: string, prepareOnly = false, turn = reportTurn()) {
   if (!UUID.test(id)) return new Response("Not found", { status: 404 });
 
   // Row-level security: this only finds the assessment if the signed-in person may see it.
@@ -32,7 +32,7 @@ export async function downloadReport(db: SupabaseClient, userId: string, id: str
   const admin = createAdminClient();
   let report;
   try {
-    report = await issueReport(admin, id);
+    report = await issueReport(admin, id, turn);
   } catch (error) {
     if (error instanceof BusyError) return new Response("Another report is being prepared. Please try again in a moment.", { status: 503 });
     console.error("Report could not be issued", error);
