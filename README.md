@@ -10,7 +10,7 @@ Plan and decisions: see the AEVORO AI Skin Intelligence plan document shared in 
 - **Data** goes straight between the browser and Supabase as the signed-in person. Row-level security and checked database functions decide what they may read and write.
 - **Private work** runs in four Supabase Edge Functions (`functions/`, bundled into `supabase/functions/` by `npm run build:functions`): `scan` (photo clean-up, AI analysis, saving), `report` (the sealed PDF), `account` (photo links, clinic administration, deletion) and `daily` (the daily job). Only they hold the full-access key. The app asks for them to run in the United States (`x-region`).
 - **The daily job** is started by the database's own clock (`start_daily_job`, 10:00 in Malaysia).
-- Supabase's free plan gives each function call 2 seconds of computing time. The sealed report uses more than half of that, so longer PDFs (the insights and the therapist sheet) are made in the viewer's browser.
+- Supabase's free plan gives each running copy of a function 2 seconds of computing time, shared by all the requests it is handling. So a copy does one scan photo or one report at a time (`src/lib/one-at-a-time.ts`), refuses others with 503, and the pages send those again by themselves (`src/lib/retry.ts`). Longer PDFs (the insights and the therapist sheet) are made in the viewer's browser.
 
 ## Phase 1
 
