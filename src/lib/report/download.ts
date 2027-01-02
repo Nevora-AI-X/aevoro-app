@@ -1,6 +1,7 @@
 import "server-only";
 import { attachmentHeader, reportFileName } from "@/lib/report/file-name";
 import { issueReport, readReport } from "@/lib/report/issue";
+import { BusyError } from "@/lib/one-at-a-time";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -33,6 +34,7 @@ export async function downloadReport(db: SupabaseClient, userId: string, id: str
   try {
     report = await issueReport(admin, id);
   } catch (error) {
+    if (error instanceof BusyError) return new Response("Another report is being prepared. Please try again in a moment.", { status: 503 });
     console.error("Report could not be issued", error);
     return new Response("The report is being prepared. Please try again in a minute.", { status: 503 });
   }

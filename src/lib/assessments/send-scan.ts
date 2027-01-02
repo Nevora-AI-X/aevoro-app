@@ -1,3 +1,4 @@
+import { retrying } from "@/lib/retry";
 import { callFunction } from "@/lib/server-functions";
 import type { ScanRefusal,ScanResult } from "./scan-result";
 
@@ -6,7 +7,8 @@ type Answer = { ok: true; id: string } | { ok: false; reason: ScanRefusal };
 
 /** Sends a photo for analysis. `href` says where to go next, `messages` puts each refusal into words. */
 export async function sendScan(form: FormData, messages: Record<ScanRefusal, string>, href: (id: string) => string): Promise<ScanResult> {
-  const res = await callFunction("scan", form).catch(() => null);
+  // Only 503 is sent again: it means nothing was started, so a scan is never recorded or paid for twice.
+  const res = await retrying(() => callFunction("scan", form), [503]).catch(() => null);
   const answer: Answer = res?.ok ? await res.json() : { ok: false, reason: "save_failed" };
   if (answer.ok) return { ok: true, id: answer.id, href: href(answer.id) };
   const { reason } = answer;

@@ -1,3 +1,4 @@
+import { retrying } from "./retry";
 import { createClient } from "./supabase/client";
 
 /** Calls one of AEVORO's server functions on Supabase as the signed-in person. */
@@ -28,12 +29,8 @@ export async function photoLink(assessmentId: string) {
 
 /** Fetches the sealed PDF report of an analysis. */
 export async function fetchReport(id: string) {
-  let res = await callFunction("report", { id, kind: "report" });
-  if (res.status >= 500) {
-    // The report may still be being made, or the function ran out of time: once more is usually enough.
-    await new Promise((r) => setTimeout(r, 2000));
-    res = await callFunction("report", { id, kind: "report" });
-  }
+  // 503: another report is being made there. 546: that copy of the function used up its computing time.
+  const res = await retrying(() => callFunction("report", { id, kind: "report" }), [503, 546]);
   if (!res.ok) throw new Error(`PDF ${res.status}`);
   const name = res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "AEVORO.pdf";
   return new File([await res.blob()], name, { type: "application/pdf" });

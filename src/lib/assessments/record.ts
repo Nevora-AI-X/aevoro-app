@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { getEngine } from "@/lib/engines";
 import { EngineNoResultError, EngineUnavailableError, type EngineResult, type EngineUsage, type SkinEngine } from "@/lib/engines/types";
 import { jpegSize, lightAndSharpness, readJpeg, writeJpeg } from "@/lib/jpeg";
+import { BusyError, oneAtATime } from "@/lib/one-at-a-time";
 import { METRIC_KEYS } from "@/lib/metrics";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Timing } from "@/lib/treatments";
@@ -31,6 +32,7 @@ export type ScanOutcome = { ok: true; id: string } | { ok: false; reason: ScanFa
 const ENGINE_TIMEOUT_MS = 45_000;
 const MIN_SIDE = 480;
 const MAX_SIDE = 1600;
+const preparing = oneAtATime();
 
 /**
  * Unpacks the photo and packs it again as a new JPEG, upright, with EXIF, GPS and all other metadata gone.
@@ -148,8 +150,9 @@ export async function recordScan(
 
   let prepared: Awaited<ReturnType<typeof preparePhoto>>;
   try {
-    prepared = await preparePhoto(photo);
-  } catch {
+    prepared = await preparing(() => preparePhoto(photo));
+  } catch (error) {
+    if (error instanceof BusyError) throw error;
     return { ok: false, reason: "bad_image" };
   }
   if (Math.min(prepared.width, prepared.height) < MIN_SIDE) return { ok: false, reason: "too_small" };

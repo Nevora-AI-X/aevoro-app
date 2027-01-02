@@ -1,6 +1,8 @@
 import { captureSchema } from "@/lib/assessments/capture";
 import { recordScan } from "@/lib/assessments/record";
 import type { ScanRefusal } from "@/lib/assessments/scan-result";
+import { BusyError } from "@/lib/one-at-a-time";
+import { retrying } from "@/lib/retry";
 import { callerOf, json, serve, UUID, type Caller } from "./shared";
 
 declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void } | undefined;
@@ -10,11 +12,13 @@ const refuse = (reason: ScanRefusal) => json(200, { ok: false, reason });
 
 /** Makes the PDF in its own call, which has its own processor time. If it fails, the PDF is made when it is first opened. */
 function startReport(caller: Caller, id: string) {
-  const work = fetch(`${process.env.SUPABASE_URL}/functions/v1/report`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${caller.token}`, "Content-Type": "application/json", "x-region": "us-east-1" },
-    body: JSON.stringify({ id, kind: "prepare" }),
-  })
+  const send = () =>
+    fetch(`${process.env.SUPABASE_URL}/functions/v1/report`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${caller.token}`, "Content-Type": "application/json", "x-region": "us-east-1" },
+      body: JSON.stringify({ id, kind: "prepare" }),
+    });
+  const work = retrying(send, [503, 546])
     .then(async (r) => {
       await r.body?.cancel();
       if (!r.ok) console.error("Report could not be issued yet:", r.status);
@@ -82,7 +86,14 @@ serve(async (req) => {
     if (problem) return refuse(problem);
   }
 
-  const outcome = await recordScan({ customerId, photo: new Uint8Array(await photo.arrayBuffer()), capture, clinic });
+  let outcome;
+  try {
+    outcome = await recordScan({ customerId, photo: new Uint8Array(await photo.arrayBuffer()), capture, clinic });
+  } catch (error) {
+    // Nothing was saved or sent to the AI yet, so the page sends the photo again by itself.
+    if (error instanceof BusyError) return json(503, { error: "busy" });
+    throw error;
+  }
   if (outcome.ok) startReport(caller, outcome.id);
   return json(200, outcome);
 });
