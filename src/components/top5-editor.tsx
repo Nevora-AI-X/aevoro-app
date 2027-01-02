@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { saveTop5, type PlanState } from "@/app/clinic/assessments/[id]/actions";
+import { saveTop5, type PlanState } from "@/app/clinic/assessments/actions";
 import { Alert, Button } from "@/components/ui";
 
 /** The professional's editor for the client's Top 5 actions. Empty boxes are left out. */

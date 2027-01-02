@@ -1,19 +1,9 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { Eyebrow, PageTitle } from "@/components/ui";
-import { getCustomer, requireCompletedSignIn } from "@/lib/auth";
-import { RegisterForm } from "./register-form";
+import { RegisterContent } from "./content";
 
 export const metadata: Metadata = { title: "Complete your profile" };
-
-async function RegisterContent() {
-  await requireCompletedSignIn();
-  const { user, customer } = await getCustomer();
-  if (customer) redirect("/portal");
-  return <RegisterForm email={user.email} />;
-}
 
 export default function RegisterPage() {
   return (
@@ -27,9 +17,7 @@ export default function RegisterPage() {
             We ask only what helps us understand your skin. Fields marked optional can be left blank and added later.
           </p>
         </div>
-        <Suspense fallback={<p className="text-muted">Loading your account…</p>}>
-          <RegisterContent />
-        </Suspense>
+        <RegisterContent />
       </main>
     </>
   );

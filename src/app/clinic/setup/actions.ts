@@ -1,5 +1,3 @@
-"use server";
-
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { beginTotp, finishTotp, type Enrollment } from "@/lib/two-step";

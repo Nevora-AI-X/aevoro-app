@@ -1,6 +1,8 @@
-import type { MetricKey, Zone } from "@/lib/metrics";
+import type { MetricKey,Zone } from "@/lib/metrics";
 import { DERM_AREAS } from "@/lib/face-areas";
 import { SIGN_FEATURES, SIGNS_BY_AREA, type RegionFinding } from "./regions";
+import { ENGINE_NAMES } from "./names";
+import { DEMO_SIGNS } from "./signs";
 import { EngineUnavailableError, type EngineInput, type EngineResult, type SkinEngine } from "./types";
 
 /**
@@ -8,18 +10,6 @@ import { EngineUnavailableError, type EngineInput, type EngineResult, type SkinE
  * Its numbers come from the photo's fingerprint, so the same photo gives the same
  * numbers, and every result it makes is stored and shown as DEMO DATA.
  */
-const SUPPORTED = [
-  "lines",
-  "pores",
-  "texture",
-  "breakouts",
-  "redness",
-  "spots_pigmentation",
-  "radiance",
-  "evenness",
-  "oiliness",
-  "dark_circles",
-] as const satisfies readonly MetricKey[];
 
 const ZONE_METRICS: [MetricKey, Zone][] = [
   ["lines", "forehead"],
@@ -45,12 +35,12 @@ function seeded(hex: string) {
 
 export const demoEngine: SkinEngine = {
   id: "demo",
-  name: "AEVORO demo engine (DEMO DATA)",
+  name: ENGINE_NAMES.demo,
   modelVersion: "demo-1",
   isDemo: true,
   metered: false,
   readings: "scores",
-  supportedMetrics: SUPPORTED,
+  supportedMetrics: DEMO_SIGNS,
   async analyze(input: EngineInput, signal: AbortSignal): Promise<EngineResult> {
     // Lets tests and staff rehearse an outage: nothing must be saved when this happens.
     if (process.env.AEVORO_DEMO_ENGINE === "down") throw new EngineUnavailableError();
@@ -59,7 +49,7 @@ export const demoEngine: SkinEngine = {
 
     const next = seeded(input.sha256);
     const value = () => Math.round((45 + next() * 45) * 10) / 10;
-    const whole = SUPPORTED.map((key) => ({ key, zone: "whole" as const, score: value(), providerLabel: `demo_${key}` }));
+    const whole = DEMO_SIGNS.map((key) => ({ key, zone: "whole" as const, score: value(), providerLabel: `demo_${key}` }));
     // Zone numbers stay close to the whole-face number, so the demo reads consistently.
     const near = (key: MetricKey) => {
       const base = whole.find((m) => m.key === key)!.score;

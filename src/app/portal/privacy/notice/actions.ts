@@ -1,10 +1,8 @@
-"use server";
-
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireCustomer } from "@/lib/auth";
 import { NOTICE_VERSION } from "@/lib/options";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { fieldErrors, type FormState } from "@/lib/validation";
 
 const schema = z.object({
@@ -20,7 +18,7 @@ export async function acceptNotice(_prev: FormState, form: FormData): Promise<Fo
   };
   const parsed = schema.safeParse(values);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
-  const { error } = await (await createClient()).rpc("accept_notice", {
+  const { error } = await createClient().rpc("accept_notice", {
     p_notice_version: NOTICE_VERSION,
     p_consent_privacy: true,
     p_consent_overseas_transfer: true,

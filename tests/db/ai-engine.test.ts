@@ -4,6 +4,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { CaptureReport } from '@/lib/assessments/capture'
 import { recordScan } from '@/lib/assessments/record'
+import { issueReport } from '@/lib/report/issue'
 import { claudeEngine, type ObservationsAnswer } from '@/lib/engines/claude'
 import type { SkinEngine } from '@/lib/engines/types'
 import { regionAnswer, toWire } from '../unit/fixtures/region-answer'
@@ -170,6 +171,7 @@ describe('Claude engine: AI observations, monthly limit and spending cap', () =>
     expect(data.readings).toBe('levels')
     expect(data.metrics.find((m) => m.key === 'pores')?.reading).toEqual({ level: 'more' })
     expect(data.photoNotes.join(' ')).toMatch(/light was uneven/)
+    await issueReport(admin, outcome.id)
     const { data: report } = await admin.from('report_documents').select('id').eq('assessment_id', outcome.id)
     expect(report).toHaveLength(1)
 

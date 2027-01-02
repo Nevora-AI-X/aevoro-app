@@ -86,6 +86,7 @@ const target = async (link) => (await fetch(link, { redirect: "manual" })).heade
   const first = await newest(email);
   ok("The email is branded and explains itself", /AEVORO/.test(first.html) && /ignore this email/.test(first.html), first.subject);
   await page.goto(BASE + "/register");
+  await page.waitForURL(/\/login/, { timeout: 10000 }).catch(() => {});
   ok("An unconfirmed visitor is sent to sign in", /\/login/.test(page.url()), page.url());
   await page.goto(BASE + "/login");
   await page.getByLabel("Email").fill(email);
@@ -99,8 +100,10 @@ const target = async (link) => (await fetch(link, { redirect: "manual" })).heade
 
   // 3. An expired link confirms nothing and offers a new one.
   sql(`update auth.users set confirmation_sent_at = now() - interval '2 hours' where email = '${email}'`);
-  const old = (await newest(email, 1)).link;
+  // The first email: signing up again above sent another, without the return address.
+  const old = first.link;
   await page.goto(old);
+  await page.waitForURL((u) => u.pathname !== "/auth/callback", { timeout: 10000 }).catch(() => {});
   ok("An expired link confirms nothing", !confirmed(email));
   ok("An expired link says so and offers a new one", /\/confirm-email\?link=expired/.test(page.url()) && (await seen(page, "already used or is too old")), page.url().replace(BASE, ""));
   await page.screenshot({ path: `${OUT}/email-expired.png` });
@@ -120,10 +123,12 @@ const target = async (link) => (await fetch(link, { redirect: "manual" })).heade
   // 4. The link works in another browser, and only once.
   const other = await fresh();
   await other.goto(second.link);
+  await other.waitForURL((u) => u.pathname !== "/auth/callback", { timeout: 10000 }).catch(() => {});
   ok("Opened in another browser, the email is confirmed and they are asked to sign in", confirmed(email) && /\/login\?confirmed=1/.test(other.url()) && (await seen(other, "Your email is confirmed")), other.url().replace(BASE, ""));
   const reuse = await fresh();
   await reuse.goto(second.link);
-  ok("A used link signs nobody in", /\/confirm-email\?link=expired/.test(reuse.url()) && (await reuse.context().cookies()).every((c) => !/auth-token(\.\d)?$/.test(c.name)), reuse.url().replace(BASE, ""));
+  await reuse.waitForURL((u) => u.pathname !== "/auth/callback", { timeout: 10000 }).catch(() => {});
+  ok("A used link signs nobody in", /\/confirm-email\?link=expired/.test(reuse.url()) && (await reuse.evaluate(() => Object.keys(localStorage).every((k) => !k.endsWith("-auth-token")))), reuse.url().replace(BASE, ""));
 
   // 5. Links can't be bent to another site.
   const evil = `aevoro.redirect.${stamp}@example.com`;
@@ -140,6 +145,7 @@ const target = async (link) => (await fetch(link, { redirect: "manual" })).heade
   const swapped = await fresh();
   for (const next of ["https://evil.example", "//evil.example", "/\\evil.example", "/%09/evil.example"]) {
     await swapped.goto(`${BASE}/auth/callback?code=made-up&next=${encodeURIComponent(next)}`);
+    await swapped.waitForURL((u) => u.pathname !== "/auth/callback", { timeout: 10000 }).catch(() => {});
     ok(`The return page ignores next=${next}`, new URL(swapped.url()).origin === BASE, swapped.url().replace(BASE, ""));
   }
 

@@ -1,10 +1,10 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import sharp from "sharp";
 import { getEngine } from "@/lib/engines";
 import { EngineNoResultError, EngineUnavailableError, type EngineResult, type EngineUsage, type SkinEngine } from "@/lib/engines/types";
+import { jpegSize, lightAndSharpness, readJpeg, writeJpeg } from "@/lib/jpeg";
+import { BusyError, oneAtATime, type Turn } from "@/lib/one-at-a-time";
 import { METRIC_KEYS } from "@/lib/metrics";
-import { issueReport } from "@/lib/report/issue";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Timing } from "@/lib/treatments";
 import type { CaptureReport } from "./capture";
@@ -32,26 +32,27 @@ export type ScanOutcome = { ok: true; id: string } | { ok: false; reason: ScanFa
 const ENGINE_TIMEOUT_MS = 45_000;
 const MIN_SIDE = 480;
 const MAX_SIDE = 1600;
+/** Call it when the request comes in, and pass the result to recordScan. */
+export const scanTurn = oneAtATime();
 
-/** Re-encodes the photo: upright, at most 1600px, JPEG, with EXIF, GPS and all other metadata removed. */
-export async function preparePhoto(input: Buffer) {
-  const { data, info } = await sharp(input, { failOn: "error", limitInputPixels: 50_000_000 })
-    .rotate()
-    .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
-    .jpeg({ quality: 90, mozjpeg: true })
-    .toBuffer({ resolveWithObject: true });
-  const meta = await sharp(data).metadata();
-  if (meta.exif || meta.icc || meta.iptc || meta.xmp) throw new Error("Metadata was not removed");
-  const stats = await sharp(data).stats();
-  const [r, g, b] = stats.channels;
-  const brightness = 0.299 * r.mean + 0.587 * g.mean + 0.114 * b.mean;
+/**
+ * Unpacks the photo and packs it again as a new JPEG, upright, with EXIF, GPS and all other metadata gone.
+ * The scan page always sends a JPEG of at most 1600 pixels a side, so anything else is refused before it is unpacked.
+ */
+export async function preparePhoto(input: Uint8Array) {
+  const size = jpegSize(input);
+  if (!size || Math.max(size.width, size.height) > MAX_SIDE) throw new Error("Not a photo from the scan page");
+  const pixels = await readJpeg(input);
+  const data = await writeJpeg(pixels, 90);
+  const { brightness, sharpness } = lightAndSharpness(pixels);
   return {
     data,
-    width: info.width,
-    height: info.height,
+    pixels,
+    width: pixels.width,
+    height: pixels.height,
     sha256: createHash("sha256").update(data).digest("hex"),
     brightness: Math.round(brightness * 10) / 10,
-    sharpness: Math.round(stats.sharpness * 100) / 100,
+    sharpness: Math.round(sharpness * 100) / 100,
   };
 }
 
@@ -112,7 +113,9 @@ function failureFrom(message: string): ScanFailure {
  * One scan becomes one complete assessment, or nothing is saved.
  * Order: check the account, clean the photo, run the engine, store the photo,
  * then record everything in one database transaction. If any step fails, the
- * stored photo is removed and no assessment exists.
+ * stored photo is removed and no assessment exists. Throws BusyError, with nothing
+ * started, while another photo is being cleaned here.
+ * The PDF is made afterwards in its own function call (functions/report.ts), so each stays within its processor time.
  */
 export async function recordScan(
   {
@@ -122,13 +125,14 @@ export async function recordScan(
     clinic,
   }: {
     customerId: string;
-    photo: Buffer;
+    photo: Uint8Array;
     capture: CaptureReport;
     /** A photo taken by a clinic professional for a treatment visit. */
     clinic?: { staffId: string; sessionId: string; timing: Timing };
   },
-  deps: { engine?: SkinEngine; admin?: ReturnType<typeof createAdminClient> } = {},
+  deps: { engine?: SkinEngine; admin?: ReturnType<typeof createAdminClient>; turn?: Turn } = {},
 ): Promise<ScanOutcome> {
+  const turn = deps.turn ?? scanTurn();
   const engine = deps.engine ?? getEngine();
   const admin = deps.admin ?? createAdminClient();
 
@@ -149,8 +153,9 @@ export async function recordScan(
 
   let prepared: Awaited<ReturnType<typeof preparePhoto>>;
   try {
-    prepared = await preparePhoto(photo);
-  } catch {
+    prepared = await turn(() => preparePhoto(photo));
+  } catch (error) {
+    if (error instanceof BusyError) throw error;
     return { ok: false, reason: "bad_image" };
   }
   if (Math.min(prepared.width, prepared.height) < MIN_SIDE) return { ok: false, reason: "too_small" };
@@ -169,7 +174,7 @@ export async function recordScan(
   let result: EngineResult;
   try {
     result = await engine.analyze(
-      { image: prepared.data, width: prepared.width, height: prepared.height, sha256: prepared.sha256, zones: capture.zones, areas: capture.areas?.shapes },
+      { pixels: prepared.pixels, width: prepared.width, height: prepared.height, sha256: prepared.sha256, zones: capture.zones, areas: capture.areas?.shapes },
       AbortSignal.timeout(ENGINE_TIMEOUT_MS),
     );
   } catch (error) {
@@ -219,12 +224,5 @@ export async function recordScan(
 
   if (usageId) await admin.from("ai_usage").update({ assessment_id: id }).eq("id", usageId);
 
-  // The PDF is issued as soon as the assessment is complete. If that fails, the
-  // assessment still stands and the PDF is issued the first time it is opened.
-  try {
-    await issueReport(admin, id);
-  } catch (pdfError) {
-    console.error("Report could not be issued yet", pdfError);
-  }
   return { ok: true, id };
 }

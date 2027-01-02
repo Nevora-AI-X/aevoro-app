@@ -1,3 +1,5 @@
+"use client";
+
 import { ButtonLink, Card } from "@/components/ui";
 import { Top5Editor } from "@/components/top5-editor";
 import { formatDateTime } from "@/lib/format";
@@ -5,7 +7,10 @@ import { interpretAssessment } from "@/lib/interpret/load";
 import { buildPlan } from "@/lib/plan/build";
 import type { RoutineSlot } from "@/lib/plan/catalogue";
 import { topicsFrom } from "@/lib/questionnaire/select";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
+import { DownloadButton } from "@/components/download-button";
+import { insightsFile } from "@/lib/server-functions";
+import { live } from "@/components/live";
 
 const SLOT_LABEL: Record<RoutineSlot, string> = { morning: "Morning", day: "During the day", evening: "Evening" };
 
@@ -15,8 +20,8 @@ const SLOT_LABEL: Record<RoutineSlot, string> = { morning: "Morning", day: "Duri
  * DRAFT rules until a named professional approves them, so they are shown to staff only, marked
  * as drafts, for the professional to review and edit.
  */
-export async function ActionPlan({ id, staff }: { id: string; staff: boolean }) {
-  const supabase = await createClient();
+export const ActionPlan = live(async (_query, { id, staff }: { id: string; staff: boolean }) => {
+  const supabase = createClient();
   const { data: saved } = await supabase
     .from("action_plans")
     .select("items, version, created_at")
@@ -53,13 +58,9 @@ export async function ActionPlan({ id, staff }: { id: string; staff: boolean }) 
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
-        <ButtonLink variant="secondary" href={`/clinic/assessments/${id}/insights?mode=therapist`} download>
-          Therapist sheet (PDF)
-        </ButtonLink>
-        <ButtonLink variant="secondary" href={`/clinic/assessments/${id}/insights?mode=client`} download>
-          Client insights preview (PDF)
-        </ButtonLink>
-        <ButtonLink variant="secondary" href={`/clinic/assessments/${id}/coach`}>
+        <DownloadButton file={() => insightsFile(id, "therapist")}>Therapist sheet (PDF)</DownloadButton>
+        <DownloadButton file={() => insightsFile(id, "client")}>Client insights preview (PDF)</DownloadButton>
+        <ButtonLink variant="secondary" href={`/clinic/assessments/coach?id=${id}`}>
           Skin Coach preview
         </ButtonLink>
       </div>
@@ -122,4 +123,4 @@ export async function ActionPlan({ id, staff }: { id: string; staff: boolean }) 
       </div>
     </Card>
   );
-}
+});

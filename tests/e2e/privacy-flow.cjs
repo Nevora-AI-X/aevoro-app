@@ -18,6 +18,17 @@ const BASE = "http://localhost:3000";
 const OUT = process.env.E2E_OUT || "test-results/e2e";
 fs.mkdirSync(OUT, { recursive: true });
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+/** Calls one of the server functions with this page's own sign-in, going around the buttons. */
+const callFunction = (page, name, body) =>
+  page.evaluate(
+    async ([url, body]) => {
+      const key = Object.keys(localStorage).find((k) => k.endsWith("-auth-token"));
+      const token = key ? JSON.parse(localStorage[key]).access_token : "none";
+      const res = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return { status: res.status, start: (await res.text()).slice(0, 4) };
+    },
+    [`${url}/functions/v1/${name}`, body],
+  );
 if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) throw new Error("Local Supabase only");
 const admin = createClient(url, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 
@@ -165,19 +176,22 @@ async function setUpTwoStep(page) {
   ok("The staff member's name is not shown", (await cp.getByText("Hidden Staff Name").count()) === 0);
   await cp.screenshot({ path: `${OUT}/privacy-page.png`, fullPage: true });
   ok("No sideways scroll on a phone", await cp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  const [file] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download my data" }).click()]);
+  const [file] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("button", { name: "Download my data" }).click()]);
   const copy = JSON.parse(fs.readFileSync(await file.path(), "utf8"));
   ok("The data file holds the profile, consents and record views", copy.about.email === c.email && copy.profile_versions[0].full_name === "Test Linked Client" && copy.consents.length > 6 && copy.privacy_notices_read.length === 1 && copy.record_opened_by_staff.length === 1, file.suggestedFilename());
-  const [photo] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: /^Download the photo/ }).click()]);
+  const [photo] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("button", { name: /^Download the photo/ }).click()]);
   ok("A photo downloads", fs.readFileSync(await photo.path()).length === 4, photo.suggestedFilename());
   const stranger = await open("stranger");
   const other = await customer("stranger");
   await signIn(stranger, other.email);
   await stranger.waitForURL(/\/portal$/);
-  const peek = await stranger.request.get(`${BASE}/portal/privacy/photos/${image.data.id}`);
-  ok("Another customer can't download it", peek.status() === 404, String(peek.status()));
-  const signedOut = await (await browser.newContext()).request.get(`${BASE}/portal/privacy/data`, { maxRedirects: 0 });
-  ok("Signed-out visitors get no data", signedOut.status() !== 200 || !(await signedOut.text()).includes("profile_versions"), String(signedOut.status()));
+  const peek = await callFunction(stranger, "account", { action: "photo-file", id: image.data.id });
+  ok("Another customer can't download it", peek.status === 404, String(peek.status));
+  const signedOut = await open("signed out");
+  await signedOut.goto(BASE + "/portal/privacy");
+  await signedOut.waitForURL(/\/login\?next=/);
+  const refused = await callFunction(signedOut, "account", { action: "photo-file", id: image.data.id });
+  ok("Signed-out visitors are sent to sign in and get no photo", refused.status === 401, String(refused.status));
 
   // 5. The notice.
   await cp.goto(BASE + "/privacy");

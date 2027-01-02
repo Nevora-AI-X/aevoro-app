@@ -37,6 +37,8 @@ async function confirmLink(email) {
   throw new Error("no email");
 }
 
+// Wrong passwords and codes: the sign-in service answers the browser with a refusal, which it logs.
+const refused = (m) => /status of (400|403|422)/.test(m.text()) && m.location().url.includes("/auth/v1/");
 const seen = (p, text, opts = {}) => p.getByText(text, opts).first().waitFor({ timeout: 6000 }).then(() => true).catch(() => false);
 
 async function noOverflow(page) {
@@ -49,7 +51,7 @@ async function noOverflow(page) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   global.__page = page;
-  page.on("console", (m) => m.type() === "error" && errors.push(`${page.url()}: ${m.text()}`));
+  page.on("console", (m) => m.type() === "error" && !refused(m) && errors.push(`${page.url()}: ${m.text()}`));
   page.on("pageerror", (e) => errors.push(`${page.url()}: ${e.message}`));
 
   // Website still served at "/"
@@ -58,6 +60,7 @@ async function noOverflow(page) {
 
   // Signed-out portal goes to login
   await page.goto(BASE + "/portal");
+  await page.waitForURL(/\/login/, { timeout: 10000 }).catch(() => {});
   ok("Signed-out visitor sent to login", page.url().includes("/login?next=%2Fportal"), page.url());
 
   // Sign-up validation and sign-up
@@ -164,6 +167,7 @@ async function noOverflow(page) {
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL("**/login");
   await page.goto(BASE + "/portal/profile");
+  await page.waitForURL(/\/login\?/, { timeout: 10000 }).catch(() => {});
   ok("Signed out", page.url().includes("/login"));
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("Wrong-Password-1");
@@ -175,6 +179,7 @@ async function noOverflow(page) {
   await page.waitForURL("**/login/verify**");
   ok("Sign-in asks for the code", true);
   await page.goto(BASE + "/portal");
+  await page.waitForURL(/\/login\/verify/, { timeout: 10000 }).catch(() => {});
   ok("Portal locked until code entered", page.url().includes("/login/verify"), page.url());
   await new Promise((r) => setTimeout(r, Math.max(0, 31000 - (Date.now() / 1000 % 30) * 1000))); // fresh code window
   await page.getByLabel("Authentication code").fill(totp(secret));

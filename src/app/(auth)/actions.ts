@@ -1,27 +1,17 @@
-"use server";
-
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { fieldErrors, loginSchema, passwordSchema, safeNext, signupSchema, type FormState } from "@/lib/validation";
-
-async function origin() {
-  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL;
-  if (fromEnv) return fromEnv.replace(/\/$/, "");
-  const h = await headers();
-  return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-}
 
 export async function signUp(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = signupSchema.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) {
     return { errors: fieldErrors(parsed.error), values: { email: form.get("email") } };
   }
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { emailRedirectTo: `${await origin()}/auth/callback?next=/register` },
+    options: { emailRedirectTo: `${location.origin}/auth/callback?next=/register` },
   });
   if (error) {
     if (error.code === "signup_disabled") {
@@ -42,11 +32,11 @@ export async function resendConfirmation(_prev: FormState, form: FormData): Prom
   const email = String(form.get("email") ?? "").trim();
   const parsed = loginSchema.shape.email.safeParse(email);
   if (!parsed.success) return { errors: { email: ["Enter a valid email address"] }, values: { email } };
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase.auth.resend({
     type: "signup",
     email: parsed.data,
-    options: { emailRedirectTo: `${await origin()}/auth/callback?next=/register` },
+    options: { emailRedirectTo: `${location.origin}/auth/callback?next=/register` },
   });
   if (error) console.error("Confirmation email not sent:", error.code ?? error.name, error.status);
   return { ok: true, message: "If that email has an account waiting to be confirmed, a new link is on its way. It works once, for 1 hour. Check your spam folder too." };
@@ -57,7 +47,7 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   if (!parsed.success) {
     return { errors: fieldErrors(parsed.error), values: { email: form.get("email") } };
   }
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
     const unconfirmed = /not confirmed/i.test(error.message);
@@ -79,7 +69,7 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
 export async function verifyTotp(_prev: FormState, form: FormData): Promise<FormState> {
   const code = String(form.get("code") ?? "").replace(/\s/g, "");
   if (!/^\d{6}$/.test(code)) return { errors: { code: ["Enter the 6-digit code from your authenticator app"] } };
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data: factors } = await supabase.auth.mfa.listFactors();
   const factor = factors?.totp?.find((f) => f.status === "verified");
   if (!factor) redirect("/portal");
@@ -92,12 +82,12 @@ export async function sendPasswordReset(_prev: FormState, form: FormData): Promi
   const email = String(form.get("email") ?? "").trim();
   const parsed = loginSchema.shape.email.safeParse(email);
   if (!parsed.success) return { errors: { email: ["Enter a valid email address"] }, values: { email } };
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
-    redirectTo: `${await origin()}/auth/callback?next=/reset-password`,
+    redirectTo: `${location.origin}/auth/callback?next=/reset-password`,
   });
   // Failures (email service down, too many requests) happen only for real accounts, so telling the
-  // visitor would reveal who has one. They go to the server log, without the address.
+  // visitor would reveal who has one. They go to the browser's console, as Supabase's own log has them too.
   if (error) console.error("Password reset email not sent:", error.code ?? error.name, error.status);
   // Same answer whether or not the address has an account.
   return {
@@ -127,7 +117,7 @@ export async function setNewPassword(prev: ResetState, form: FormData): Promise<
     return { verified, needsCode, errors: { confirm: ["The two passwords don't match"] } };
   }
 
-  const supabase = await createClient();
+  const supabase = createClient();
   const tokenHash = String(form.get("token_hash") ?? "");
   if (tokenHash && !verified) {
     const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });

@@ -80,13 +80,13 @@ async function signIn(page, who) {
 }
 
 async function clinicPhoto(page, sessionUrl, timing, file) {
-  await page.goto(`${sessionUrl}/photo?timing=${timing}`);
+  await page.goto(`${sessionUrl.replace("/sessions?", "/sessions/photo?")}&timing=${timing}`);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Choose photo", exact: true }).and(page.locator(":enabled")).waitFor({ timeout: 30000 });
   await page.getByTestId("photo-input").setInputFiles(path.join(FACES, file));
   await page.getByRole("button", { name: "Use this photo" }).waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "Use this photo" }).click();
-  await page.waitForURL(new RegExp(`/clinic/sessions/[0-9a-f-]+\\?photo=${timing}`), { timeout: 30000 });
+  await page.waitForURL(new RegExp(`/clinic/sessions\\?id=[0-9a-f-]+&photo=${timing}`), { timeout: 30000 });
 }
 
 (async () => {
@@ -130,7 +130,7 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await signIn(sp, pro);
   await sp.waitForURL("**/clinic/setup", { timeout: 15000 });
   ok("Staff sign-in goes to the clinic area", true);
-  await sp.goto(`${BASE}/clinic/customers/${c.id}`);
+  await sp.goto(`${BASE}/clinic/customers?id=${c.id}`);
   await sp.waitForURL("**/clinic/setup", { timeout: 15000 });
   ok("No client record opens without two-step sign-in", true);
   await sp.getByRole("button", { name: "Set up two-step sign-in" }).click();
@@ -148,7 +148,7 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
 
   // 3. Record the first VYRA visit.
   await sp.getByRole("link", { name: "Test Treatment Client" }).click();
-  await sp.waitForURL(/\/clinic\/customers\//);
+  await sp.waitForURL(/\/clinic\/customers\?id=/);
   await seen(sp, "Record a treatment visit");
   ok("Record shows the client's sensitivities", await seen(sp, "None known"));
   await sp.getByLabel("Treatment").selectOption({ label: "VYRA" });
@@ -157,7 +157,7 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await sp.getByLabel("Notes").fill("First VYRA session. Client comfortable throughout.");
   await sp.screenshot({ path: `${SHARE}/clinic-record-desktop.png`, fullPage: true });
   await sp.getByRole("button", { name: "Save visit" }).click();
-  await sp.waitForURL(/\/clinic\/sessions\/[0-9a-f-]+$/, { timeout: 15000 });
+  await sp.waitForURL(/\/clinic\/sessions\?id=[0-9a-f-]+$/, { timeout: 15000 });
   const session1 = sp.url();
   ok("First visit is VYRA, session 1", await seen(sp, "VYRA, session 1"));
 
@@ -183,15 +183,15 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   // Find reports by report number and by name and date, then send one to the client.
   const { data: afterReport } = await admin.from("skin_assessments").select("report_number, assessed_at").eq("id", afterId).single();
   await sp.goto(`${BASE}/clinic?q=${encodeURIComponent(afterReport.report_number)}`);
-  ok("Clinic search by report number finds the report", await seen(sp, `Reports matching “${afterReport.report_number}”`) && (await sp.locator(`a[href="/clinic/assessments/${afterId}"]`).count()) === 1);
+  ok("Clinic search by report number finds the report", await seen(sp, `Reports matching “${afterReport.report_number}”`) && (await sp.locator(`a[href="/clinic/assessments?id=${afterId}"]`).count()) === 1);
   await sp.screenshot({ path: `${SHARE}/clinic-search-desktop.png`, fullPage: true });
   const scanDay = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(afterReport.assessed_at));
   await sp.goto(`${BASE}/clinic?q=${encodeURIComponent("treatment client " + scanDay)}`);
   await seen(sp, "Reports matching");
-  ok("Clinic search by name and date finds the client's reports", (await sp.locator('a[href^="/clinic/assessments/"]').count()) >= 2);
+  ok("Clinic search by name and date finds the client's reports", (await sp.locator('a[href^="/clinic/assessments?id="]').count()) >= 2);
   await sp.goto(`${BASE}/clinic?q=${encodeURIComponent("nobody 01/01/2020")}`);
   ok("Clinic search with no match says so", await seen(sp, "No client matches that search."));
-  await sp.goto(`${BASE}/clinic/assessments/${afterId}`);
+  await sp.goto(`${BASE}/clinic/assessments?id=${afterId}`);
   ok("Staff report page offers sending to the client", await seen(sp, "Send to the client"));
   ok(
     "Staff see the approved consultant-style report, without the draft banner",
@@ -201,7 +201,7 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await sp.screenshot({ path: `${SHARE}/staff-consult-report.png`, fullPage: true });
   const wa = await sp.getByRole("link", { name: "WhatsApp" }).getAttribute("href");
   const waText = decodeURIComponent(wa.split("?text=")[1] || "");
-  ok("WhatsApp opens the client's number with a ready message and secure link", wa.startsWith("https://wa.me/60123456789?text=") && waText.startsWith("Hi Test, your AEVORO skin analysis report") && waText.includes(afterReport.report_number) && waText.includes(`/portal/assessments/${afterId}`), waText);
+  ok("WhatsApp opens the client's number with a ready message and secure link", wa.startsWith("https://wa.me/60123456789?text=") && waText.startsWith("Hi Test, your AEVORO skin analysis report") && waText.includes(afterReport.report_number) && waText.includes(`/portal/assessments?id=${afterId}`), waText);
   const mail = await sp.getByRole("link", { name: "Email" }).getAttribute("href");
   ok("Email opens a message to the client's email", mail.startsWith(`mailto:${c.email}?subject=`), mail.slice(0, 90));
   await sp.addStyleTag({ content: BLUR });
@@ -219,31 +219,31 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await sp.screenshot({ path: `${SHARE}/clinic-top5-desktop.png`, fullPage: true });
   // Phase 7: insights on screen fold per concern; the therapist sheet downloads, marked DRAFT.
   ok("Staff see folding insights, marked draft", (await seen(sp, "Skin & lifestyle insights")) && (await seen(sp, "DRAFT wording")) && (await sp.locator("details").count()) >= 1);
-  const [sheet] = await Promise.all([sp.waitForEvent("download"), sp.getByRole("link", { name: "Therapist sheet (PDF)" }).click()]);
+  const [sheet] = await Promise.all([sp.waitForEvent("download"), sp.getByRole("button", { name: "Therapist sheet (PDF)" }).click()]);
   fs.copyFileSync(await sheet.path(), `${OUT}/therapist-sheet.pdf`);
   const sheetText = execFileSync("pdftotext", ["-layout", `${OUT}/therapist-sheet.pdf`, "-"]).toString();
   ok("Therapist sheet has the consultation guide and the saved Top 5, marked draft", sheetText.includes("Consultation guide") && sheetText.includes("Book your next VYRA session in four weeks.") && sheetText.includes("DRAFT CONTENT"));
 
   // Phase 9: Skin Coach preview, answers from reviewed blocks only.
   await sp.getByRole("link", { name: "Skin Coach preview" }).click();
-  await sp.waitForURL(/\/coach$/);
+  await sp.waitForURL(/\/coach\?id=/);
   ok("Skin Coach preview is marked draft", await seen(sp, "DRAFT answers"));
   await sp.getByRole("link", { name: "What should I focus on first?" }).click();
   ok("Coach answers with the saved Top 5", await seen(sp, "Your skin professional's first action for you is"));
   await sp.getByLabel("Your question").fill("Is this rash an infection?");
   await sp.getByRole("button", { name: "Ask" }).click();
   ok("Coach sends health questions to a doctor", await seen(sp, "Please speak to a doctor or pharmacist"));
-  await sp.goto(`${BASE}/clinic/assessments/${afterId}`);
+  await sp.goto(`${BASE}/clinic/assessments?id=${afterId}`);
 
   // Quotations were removed from the app (person's request, 2026-12-22): no quotation button for staff.
-  await sp.goto(`${BASE}/clinic/customers/${c.id}`);
+  await sp.goto(`${BASE}/clinic/customers?id=${c.id}`);
   ok("Clinic page has no quotations", (await sp.getByRole("button", { name: "New quotation" }).count()) === 0 && !(await sp.getByText("Quotations").count()));
 
   // 5. A second visit is numbered 2; a mistaken one is marked, not deleted.
-  await sp.goto(`${BASE}/clinic/customers/${c.id}`);
+  await sp.goto(`${BASE}/clinic/customers?id=${c.id}`);
   await sp.getByLabel("Treatment").selectOption({ label: "VYRA" });
   await sp.getByRole("button", { name: "Save visit" }).click();
-  await sp.waitForURL(/\/clinic\/sessions\/[0-9a-f-]+$/, { timeout: 15000 });
+  await sp.waitForURL(/\/clinic\/sessions\?id=[0-9a-f-]+$/, { timeout: 15000 });
   ok("Second visit is VYRA, session 2", await seen(sp, "VYRA, session 2"));
   await sp.getByLabel("Why is this visit wrong?").fill("Recorded twice by mistake");
   await sp.getByRole("button", { name: "Mark as entered in error" }).click();
@@ -265,22 +265,20 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   ok("Comparison labels the photos with the visit", await seen(cp, "VYRA, session 1 · after treatment"));
 
   // 7. The PDF of the after photo names the visit on its cover.
-  await cp.goto(`${BASE}/portal/assessments/${afterId}`);
+  await cp.goto(`${BASE}/portal/assessments?id=${afterId}`);
   ok("Results page names the clinic visit", await seen(cp, "Clinic photo at AEVORO Demo Clinic"));
   ok("Client sees the Top 5 the professional saved", (await seen(cp, "Your Top 5 actions")) && (await seen(cp, "Book your next VYRA session in four weeks.")));
   ok("Client does not see the draft routine", !(await cp.getByText("Suggested routine (draft)").count()));
   ok("Client sees the approved consultant wording", (await seen(cp, "Your skin at a glance")) && (await seen(cp, "Your three care priorities")));
   await cp.goto(`${BASE}/portal`);
   ok("Client dashboard has no quotations", (await seen(cp, "Report history")) && !(await cp.getByText("Your quotations").count()));
-  await cp.goto(`${BASE}/portal/assessments/${afterId}`);
+  await cp.goto(`${BASE}/portal/assessments?id=${afterId}`);
   ok("Client does not see draft insights", !(await cp.getByText("Skin & lifestyle insights").count()));
-  const insightsRes = await cp.request.get(`${BASE}/portal/assessments/${afterId}/insights`);
-  ok("Client insights PDF stays closed while the wording is a draft", insightsRes.status() === 404, String(insightsRes.status()));
-  const coachRes = await cp.request.get(`${BASE}/portal/assessments/${afterId}/coach`);
-  // The page streams, so a closed page shows "not found" text rather than a 404 status.
-  const coachBody = await coachRes.text();
-  ok("Client Skin Coach stays closed while the answers are drafts", !coachBody.includes("Ask about your results") && !coachBody.includes("DRAFT answers"), String(coachRes.status()));
-  const [download] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("link", { name: "Download PDF" }).click()]);
+  ok("Client insights PDF stays closed while the wording is a draft", !(await cp.getByRole("button", { name: "Download insights (PDF)" }).count()));
+  await cp.goto(`${BASE}/portal/assessments/coach?id=${afterId}`);
+  ok("Client Skin Coach stays closed while the answers are drafts", (await seen(cp, "This page could not be found")) && !(await cp.getByText(/Ask about your results|DRAFT answers/).count()));
+  await cp.goto(`${BASE}/portal/assessments?id=${afterId}`);
+  const [download] = await Promise.all([cp.waitForEvent("download"), cp.getByRole("button", { name: "Download PDF" }).click()]);
   fs.copyFileSync(await download.path(), `${OUT}/clinic-report.pdf`);
   ok("PDF file is named with the client's name, date and report number", /^AEVORO report - Test Treatment Client - \d{4}-\d{2}-\d{2} - AEVORO-R-\d{4}-\d{6}\.pdf$/.test(download.suggestedFilename()), download.suggestedFilename());
   const pdfText = execFileSync("pdftotext", ["-layout", `${OUT}/clinic-report.pdf`, "-"]).toString();
@@ -307,7 +305,7 @@ async function clinicPhoto(page, sessionUrl, timing, file) {
   await cp.getByRole("button", { name: "Stop sharing with AEVORO Demo Clinic" }).click();
   ok("Customer can stop sharing", await seen(cp, "Your clinic can no longer see your record."));
   global.__page = sp;
-  await sp.goto(`${BASE}/clinic/customers/${c.id}`);
+  await sp.goto(`${BASE}/clinic/customers?id=${c.id}`);
   ok("Clinic loses access once the customer stops sharing", await seen(sp, "could not be found"));
 
   ok("No browser errors", errors.length === 0, errors.slice(0, 4).join(" | "));

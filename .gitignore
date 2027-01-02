@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# server functions, built by scripts/build-functions.mjs
+/supabase/functions/*/
+
 # production
 /build
 
@@ -33,9 +36,6 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
@@ -48,8 +48,8 @@ next-env.d.ts
 /supabase/.branches/
 /public/mediapipe/
 
-# Netlify local build output
-/.netlify/
+# Cloudflare local files
+/.wrangler/
 
 # Browser test output (screenshots and PDFs with test faces): never commit
 /tests/e2e/test-results/

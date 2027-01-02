@@ -141,6 +141,7 @@ async function choose(page, password, confirm = password) {
     await clean.screenshot({ path: path.join(OUT, "reset-two-step-phone.png"), fullPage: true });
     ok("password unchanged before the code", await canSignIn(secure.email, OLD));
     await clean.goto(BASE + "/portal");
+    await clean.waitForURL(/\/login\/verify/, { timeout: 10000 }).catch(() => {});
     ok("the link alone doesn't open the account", /\/login\/verify/.test(clean.url()), clean.url());
 
     // Leaving part-way uses the link up, so ask again.  The server allows one email a second per address.

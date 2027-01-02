@@ -1,6 +1,11 @@
 /* eslint-disable jsx-a11y/alt-text -- react-pdf Image has no alt prop; the PDF photo is described by the text around it */
-import "server-only";
-import path from "node:path";
+import grotesk300 from "../../../assets/fonts/space-grotesk-latin-300-normal.woff";
+import grotesk400 from "../../../assets/fonts/space-grotesk-latin-400-normal.woff";
+import inter400 from "../../../assets/fonts/inter-latin-400-normal.woff";
+import inter500 from "../../../assets/fonts/inter-latin-500-normal.woff";
+import inter600 from "../../../assets/fonts/inter-latin-600-normal.woff";
+import mono400 from "../../../assets/fonts/ibm-plex-mono-latin-400-normal.woff";
+import mono500 from "../../../assets/fonts/ibm-plex-mono-latin-500-normal.woff";
 import {
   Document,
   Font,
@@ -34,7 +39,9 @@ import type { VyraAbout } from "./vyra";
 export const TEMPLATE_VERSION = "aevoro-report-7";
 
 // Brand fonts, embedded in every PDF (SIL Open Font Licence; licences in assets/fonts).
-const fontDir = path.join(process.cwd(), "assets/fonts");
+// The server functions carry them as bytes; in the browser the app's build turns each into an address.
+const fontUrl = (font: Uint8Array | string) =>
+  typeof font === "string" ? new URL(font, window.location.href).href : `data:font/woff;base64,${Buffer.from(font).toString("base64")}`;
 let fontsReady = false;
 export function registerFonts() {
   if (fontsReady) return;
@@ -42,11 +49,11 @@ export function registerFonts() {
     family: "Space Grotesk",
     fonts: [
       {
-        src: path.join(fontDir, "space-grotesk-latin-300-normal.woff"),
+        src: fontUrl(grotesk300),
         fontWeight: 300,
       },
       {
-        src: path.join(fontDir, "space-grotesk-latin-400-normal.woff"),
+        src: fontUrl(grotesk400),
         fontWeight: 400,
       },
     ],
@@ -55,15 +62,15 @@ export function registerFonts() {
     family: "Inter",
     fonts: [
       {
-        src: path.join(fontDir, "inter-latin-400-normal.woff"),
+        src: fontUrl(inter400),
         fontWeight: 400,
       },
       {
-        src: path.join(fontDir, "inter-latin-500-normal.woff"),
+        src: fontUrl(inter500),
         fontWeight: 500,
       },
       {
-        src: path.join(fontDir, "inter-latin-600-normal.woff"),
+        src: fontUrl(inter600),
         fontWeight: 600,
       },
     ],
@@ -72,11 +79,11 @@ export function registerFonts() {
     family: "IBM Plex Mono",
     fonts: [
       {
-        src: path.join(fontDir, "ibm-plex-mono-latin-400-normal.woff"),
+        src: fontUrl(mono400),
         fontWeight: 400,
       },
       {
-        src: path.join(fontDir, "ibm-plex-mono-latin-500-normal.woff"),
+        src: fontUrl(mono500),
         fontWeight: 500,
       },
     ],
@@ -411,7 +418,7 @@ function Row({
       }}
     >
       <Text style={[s.muted, { width: 120 }]}>{label}</Text>
-      <Text style={mono ? s.mono : {}}>{value}</Text>
+      <Text style={[mono ? s.mono : {}, { flex: 1 }]}>{value}</Text>
     </View>
   );
 }

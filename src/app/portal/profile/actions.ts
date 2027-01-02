@@ -1,9 +1,7 @@
-"use server";
-
-import { refresh } from "next/cache";
+import { refresh } from "@/lib/refresh";
 import { z } from "zod";
 import { requireCustomer } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { fieldErrors, profileFields, profileSchema, type FormState } from "@/lib/validation";
 
 export async function updateProfile(_prev: FormState, form: FormData): Promise<FormState> {
@@ -13,7 +11,7 @@ export async function updateProfile(_prev: FormState, form: FormData): Promise<F
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: raw };
 
   const d = parsed.data;
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase.rpc("update_profile", {
     p_full_name: d.fullName,
     p_age_years: d.age,
@@ -44,7 +42,7 @@ export async function requestAccountDeletion(_prev: FormState, form: FormData): 
     reason: (form.get("reason") as string | null) ?? undefined,
   });
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase.rpc("request_deletion", {
     p_scope: "account",
     p_target: null,

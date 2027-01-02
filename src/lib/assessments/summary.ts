@@ -1,11 +1,10 @@
-import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { CaptureInfo, ComparePhoto } from "@/lib/compare";
-import { ENGINE_SUPPORTED } from "@/lib/engines";
+import type { CaptureInfo,ComparePhoto } from "@/lib/compare";
+import { ENGINE_SUPPORTED } from "@/lib/engines/names";
 import { faceCrop, type Crop, type Pt } from "@/lib/face-crop";
 import { isShowable, readingOf, type MetricKey } from "@/lib/metrics";
 import { photoNotesFrom } from "@/lib/photo-notes";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { photoLink } from "@/lib/server-functions";
 import type { Timing } from "@/lib/treatments";
 
 export type PhotoSummary = ComparePhoto & {
@@ -41,7 +40,7 @@ export async function loadPhotoSummary(supabase: SupabaseClient, id: string): Pr
   const [{ data: metrics }, { data: regions }, { data: image }, { data: link }] = await Promise.all([
     supabase.from("skin_metrics").select("metric_key, zone, score, category").eq("assessment_id", id).eq("zone", "whole"),
     supabase.from("facial_analysis_regions").select("outline").eq("assessment_id", id),
-    supabase.from("assessment_images").select("storage_path, width, height").eq("assessment_id", id).eq("kind", "capture").maybeSingle(),
+    supabase.from("assessment_images").select("width, height").eq("assessment_id", id).eq("kind", "capture").maybeSingle(),
     supabase
       .from("treatment_photos")
       .select("timing, session_id, treatment_sessions(session_number, treatment_types(name), clinics(name))")
@@ -52,9 +51,8 @@ export async function loadPhotoSummary(supabase: SupabaseClient, id: string): Pr
   const supported = ENGINE_SUPPORTED[a.provider] ?? [];
   let photo: PhotoSummary["photo"] = null;
   if (image) {
-    const { data } = await createAdminClient().storage.from("assessment-images").createSignedUrl(image.storage_path, 300);
     photo = {
-      url: data?.signedUrl ?? null,
+      url: await photoLink(id),
       width: image.width,
       height: image.height,
       crop: faceCrop((regions ?? []).flatMap((r) => r.outline as Pt[][])),

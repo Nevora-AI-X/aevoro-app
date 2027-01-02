@@ -1,17 +1,22 @@
-import "server-only";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
-import { createClient } from "./supabase/server";
+import { createClient, lostRequestSince } from "./supabase/client";
 
-/** Verified claims of the signed-in user, or null. Uses getClaims(), never getSession(). */
+/** Verified claims of the signed-in user, or null. Uses getClaims(), never getSession(). The database checks again on every request. */
 export async function getClaims() {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
+  const supabase = createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  // A weak connection is not the same as being signed out.
+  if (error && isAuthRetryableFetchError(error)) throw error;
   return data?.claims ?? null;
 }
 
+/** This page's own address, to come back to after signing in. */
+const here = () => encodeURIComponent(location.pathname + location.search);
+
 export async function requireUser() {
   const claims = await getClaims();
-  if (!claims) redirect("/login");
+  if (!claims) redirect(`/login?next=${here()}`);
   return { id: claims.sub, email: (claims.email as string | undefined) ?? "", aal: claims.aal as string };
 }
 
@@ -43,11 +48,14 @@ export type Profile = {
 /** The signed-in customer's record and current profile. Row-level security scopes both. */
 export async function getCustomer() {
   const user = await requireUser();
-  const supabase = await createClient();
+  const started = Date.now();
+  const supabase = createClient();
   const [{ data: customer }, { data: profile }] = await Promise.all([
     supabase.from("customers").select("id, customer_code, status, created_at").eq("id", user.id).maybeSingle(),
     supabase.from("current_profiles").select("*").eq("customer_id", user.id).maybeSingle(),
   ]);
+  // Without this, a lost connection would look like an account without a profile.
+  if (lostRequestSince(started)) throw new Error("The connection was lost while loading");
   return { user, customer: customer as Customer | null, profile: profile as Profile | null };
 }
 
@@ -73,12 +81,14 @@ export type Staff = {
 
 /** The signed-in person's own staff record, if they are staff. Row-level security shows only their own. */
 async function getStaffRow(userId: string) {
-  const supabase = await createClient();
+  const started = Date.now();
+  const supabase = createClient();
   const { data } = await supabase
     .from("clinic_users")
     .select("id, role, clinic_id, full_name, active")
     .eq("id", userId)
     .maybeSingle();
+  if (lostRequestSince(started)) throw new Error("The connection was lost while loading");
   return data as Staff | null;
 }
 
@@ -90,7 +100,7 @@ export async function requireStaff({ setup = false }: { setup?: boolean } = {}) 
   const user = await requireUser();
   const staff = await getStaffRow(user.id);
   if (!staff) redirect("/portal");
-  const supabase = await createClient();
+  const supabase = createClient();
   let clinicName: string | null = null;
   let clinicOn = true;
   if (staff.clinic_id) {
@@ -118,7 +128,7 @@ export async function requireAdmin() {
 
 /** If the account has two-factor sign-in, the session must have passed it. */
 export async function requireCompletedSignIn() {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (data && data.nextLevel === "aal2" && data.currentLevel !== "aal2") redirect("/login/verify");
+  if (data && data.nextLevel === "aal2" && data.currentLevel !== "aal2") redirect(`/login/verify?next=${here()}`);
 }

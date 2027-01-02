@@ -54,7 +54,7 @@ copy, opens it again to check it, and turns on the schedule.
 4. Read the result. It checks the checksum of every part and file and the row count of every table, and it stops if a
    deleted account is present.
 5. Not in a backup: sign-in sessions, the project's Auth settings (addresses, email settings, templates, whether sign-ups
-   are open) and Netlify's settings. Set them again before pointing the app at the new project.
+   are open), the server functions and their secrets, and the `project_url` in the vault. Set them again before pointing the app at the new project.
 
 ## Test it
 

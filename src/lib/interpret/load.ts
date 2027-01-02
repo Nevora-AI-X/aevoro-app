@@ -1,6 +1,5 @@
-import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { PhotoConditions, RegionFinding, RegionReferral } from "@/lib/engines/regions";
+import type { PhotoConditions,RegionFinding,RegionReferral } from "@/lib/engines/regions";
 import { interpret } from "@/lib/interpret/engine";
 import { concernsFrom, topicsFrom, type StoredAnswer } from "@/lib/questionnaire/select";
 
